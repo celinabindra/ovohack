@@ -1,0 +1,21 @@
+body {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  background: #f5f7fa;
+  color: #18223b;
+  font-family: system-ui, sans-serif;
+  text-align: center;
+}
+
+h1 {
+  margin: 0;
+  font-size: 3rem;
+  letter-spacing: -0.06em;
+}
+
+p {
+  margin: 0.5rem 0;
+  color: #495977;
+}
