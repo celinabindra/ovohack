@@ -30,6 +30,15 @@ For example, the demo handles a reply through the following steps.
    the status to Sent in one update. The thread and Drafts count reflect
    that update together.
 
+Record who approved the current draft. When the creator changes their
+approval requirement, update the saved profile and affected replies
+together. Keep unsaved Playbook fields separate by role and creator so
+only saved values affect the inbox.
+
+The session owns pending analysis retries. Leaving the reader keeps the
+retry running. A successful retry updates the original conversation in
+Priority without changing the user's current selection.
+
 Navigation and role switches preserve these changes within the current tab.
 Reloading resets the session. Test the demo by leaving and reopening the
 conversation before reloading.

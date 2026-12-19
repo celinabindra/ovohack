@@ -3,7 +3,9 @@ import {
   workspaceUser,
   useWorkspaceData,
   saveEdit,
+  retryAnalysis,
   saveCreator,
+  setPreferenceDraft,
   setTone,
   setEnabled,
 } from "./services/workspace";
@@ -27,8 +29,8 @@ import { HeaderActions } from "./components/layout/AppHeader";
 import { Button, Avatar, Badge, Input, Select, Tabs } from "./components/ui";
 import { RecordWorkspace } from "./components/layout/RecordWorkspace";
 import { MenuButton } from "./inbox/MenuButton";
-import { Conversation, ConversationActions } from "./inbox/Conversation";
-import { tabs, tones, type Edit, type Mail, type Tab } from "./inbox/model";
+import { Conversation, StarButton } from "./inbox/Conversation";
+import { tabs, tones, type Edit, type Mail, type ReplyData, type Tab } from "./inbox/model";
 
 const all = "All creators";
 const pages = [
@@ -40,11 +42,11 @@ const filterGroups = {
   "Conversation type": ["Sponsorship", "Follow-up", "Product launch", "Ambassador", "Spam"],
   Budget: ["Budget missing", "Budget stated"],
   Risk: ["Risk flagged", "No flags"],
-  "Message state": ["Unread", "Starred"],
+  "Message state": ["Unread", "Starred", "Sent"],
 };
 function inView(m: Mail, tab: Tab) {
   if (tab === "Drafts")
-    return !!m.edit.draft && m.status !== "Approved" && m.status !== "Needs review";
+    return !!m.edit.draft && !m.flagged && m.status !== "Approved" && m.status !== "Needs review";
   return tab === "All" || m.status === tab;
 }
 const priorityOrder = ["Priority", "Needs review", "Approved", "Sent", "Junk"];
@@ -56,17 +58,34 @@ function matches(m: Mail, f: string) {
     case "Budget stated":
       return !!m.fee;
     case "Risk flagged":
-      return !!m.risk;
+      return m.flagged;
     case "No flags":
-      return !m.risk;
+      return !m.flagged;
     case "Unread":
       return m.unread;
+    case "Sent":
+      return !!m.edit.sent?.length || !!m.history?.some((message) => message.outgoing);
     case "Starred":
       return !!m.edit.star;
     default:
       return m.kind === f;
   }
 }
+function reviewReason(m: Mail) {
+  if (m.flagged) return "Suspicious payment request";
+  if (m.failed) return m.edit.retry === "pending" ? "Analyzing…" : "Analysis failed";
+  if (!m.creatorId) return "Assign a creator";
+  return m.edit.draft ? "Approval requested" : "Needs review";
+}
+
+function previewText(m: Mail) {
+  const reply = m.edit.draft ?? m.edit.sent?.at(-1);
+  if (!reply) return m.message;
+  if (reply.text.trim() || !reply.files?.length) return reply.text.trim();
+  const [first, ...rest] = reply.files;
+  return "Attachment · " + first.name + (rest.length ? " +" + rest.length : "");
+}
+
 export default function Workspace({ preview = false }: { preview?: boolean }) {
   const [params] = useSearchParams();
   const solo = !preview && params.get("role") === "creator";
@@ -91,19 +110,18 @@ function WorkspaceView({
 }) {
   const data = useWorkspaceData(preview);
   const { identity, people } = workspaceUser(data, solo);
-  const { enabled } = data;
+  const { enabled, preferenceDrafts } = data;
+  const preferenceKey = (id: string) => (solo ? "creator:" : "manager:") + id;
   const work = useRef<HTMLElement>(null);
   const [tab, setTab] = useState<Tab>("Priority");
   const [creator, setCreator] = useState(all);
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<string[]>([]);
-  const [showArchived, setShowArchived] = useState(false);
-  const filterCount = filters.length + Number(showArchived);
+  const filterCount = filters.length;
   const hasFilters = filterCount > 0;
   function clearFilters() {
     preservePreview();
     setFilters([]);
-    setShowArchived(false);
   }
   const [sort, setSort] = useState(sorts[0]);
   const [search, setSearch] = useState("");
@@ -127,27 +145,31 @@ function WorkspaceView({
     return () => clearTimeout(timer);
   }, [notice]);
   const records = enabled ? inbox(data, solo) : [];
-  const visible = records.filter((m) => !m.edit.archived);
-  const priority = visible.filter((m) => m.status === "Priority");
-  const review = visible.filter((m) => m.status === "Needs review");
+  const priority = records.filter((m) => m.status === "Priority");
+  const review = records.filter((m) => m.status === "Needs review");
   const found = (text: string) => text.toLowerCase().includes(search.trim().toLowerCase());
   const groups = Object.entries(filterGroups).map(([name, options]) => ({
     name,
     selected: options.filter((option) => filters.includes(option)),
   }));
+  function matchesSearch(m: Mail, edit = m.edit) {
+    const matchesReply = (reply: ReplyData) =>
+      found(reply.text) || reply.files?.some((file) => found(file.name));
+    return (
+      found([m.creator, m.subject, m.brand, m.sender, m.message, m.address].join(" ")) ||
+      m.history?.some((message) => found(message.message)) ||
+      edit.sent?.some(matchesReply) ||
+      (edit.draft && matchesReply(edit.draft))
+    );
+  }
   const results = records.filter(
-    (m) =>
-      (creator === all || m.creator === creator) &&
-      (found([m.creator, m.subject, m.brand, m.sender, m.message, m.address].join(" ")) ||
-        m.history?.some((message) => found(message.message)) ||
-        m.edit.sent?.some((reply) => found(reply.text))),
+    (m) => (creator === all || m.creator === creator) && matchesSearch(m),
   );
-  const count = (t: Tab) => results.filter((m) => !m.edit.archived && inView(m, t)).length;
+  const count = (t: Tab) => results.filter((m) => inView(m, t)).length;
   const list = results
     .filter(
       (m) =>
         inView(m, tab) &&
-        !!m.edit.archived === showArchived &&
         groups.every(({ name, selected }) =>
           name === "Message state"
             ? selected.every((option) => matches(m, option))
@@ -188,20 +210,25 @@ function WorkspaceView({
     select(m.id);
     if (m.unread) save(m, { read: true });
   }
-  function save(m: Mail, patch: Edit, message = "", advance = false) {
+  function save(m: Mail, patch: Edit, message = "") {
     if (preview) return;
     saveEdit(m.id, patch);
     if (message) notify(message);
-    if ("draft" in patch && (patch.status || (tab === "Drafts" && !patch.draft))) {
+    if ("draft" in patch && search && !matchesSearch(m, { ...m.edit, ...patch })) {
+      setSearch("");
+      select(m.id);
+      if (!message) notify("Search cleared to keep this conversation open");
+    }
+    if (patch.status || (tab === "Drafts" && "draft" in patch && !patch.draft)) {
       // Keep the same thread open when a reply leaves its current view.
       if (tab !== "All") {
         setTab(
-          patch.status === "Approved"
-            ? "Approved"
-            : patch.status === "Needs review"
-              ? "Needs review"
-              : "All",
+          patch.status === "Approved" || patch.status === "Needs review" || patch.status === "Junk"
+            ? patch.status
+            : "All",
         );
+        setFilters([]);
+      } else if ("riskReviewedBy" in patch) {
         setFilters([]);
       } else if (filters.includes("Unread") && patch.read) {
         setFilters(filters.filter((f) => f !== "Unread"));
@@ -215,18 +242,15 @@ function WorkspaceView({
           ?.querySelector('.conversation[aria-pressed="true"]')
           ?.scrollIntoView({ block: "nearest" });
       });
-    } else if (advance) {
-      const i = list.indexOf(m);
-      select(list.length > 1 ? list[(i + 1) % list.length].id : "");
     }
   }
   function go(name: string) {
+    notify("");
     setSetting("My account");
     setPage(name);
     setSearch("");
     setMenu(false);
   }
-  const archived = records.length - visible.length;
   const active = !!(search || hasFilters || creator !== all);
   const empty = !records.length
     ? "No conversations yet"
@@ -292,7 +316,15 @@ function WorkspaceView({
             <b>Notifications</b>
             {review.map((m) => (
               <button key={m.id} onClick={() => open(m)}>
-                {m.brand} · Needs review
+                <span className="reviewItem">
+                  <b>
+                    {m.brand} · {m.subject}
+                  </b>
+                  <small>
+                    {m.creator && m.creator + " · "}
+                    {reviewReason(m)}
+                  </small>
+                </span>
               </button>
             ))}
             {!review.length && "No pending reviews"}
@@ -422,88 +454,143 @@ function WorkspaceView({
                   <Avatar name={p.name} />
                   <span className="recordName">
                     <b>{p.name}</b>
-                    <small>{p.focus}</small>
+                    <small>
+                      {preferenceDrafts[preferenceKey(p.id)] ? "Unsaved changes" : p.focus}
+                    </small>
                   </span>
                 </>
               )}
-              detail={(p) => (
-                <form
-                  className="profileEditor"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    const values = new FormData(event.currentTarget);
-                    saveCreator({
-                      ...p,
-                      minimum: Number(values.get("minimum")),
-                      tone: String(values.get("tone")),
-                      organicOnly: values.has("organic"),
-                      approvalRequired: solo ? values.has("approval") : p.approvalRequired,
-                    });
-                    notify("Preferences updated for this session");
-                  }}
-                >
-                  <div className="recordIdentity">
-                    <Avatar name={p.name} />
-                    <div>
-                      <h2>{p.name}</h2>
-                      <small>{p.focus}</small>
+              detail={(p) => {
+                const key = preferenceKey(p.id);
+                const draft = preferenceDrafts[key];
+                const saved = {
+                  minimum: String(p.minimum),
+                  tone: p.tone,
+                  organicOnly: p.organicOnly,
+                  approvalRequired: p.approvalRequired,
+                };
+                const values = { ...saved, ...draft };
+                function change<K extends keyof typeof saved>(field: K, value: (typeof saved)[K]) {
+                  const next = { ...draft, [field]: value };
+                  if (value === saved[field]) delete next[field];
+                  setPreferenceDraft(key, next);
+                }
+                return (
+                  <form
+                    className="profileEditor"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const moved = saveCreator({
+                        ...p,
+                        ...values,
+                        minimum: Number(values.minimum),
+                      });
+                      setPreferenceDraft(key);
+                      notify(
+                        moved
+                          ? `${moved} ${moved === 1 ? "reply" : "replies"} moved to ${values.approvalRequired ? "Needs review" : "Drafts"}`
+                          : "Preferences updated for this session",
+                      );
+                    }}
+                  >
+                    <div className="recordIdentity">
+                      <Avatar name={p.name} />
+                      <div>
+                        <h2>{p.name}</h2>
+                        <small>{p.focus}</small>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => {
+                          reset();
+                          if (!solo) setCreator(p.name);
+                        }}
+                      >
+                        View inbox
+                      </Button>
                     </div>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => {
-                        reset();
-                        if (!solo) setCreator(p.name);
-                      }}
-                    >
-                      View inbox
-                    </Button>
-                  </div>
-                  <section>
-                    <h3>Commercial preferences</h3>
-                    <div className="preference">
-                      <span>Minimum rate ($)</span>
-                      <Input
-                        type="number"
-                        name="minimum"
-                        label="Minimum rate ($)"
-                        min="0"
-                        required
-                        defaultValue={p.minimum}
-                      />
-                    </div>
-                    <label className="organic">
-                      <input type="checkbox" name="organic" defaultChecked={p.organicOnly} />{" "}
-                      Organic usage only
-                    </label>
-                  </section>
-                  <section>
-                    <h3>Communication preferences</h3>
-                    {solo && (
+                    <section>
+                      <h3>Commercial preferences</h3>
+                      <div className="preference">
+                        <span>Minimum rate ($)</span>
+                        <Input
+                          type="number"
+                          name="minimum"
+                          label="Minimum rate ($)"
+                          min="0"
+                          required
+                          value={values.minimum}
+                          onChange={(event) => change("minimum", event.target.value)}
+                        />
+                      </div>
                       <label className="organic">
                         <input
                           type="checkbox"
-                          name="approval"
-                          defaultChecked={p.approvalRequired}
-                        />
-                        Require my approval before my manager sends replies
+                          name="organic"
+                          checked={values.organicOnly}
+                          onChange={(event) => change("organicOnly", event.target.checked)}
+                        />{" "}
+                        Organic usage only
                       </label>
+                    </section>
+                    <section>
+                      <h3>Communication preferences</h3>
+                      {solo && (
+                        <label className="organic">
+                          <input
+                            type="checkbox"
+                            name="approval"
+                            checked={values.approvalRequired}
+                            onChange={(event) => change("approvalRequired", event.target.checked)}
+                          />
+                          Require my approval before my manager sends replies
+                        </label>
+                      )}
+                      {solo && values.approvalRequired !== p.approvalRequired && (
+                        <p role="status">
+                          {values.approvalRequired
+                            ? "Unsent replies approved without you will move to Needs review."
+                            : "Replies awaiting your approval will return to Drafts."}
+                        </p>
+                      )}
+                      <div className="preference">
+                        <span>Reply tone</span>
+                        <Select
+                          label="Reply tone"
+                          name="tone"
+                          value={values.tone}
+                          onChange={(event) => change("tone", event.target.value)}
+                        >
+                          <option value="">Default ({tone})</option>
+                          {tones.slice(1).map((t) => (
+                            <option key={t}>{t}</option>
+                          ))}
+                        </Select>
+                      </div>
+                    </section>
+                    {draft && (
+                      <p role="status">
+                        Unsaved changes. The inbox still uses your saved preferences.
+                      </p>
                     )}
-                    <div className="preference">
-                      <span>Reply tone</span>
-                      <Select label="Reply tone" name="tone" defaultValue={p.tone}>
-                        <option value="">Default ({tone})</option>
-                        {tones.slice(1).map((t) => (
-                          <option key={t}>{t}</option>
-                        ))}
-                      </Select>
+                    <div className="tools">
+                      <Button size="sm" type="submit" disabled={!draft}>
+                        Save preferences
+                      </Button>
+                      {draft && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => setPreferenceDraft(key)}
+                        >
+                          Discard changes
+                        </Button>
+                      )}
                     </div>
-                  </section>
-                  <Button size="sm" type="submit">
-                    Save preferences
-                  </Button>
-                </form>
-              )}
+                  </form>
+                );
+              }}
             />
           ) : (
             <Tabs
@@ -554,7 +641,7 @@ function WorkspaceView({
               <div className="panels">
                 <section className="queue">
                   <div className="listHead">
-                    <b>{showArchived ? "Archived" : "Conversations"}</b>
+                    <b>Conversations</b>
                     <MenuButton label="Sort conversations" icon={<ArrowUpDown />}>
                       {sorts.map((x) => (
                         <button
@@ -587,17 +674,6 @@ function WorkspaceView({
                           <strong>{hasFilters ? "Filters" : "All conversations"}</strong>
                           {hasFilters && <button onClick={clearFilters}>Clear all</button>}
                         </div>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={showArchived}
-                            onChange={(e) => {
-                              setShowArchived(e.target.checked);
-                              preservePreview();
-                            }}
-                          />
-                          Archived only
-                        </label>
                         {Object.entries(filterGroups).map(([name, options]) => (
                           <fieldset key={name}>
                             <legend>{name}</legend>
@@ -639,7 +715,14 @@ function WorkspaceView({
                           </Button>
                         )
                       ) : active ? (
-                        <Button onClick={() => (hasFilters ? clearFilters() : reset(tab))}>
+                        <Button
+                          onClick={() => {
+                            if (hasFilters) clearFilters();
+                            else if (search) setSearch("");
+                            else setCreator(all);
+                            select("");
+                          }}
+                        >
                           {hasFilters
                             ? "Clear filters"
                             : search
@@ -660,17 +743,6 @@ function WorkspaceView({
                           <button className="plain" onClick={() => reset()}>
                             View all emails
                           </button>
-                          {archived > 0 && (
-                            <button
-                              className="plain"
-                              onClick={() => {
-                                changeTab("All");
-                                setShowArchived(true);
-                              }}
-                            >
-                              View archived ({archived})
-                            </button>
-                          )}
                         </>
                       )}
                     </section>
@@ -700,13 +772,15 @@ function WorkspaceView({
                               tab !== "Approved" && <b className="approvedCue">Approved · </b>
                             ) : m.edit.draft ? (
                               <b>
-                                {m.status === "Needs review" ? "Approval requested" : "Draft"}{" "}
+                                {m.status === "Needs review" && !m.flagged
+                                  ? "Approval requested"
+                                  : "Draft"}{" "}
                                 ·{" "}
                               </b>
                             ) : m.edit.sent?.length ? (
                               <b>Sent · </b>
                             ) : null}
-                            {m.edit.draft?.text || m.edit.sent?.at(-1)?.text || m.message}
+                            {previewText(m)}
                           </small>
                           <span className="meta">
                             {!solo &&
@@ -715,12 +789,12 @@ function WorkspaceView({
                               ) : (
                                 <Badge variant="warning">Unassigned</Badge>
                               ))}
-                            {m.risk ? (
+                            {m.status === "Junk" ? (
+                              <Badge>Junk</Badge>
+                            ) : m.flagged ? (
                               <Badge variant="danger">Suspicious</Badge>
                             ) : m.failed ? (
-                              <Badge variant="warning">Analysis failed</Badge>
-                            ) : m.status === "Junk" ? (
-                              <Badge>Junk</Badge>
+                              <Badge variant="warning">{reviewReason(m)}</Badge>
                             ) : m.low ? (
                               <Badge variant="warning">{m.fee} · Low offer</Badge>
                             ) : (
@@ -731,10 +805,7 @@ function WorkspaceView({
                       </button>
                       {m.id !== mail?.id && (
                         <div className="quick">
-                          <ConversationActions
-                            m={m}
-                            save={(patch, notice) => save(m, patch, notice)}
-                          />
+                          <StarButton m={m} save={(patch, notice) => save(m, patch, notice)} />
                         </div>
                       )}
                     </div>
@@ -743,16 +814,36 @@ function WorkspaceView({
                 {mail ? (
                   <Conversation
                     key={mail.id}
+                    solo={solo}
                     m={mail}
+                    identity={identity}
+                    retry={async () => {
+                      if (tab === "Needs review") changeTab("All");
+                      select(mail.id);
+                      await retryAnalysis(mail.id);
+                      notify(`${mail.brand} · Analysis ready in Priority`);
+                    }}
                     save={(...args) => save(mail, ...args)}
                     notify={notify}
                     assignment={
-                      !solo && !mail.creatorId
+                      !solo && (!mail.creatorId || (mail.edit.creatorId && !mail.edit.sent?.length))
                         ? {
                             people,
-                            assign: (id) => {
-                              save(mail, { creatorId: id }, "Creator assigned");
-                              if (!mail.edit.archived) open(mail);
+                            assign: ({ id, name }) => {
+                              save(
+                                mail,
+                                {
+                                  creatorId: id,
+                                  read: true,
+                                  stage: undefined,
+                                  draft: undefined,
+                                  approvedBy: undefined,
+                                  status: "Priority",
+                                },
+                                "Creator assigned",
+                              );
+                              if (creator !== all) setCreator(name);
+                              setSearch("");
                             },
                           }
                         : undefined

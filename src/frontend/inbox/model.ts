@@ -22,12 +22,13 @@ export type Edit = {
   creatorId?: string;
   stage?: DealStage;
   draft?: ReplyData;
+  approvedBy?: "creator" | "manager";
   sent?: (ReplyData & { from: string; sentAt: string })[];
   status?: string;
   star?: boolean;
   read?: boolean;
-  archived?: boolean;
-  retried?: boolean;
+  riskReviewedBy?: string;
+  retry?: "pending" | "complete";
 };
 export type Changes = Record<string, Edit>;
 export const money = (value: number) => "$" + value.toLocaleString("en-US");
@@ -74,6 +75,7 @@ export type Mail = {
   payment?: string;
   exclusive?: string;
   risk?: string;
+  flagged: boolean;
   failed: boolean;
   minimum?: number;
   rightsConflict: boolean;

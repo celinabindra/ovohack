@@ -6,6 +6,13 @@ import analyses from "./data/analyses.json";
 import replies from "./data/replies.json";
 import type { Changes, Edit } from "../inbox/model";
 
+type PreferenceDraft = Partial<{
+  minimum: string;
+  tone: string;
+  organicOnly: boolean;
+  approvalRequired: boolean;
+}>;
+
 const byId = new Map(analyses.map((analysis) => [analysis.id, analysis]));
 const seed = {
   users,
@@ -17,6 +24,7 @@ const seed = {
   })),
   messages: conversations.map((message) => ({ ...message, ...byId.get(message.id)! })),
   edits: replies as Changes,
+  preferenceDrafts: {} as Record<string, PreferenceDraft>,
   enabled: true,
   tone: "",
   profile: null as string | null,
@@ -53,8 +61,43 @@ export function saveEdit(id: string, patch: Edit) {
   update({ edits: { ...edits, [id]: { ...edits[id], ...patch } } });
 }
 
+export async function retryAnalysis(id: string) {
+  if (current.edits[id]?.retry) return;
+  saveEdit(id, { retry: "pending" });
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  saveEdit(id, { retry: "complete", status: "Priority" });
+}
+
+export function setPreferenceDraft(key: string, draft?: PreferenceDraft) {
+  const preferenceDrafts = { ...current.preferenceDrafts };
+  if (draft && Object.keys(draft).length) preferenceDrafts[key] = draft;
+  else delete preferenceDrafts[key];
+  update({ preferenceDrafts });
+}
+
 export function saveCreator(profile: WorkspaceData["profiles"][number]) {
-  update({ profiles: current.profiles.map((p) => (p.id === profile.id ? profile : p)) });
+  const previous = current.profiles.find((p) => p.id === profile.id)!;
+  const edits = { ...current.edits };
+  let moved = 0;
+  if (previous.approvalRequired !== profile.approvalRequired) {
+    for (const message of current.messages) {
+      const edit = edits[message.id];
+      if (!edit?.draft || (edit.creatorId ?? message.creatorId) !== profile.id) continue;
+      if (message.risk && !edit.riskReviewedBy) continue;
+      if (profile.approvalRequired) {
+        if (edit.status !== "Approved" || edit.approvedBy === "creator") continue;
+      } else if (edit.status !== "Needs review") continue;
+
+      edits[message.id] = {
+        ...edit,
+        status: profile.approvalRequired ? "Needs review" : "Priority",
+        approvedBy: undefined,
+      };
+      moved++;
+    }
+  }
+  update({ profiles: current.profiles.map((p) => (p.id === profile.id ? profile : p)), edits });
+  return moved;
 }
 
 export function setEnabled(enabled: boolean) {

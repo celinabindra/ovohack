@@ -24,6 +24,7 @@ import { tones, type ReplyData, type Edit, type Mail } from "./model";
 
 type Props = {
   m: Mail;
+  solo: boolean;
   defaultTone: string;
   save: (patch: Edit, notice?: string) => void;
 };
@@ -223,7 +224,7 @@ function FormatTools({ attach }: { attach: () => void }) {
   );
 }
 
-export function ReplyComposer({ m, defaultTone, save }: Props) {
+export function ReplyComposer({ m, defaultTone, save, solo }: Props) {
   const [assistant, setAssistant] = useState(false);
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState(false);
@@ -235,13 +236,15 @@ export function ReplyComposer({ m, defaultTone, save }: Props) {
   const editor = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
   const reply = m.edit.draft ?? blank;
   const from = m.creator + " <" + m.creatorAddress + ">";
   const approved = m.status === "Approved";
   const pending = m.status === "Needs review" && !!m.edit.draft;
   const locked = approved || pending;
   const editing = !locked && !review && (open || !!m.edit.draft);
-  const request = m.approvalRequired && !approved;
+  const request = m.approvalRequired && !(approved && m.edit.approvedBy === "creator");
+  const changedRecipient = reply.to.trim().toLowerCase() !== m.address.toLowerCase();
   const active = !!reply.text.trim() || !!reply.files?.length;
 
   function showBody(value: ReplyData) {
@@ -278,12 +281,23 @@ export function ReplyComposer({ m, defaultTone, save }: Props) {
   }
   function deliver() {
     if (!active || (pending && request)) return;
+    if (
+      !request &&
+      changedRecipient &&
+      !window.confirm(
+        `Send this simulated reply to ${reply.to}? The original sender was ${m.address}. Check the greeting, terms and attachments before continuing.`,
+      )
+    )
+      return;
     reset();
     if (request) {
       save({ draft: reply, status: "Needs review", read: true });
     } else {
       const sent = [...(m.edit.sent ?? []), { ...reply, from, sentAt: new Date().toISOString() }];
-      save({ sent, draft: undefined, status: "Sent", read: true });
+      save(
+        { sent, draft: undefined, approvedBy: undefined, status: "Sent", read: true },
+        "Sent · Demo. Find replies in All → Filter conversations → Sent.",
+      );
     }
     requestAnimationFrame(() => form.current?.scrollIntoView({ block: "nearest" }));
   }
@@ -304,7 +318,7 @@ export function ReplyComposer({ m, defaultTone, save }: Props) {
         {locked || review ? (
           <section className="reply">
             <div className="replyBar">
-              <h3>
+              <h3 ref={reviewHeading} tabIndex={-1}>
                 {approved ? (
                   <>
                     <Check /> Approved locally · Not sent
@@ -315,17 +329,25 @@ export function ReplyComposer({ m, defaultTone, save }: Props) {
                   "Review reply"
                 )}
               </h3>
+              {approved && (
+                <Button size="sm" onClick={deliver}>
+                  {label}
+                </Button>
+              )}
             </div>
             <Addresses reply={reply} from={from} />
+            {changedRecipient && (
+              <p>Recipient changed. Check the greeting and terms before continuing.</p>
+            )}
             <MessageBody reply={reply} />
             <Files files={reply.files} />
             <div className="tools">
-              <CopyReply text={reply.text} />
+              {reply.text.trim() && <CopyReply text={reply.text} />}
               <button
                 type="button"
                 className="plain"
                 onClick={() => {
-                  if (locked) save({ draft: reply, status: "Priority" });
+                  if (locked) save({ draft: reply, approvedBy: undefined, status: "Priority" });
                   setOpen(true);
                   setReview(false);
                   focus();
@@ -333,17 +355,24 @@ export function ReplyComposer({ m, defaultTone, save }: Props) {
               >
                 {review ? "Back to editing" : "Edit reply"}
               </button>
-              {approved || (review && request) ? (
+              {review && request ? (
                 <Button size="sm" onClick={deliver}>
                   {label}
                 </Button>
               ) : (
+                !approved &&
                 !request && (
                   <Button
                     size="sm"
                     onClick={() => {
                       reset();
-                      save({ draft: reply, status: "Approved", read: true });
+                      save({
+                        draft: reply,
+                        approvedBy: solo ? "creator" : "manager",
+                        status: "Approved",
+                        read: true,
+                      });
+                      requestAnimationFrame(() => reviewHeading.current?.focus());
                     }}
                   >
                     Approve reply
@@ -396,6 +425,20 @@ export function ReplyComposer({ m, defaultTone, save }: Props) {
                 </button>
               )}
             </div>
+            {changedRecipient && (
+              <div className="recipientNotice">
+                <span>
+                  Writing assistant paused for a different recipient. Check the greeting and terms.
+                </span>
+                <button
+                  type="button"
+                  className="plain"
+                  onClick={() => update({ ...reply, to: m.address })}
+                >
+                  Use {m.address}
+                </button>
+              </div>
+            )}
             {(["cc", "bcc"] as const).map(
               (field) =>
                 ((field === "cc" ? cc : bcc) || reply[field]) && (
@@ -456,7 +499,12 @@ export function ReplyComposer({ m, defaultTone, save }: Props) {
             />
             <div className="tools composeTools">
               <FormatTools attach={() => picker.current?.click()} />
-              <button type="button" className="plain" onClick={() => setAssistant(true)}>
+              <button
+                type="button"
+                className="plain"
+                disabled={changedRecipient}
+                onClick={() => setAssistant(true)}
+              >
                 <Sparkles /> Writing assistant
               </button>
               {undo && (
@@ -502,6 +550,7 @@ export function ReplyComposer({ m, defaultTone, save }: Props) {
                       if (form.current?.reportValidity()) {
                         setReview(true);
                         setOptions(false);
+                        requestAnimationFrame(() => reviewHeading.current?.focus());
                       }
                     }}
                   >

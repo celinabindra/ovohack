@@ -1,56 +1,37 @@
 import { DealTerms } from "./DealTerms";
 import { EmailMessage, threadMessages } from "./EmailMessage";
 import { ReplyComposer } from "./ReplyComposer";
-import { retryAnalysis } from "../services/workspace";
 import { MenuButton } from "./MenuButton";
-import { useState, useRef, useEffect, useEffectEvent } from "react";
-import {
-  Ellipsis,
-  Archive,
-  ArchiveRestore,
-  Star,
-  Sparkles,
-  ArrowLeft,
-  PanelRight,
-  TriangleAlert,
-} from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { Ellipsis, Star, Sparkles, ArrowLeft, PanelRight, TriangleAlert } from "lucide-react";
 import { Badge, Button, Select } from "../components/ui";
 import { type Mail, type Edit, type DealStage, stages, money } from "./model";
 
 type Props = {
   m: Mail;
-  save: (patch: Edit, notice?: string, advance?: boolean) => void;
+  solo: boolean;
+  identity: string;
+  retry: () => void;
+  save: (patch: Edit, notice?: string) => void;
   back: () => void;
   defaultTone: string;
   notify: (message: string) => void;
   assignment?: {
     people: { id: string; name: string }[];
-    assign: (id: string) => void;
+    assign: (person: { id: string; name: string }) => void;
   };
 };
 
-export function ConversationActions({ m, save }: Pick<Props, "m" | "save">) {
+export function StarButton({ m, save }: Pick<Props, "m" | "save">) {
   return (
-    <>
-      <button
-        className="plain"
-        aria-label={(m.edit.star ? "Unstar " : "Star ") + m.brand}
-        aria-pressed={!!m.edit.star}
-        onClick={() => save({ star: !m.edit.star })}
-      >
-        <Star />
-      </button>
-      <button
-        className="plain"
-        aria-label={(m.edit.archived ? "Restore " : "Archive ") + m.brand}
-        title={m.edit.archived ? "Restore" : "Archive"}
-        onClick={() =>
-          save({ archived: !m.edit.archived }, m.edit.archived ? "Restored" : "Archived", true)
-        }
-      >
-        {m.edit.archived ? <ArchiveRestore /> : <Archive />}
-      </button>
-    </>
+    <button
+      className="plain"
+      aria-label={(m.edit.star ? "Unstar " : "Star ") + m.brand}
+      aria-pressed={!!m.edit.star}
+      onClick={() => save({ star: !m.edit.star })}
+    >
+      <Star />
+    </button>
   );
 }
 
@@ -59,16 +40,13 @@ export function Conversation(props: Props) {
   const [highlight, setHighlight] = useState("");
   const [closed, setClosed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [changingCreator, setChangingCreator] = useState(false);
+  const assignmentForm = useRef<HTMLFormElement>(null);
   const drawer = useRef<HTMLDialogElement>(null);
   const source = useRef<HTMLLIElement>(null);
-  const [pending, setPending] = useState(false);
-  const retry = useEffectEvent((result: Edit) => {
-    setPending(false);
-    save(result, "Analysis ready", true);
-  });
   useEffect(() => {
-    if (pending) return retryAnalysis((result) => retry(result));
-  }, [pending]);
+    if (changingCreator) assignmentForm.current?.querySelector("select")?.focus();
+  }, [changingCreator]);
   function reveal(value: string) {
     setHighlight(value);
     drawer.current?.close();
@@ -90,14 +68,14 @@ export function Conversation(props: Props) {
       </button>
     );
   }
-  const spam = m.kind === "Spam" || (m.status === "Junk" && !m.risk);
+  const spam = m.kind === "Spam" || (m.status === "Junk" && !m.flagged);
   const insight = (
     <>
       {m.failed ? (
         <p>Deal terms unavailable until analysis succeeds.</p>
       ) : spam ? (
         <p>{m.recommendation}</p>
-      ) : m.risk ? (
+      ) : m.flagged && m.risk ? (
         <section>
           <h3>Risk evidence</h3>
           <p>The sender requests an upfront payment ({evidence(m.risk)}).</p>
@@ -113,7 +91,7 @@ export function Conversation(props: Props) {
               </Badge>
             </p>
           )}
-          {m.creatorId && m.amount > 0 && !m.edit.archived && (
+          {m.creatorId && m.amount > 0 && (
             <div className="preference">
               <span>Deal stage</span>
               <Select
@@ -146,8 +124,8 @@ export function Conversation(props: Props) {
           <button className="plain mobileOnly" aria-label="Back to conversations" onClick={back}>
             <ArrowLeft />
           </button>
-          <Badge variant={m.risk ? "danger" : "info"}>{m.kind}</Badge>
-          <ConversationActions m={m} save={save} />
+          <Badge variant={m.flagged ? "danger" : "info"}>{m.kind}</Badge>
+          <StarButton m={m} save={save} />
           <MenuButton icon={<Ellipsis />} label="More actions">
             <button onClick={() => save({ read: m.unread })}>
               {m.unread ? "Mark read" : "Mark unread"}
@@ -158,12 +136,17 @@ export function Conversation(props: Props) {
                   await navigator.clipboard.writeText(m.address);
                   props.notify("Sender address copied");
                 } catch {
-                  props.notify("Copy unavailable. Select the address manually.");
+                  props.notify(
+                    "Copy unavailable. Open recipient details to select the From address.",
+                  );
                 }
               }}
             >
               Copy sender address
             </button>
+            {assignment && m.creatorId && !changingCreator && (
+              <button onClick={() => setChangingCreator(true)}>Change creator</button>
+            )}
           </MenuButton>
           <button
             className="plain wideOnly"
@@ -196,68 +179,141 @@ export function Conversation(props: Props) {
             />
           ))}
         </ol>
-        {m.risk ? (
+        {m.risk && !m.flagged && (
+          <div className="tools">
+            <span>
+              Warning cleared by {m.edit.riskReviewedBy} · {evidence(m.risk)}
+            </span>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                if (
+                  m.edit.draft &&
+                  !window.confirm(
+                    "Reopen this warning? The draft stays in this thread. Any approval or approval request will be cleared.",
+                  )
+                )
+                  return;
+                save(
+                  { riskReviewedBy: undefined, approvedBy: undefined, status: "Needs review" },
+                  "Warning reopened · Replies blocked",
+                );
+              }}
+            >
+              Reopen warning
+            </Button>
+          </div>
+        )}
+        {m.flagged ? (
           <div className="risk">
             <h3>
               <TriangleAlert /> Suspicious payment request
             </h3>
-            <p>Approval blocked. Verify the sender outside this thread.</p>
-            <Button
-              variant="secondary"
-              onClick={() =>
-                save(
-                  { status: m.status === "Junk" ? "Needs review" : "Junk" },
-                  "Review status updated",
-                  true,
-                )
-              }
-            >
-              {m.status === "Junk" ? "Return to review" : "Mark as junk"}
-            </Button>
+            <p>
+              Replies blocked. Verify the sender outside this thread before clearing this warning.
+            </p>
+            <div className="tools">
+              {m.status === "Junk" ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => save({ status: "Needs review" }, "Returned to Needs review")}
+                >
+                  Return to review
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    variant="secondary"
+                    onClick={() => save({ status: "Junk" }, "Moved to Junk")}
+                  >
+                    Mark as junk
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      if (
+                        !window.confirm(
+                          "Have you independently checked this request? Clearing the warning allows replies. Deal Desk has not verified the sender.",
+                        )
+                      )
+                        return;
+                      save(
+                        {
+                          riskReviewedBy: props.identity,
+                          status: m.edit.sent?.length && !m.edit.draft ? "Sent" : "Priority",
+                        },
+                        "Warning cleared · Replies enabled",
+                      );
+                    }}
+                  >
+                    Clear warning
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
         ) : m.failed ? (
           <div className="risk" role="status">
-            {pending ? (
+            {m.edit.retry === "pending" ? (
               "Analyzing sample…"
             ) : (
               <>
-                Analysis failed. <Button onClick={() => setPending(true)}>Retry analysis</Button>
+                Analysis failed. <Button onClick={props.retry}>Retry analysis</Button>
               </>
             )}
           </div>
         ) : spam ? (
           <p>Classified as junk. Replies disabled.</p>
-        ) : !m.creatorId ? (
+        ) : !m.creatorId || changingCreator ? (
           assignment && (
             <form
+              ref={assignmentForm}
               className="reply"
               onSubmit={(event) => {
                 event.preventDefault();
                 const id = new FormData(event.currentTarget).get("creator");
-                if (typeof id === "string" && id) assignment.assign(id);
+                const person = assignment.people.find((p) => p.id === id);
+                if (!person || person.id === m.creatorId) return;
+                if (
+                  changingCreator &&
+                  !window.confirm(
+                    `Move this conversation from ${m.creator} to ${person.name}? This clears the previous creator’s draft, approval and deal stage.`,
+                  )
+                )
+                  return;
+                assignment.assign(person);
+                setChangingCreator(false);
               }}
             >
-              <h3>Who should reply?</h3>
+              <h3>{changingCreator ? "Change creator" : "Who should reply?"}</h3>
               <p>Assign a creator to use their Playbook and reply from their address.</p>
               <div className="tools">
                 <Select label="Creator for this inquiry" name="creator" required defaultValue="">
                   <option value="" disabled>
                     Select creator
                   </option>
-                  {assignment.people.map((person) => (
-                    <option key={person.id} value={person.id}>
-                      {person.name}
-                    </option>
-                  ))}
+                  {assignment.people
+                    .filter((person) => person.id !== m.creatorId)
+                    .map((person) => (
+                      <option key={person.id} value={person.id}>
+                        {person.name}
+                      </option>
+                    ))}
                 </Select>
                 <Button size="sm" type="submit">
                   Assign creator
                 </Button>
+                {changingCreator && (
+                  <Button size="sm" variant="secondary" onClick={() => setChangingCreator(false)}>
+                    Cancel
+                  </Button>
+                )}
               </div>
             </form>
           )
         ) : (
-          <ReplyComposer m={m} save={save} defaultTone={props.defaultTone} />
+          <ReplyComposer m={m} solo={props.solo} save={save} defaultTone={props.defaultTone} />
         )}
       </article>
       {!closed && !drawerOpen && (

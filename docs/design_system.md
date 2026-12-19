@@ -121,11 +121,18 @@ roster picker and **Assign creator** in place of the reply composer. Never
 preselect a creator. Show a single stage control in Deal intelligence for
 eligible offers. Keep stage separate from approval and out of list rows.
 
+Identify each notification by brand, campaign, creator when assigned and
+reason for review. Open the exact thread. For a file-only reply, preview
+the filename and count any additional files. Clearing search keeps the
+selected creator.
+
 In Playbook, start the directory at the first profile. At 1100 px and below,
 show a compact title without a count when the sidebar is hidden. Place one
 **View inbox** action beside the identity and **Save preferences** after the
-commercial and communication fields. Keep the existing thin dividers and
-independent pane scrolling. Bound the length of text and forms inside the pane.
+commercial and communication fields. Show **Unsaved changes** with a
+**Discard changes** action until the user saves or reverts the edits.
+Keep the existing thin dividers and independent pane scrolling. Bound the
+length of text and forms inside the pane.
 
 Use [RecordWorkspace](../src/frontend/components/layout/RecordWorkspace.tsx)
 for two-pane views. Pass the visible items with stable IDs, a row renderer
@@ -173,7 +180,7 @@ a separate remove button.
 | Drafts tab | Resume editing | Count threads with unsent work. Clearing the last text and attachment removes the draft without closing the editor. |
 | Writing assistant | Generate suggestion, then Insert into draft or Append to draft | Keep intent unselected until chosen. Preview in a separate dialog. Regenerate, copy, dismiss and Escape leave the draft untouched. |
 | Review | Approve reply | Display the exact text and addresses with a way back to editing. |
-| Approved | Send | Show **Approved locally · Not sent** and allow copying. Editing removes the approval. |
+| Approved | Send | Show **Approved locally · Not sent**. Place **Send** away from the previous approval target and focus the status so repeated clicks or keystrokes cannot send. Editing removes the approval. |
 | Sent | Reply | Label simulated replies **Sent · Demo** and indicate simulated sending in the workspace header. |
 
 Keep the same conversation in view when approval changes its tab. Preserve

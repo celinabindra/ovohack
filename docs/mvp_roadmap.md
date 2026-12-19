@@ -22,9 +22,19 @@ where they found the result and how they continued or recovered.
 | Leave and return | Type a reply, switch conversations and reopen it from Drafts. Cancel discard and verify the text remains. Confirm discard and verify it leaves Drafts. |
 | Hand off work | Request approval as the manager. Find the same reply as the assigned creator in Needs review. Approve it, switch back and verify the unsent version in Approved. |
 | Correct a decision | Edit an approved reply. Verify the old approval clears and the changed text can be reviewed again. |
-| Finish an action | Simulate sending, leave the thread and reopen it from All. Verify one new outgoing message, no remaining draft and no real delivery. |
+| Finish an action | Simulate sending, leave the thread and reopen it from **All → Filter conversations → Sent**. Verify one new outgoing message, no remaining draft and no real delivery. |
 | Recover from an empty list | Apply a filter with no matches. Verify the reader clears. Clear the filter and confirm conversations return with the original tab counts. |
 | Check related views | Change one creator’s minimum rate, revisit their Playbook and inspect a priced offer. Verify another creator’s rate and existing drafts stay unchanged. |
+
+### Demo regression checks
+
+- Double-click **Approve reply** and repeat with Enter. Verify the reply stays unsent. Change **To**, cancel sending and check that the draft survives.
+- Require creator approval after the manager approves a reply. Check the same text in Needs review. Disable the requirement and resume it from Drafts.
+- Reassign Waypoint before sending. Cancel once, then confirm and check the new sender, empty composer and initial deal stage.
+- Leave Playbook with an unsaved edit. Return to the same profile, discard it and check that the saved rate still applies.
+- Retry Orchard and open another thread. Find Orchard in Priority when analysis finishes. Clear and reopen the Moss Supply warning and verify replies are blocked again.
+- Search for an attachment-only draft by filename. Clear search and check that the selected creator remains. Open a notification and match the campaign and review reason to the thread.
+- Change a deal from Proposed to Delivered. Verify the recommendation moves from evaluating the offer to following up on payment.
 
 If a check fails, fix the missing step or remove the control from the demo.
 For required work, keep the milestone open until the full journey passes.

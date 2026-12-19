@@ -75,7 +75,7 @@ the control out of the release.
 | Type a reply or attach a file | Draft saved | Drafts → same conversation | Resume editing or confirm discard |
 | Request a creator’s approval | Awaiting creator approval | The assigned creator’s Needs review tab | Review the exact reply and approve it, or edit before another review |
 | Approve a reply | Approved locally · Not sent | Approved → same conversation | Send explicitly or edit to clear approval |
-| Simulate sending | Sent · Demo appears and the draft clears | All → original conversation | Inspect the outgoing message or write a follow-up |
+| Simulate sending | Sent · Demo appears and the draft clears | All → Filter conversations → Sent | Open the original conversation to inspect the outgoing message or write a follow-up |
 | Save a creator’s minimum rate | Saved preferences and updated offer guidance | That creator’s Playbook and priced inquiries | Revise the rate and save again |
 
 The outcome depends on the action. Copying an address ends with success
@@ -310,7 +310,8 @@ active role determines which records and actions are available.
 Deal stage lives in **Inbox → Deal intelligence**. For an assigned, active
 offer with a stated amount, either role can choose Proposed, Negotiating,
 Confirmed, Delivered, Paid or Declined. Hide the control for spam, risk flags,
-and failed analysis. Approving a reply preserves the stage.
+and failed analysis. Changing the stage updates the recommended next step.
+Approving a reply preserves the stage.
 A separate deal pipeline is deferred.
 
 ### Proposed routes
@@ -396,7 +397,11 @@ Search and the manager’s creator selection update the tab counts. Local filter
 
 ## 9.3 Search and filtering
 
-P0 supports creator filtering and search by brand, subject or creator. The full product supports the following filters.
+P0 supports creator filtering and search by brand, subject or creator.
+The demo also searches the text and attachment filenames of drafts and simulated replies.
+**Sent** finds threads with outgoing messages, including threads with a new draft.
+
+The full product supports the following filters.
 
 - Creator.
 - Brand.
@@ -428,7 +433,9 @@ newly sent replies. Show names and a short local date or, for
 today's messages, the local time. Show addresses and the full UTC timestamp
 in the recipient popover. Keep attachments with their messages. Distinguish sent messages from incoming mail and the
 unsent draft. Preserve the original recipient even when a manager assigns a
-shared-mailbox inquiry to a creator.
+shared-mailbox inquiry to a creator. Before the first simulated send, the
+manager can use **More actions → Change creator**. Confirming the change
+clears the previous creator’s draft, approval and deal stage.
 
 ---
 
@@ -545,7 +552,9 @@ Each creator maintains an editable profile defining their commercial preferences
 
 The AI pipeline uses the playbook associated with the receiving creator.
 
-Saving a Playbook updates recommendations and new suggestions for that creator. Preserve saved drafts and approvals. Regenerating a suggestion changes only the preview.
+Saving a rate, rights preference or tone updates recommendations and new suggestions for that creator. Existing drafts and approvals stay intact. Regenerating a suggestion changes only the preview.
+
+When a creator starts requiring approval, unsent replies without that creator’s approval move from Approved to Needs review. Turning the requirement off returns pending requests to Drafts. Neither change sends a reply.
 
 ---
 
@@ -639,7 +648,7 @@ Suspicious inquiries automatically enter Needs Review.
 
 The system prevents approval until the issue has been explicitly reviewed and resolved.
 
-A cleared warning records a human decision without claiming independent verification of the sender.
+After checking the request independently, choose **Clear warning** to allow replies. The thread keeps the evidence and names the reviewer. Clearing a warning records a human decision and makes no claim about sender verification. **Reopen warning** blocks replies again, keeps the draft and clears any approval or pending request.
 
 ---
 
@@ -648,6 +657,7 @@ A cleared warning records a human decision without claiming independent verifica
 **P0**
 
 - Start with a blank inline reply. Show the creator's sending identity, the brand recipient and the reply subject. Allow manual writing, autosave, discard, review, approval, copying and further edits.
+- If **To** changes, pause writing assistance and offer to put the original sender back. Allow manual edits and confirm the changed recipient before sending.
 - Keep intent and tone inside the writing assistant. Require the user to choose an intent, such as requesting clarification or negotiating compensation. The Playbook supplies a default tone. Recommendations never select an intent for the user.
 - Use the current thread, known terms, missing details and creator preferences to suggest wording. Preview it separately. Users can regenerate, copy or dismiss it without changing their draft.
 - **Insert into draft** fills an empty editor. With existing text, **Append to draft** keeps the original wording and adds only the suggested paragraph below it. Allow the user to undo that insertion.

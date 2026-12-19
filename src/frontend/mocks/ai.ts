@@ -1,19 +1,34 @@
-import { money, type Mail, type Edit } from "../inbox/model";
-
-export function retryAnalysis(done: (result: Edit) => void) {
-  const timer = setTimeout(() => done({ retried: true, status: "Priority" }), 700);
-  return () => clearTimeout(timer);
-}
+import { money, type Mail, type DealStage } from "../inbox/model";
 
 export function recommend(
-  item: Pick<Mail, "kind" | "rights" | "risk">,
+  item: Pick<Mail, "kind" | "rights">,
   low: boolean,
   missing: string[],
   rightsConflict: boolean,
+  stage: DealStage = "Proposed",
 ) {
   if (item.kind === "Spam")
     return "Unsolicited follower promotion. No brand collaboration requested.";
-  if (item.risk) return "Verify the sender independently before engaging.";
+  switch (stage) {
+    case "Declined":
+      return "No reply needed unless the brand reopens the offer.";
+    case "Paid":
+      return "Payment received. Keep this thread for your records.";
+    case "Delivered":
+      return "Confirm receipt of the deliverables and follow up on payment.";
+    case "Confirmed":
+      return rightsConflict
+        ? "Resolve the paid usage conflict before delivering content."
+        : "Confirm the production schedule and track delivery against the agreed brief.";
+    case "Negotiating":
+      return [
+        low ? "Follow up on the fee before agreeing." : "Confirm the latest terms in writing.",
+        rightsConflict && "Request organic usage only.",
+        missing.length && "Clarify the outstanding terms.",
+      ]
+        .filter(Boolean)
+        .join(" ");
+  }
   return [
     low
       ? "Negotiate the fee before committing."

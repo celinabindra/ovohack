@@ -12,11 +12,12 @@ export function inbox({ messages, profiles, edits, users }: WorkspaceData, solo 
     const rightsConflict = !!profile?.organicOnly && item.rights === "Paid ads";
     const amount = Number(item.fee.replace(/[$,]/g, ""));
     const low = minimum !== undefined && amount > 0 && amount < minimum;
-    const failed = !!item.failed && !edit.retried;
+    const failed = !!item.failed && edit.retry !== "complete";
+    const flagged = !!item.risk && !edit.riskReviewedBy;
     const status =
       edit.status === "Junk"
         ? "Junk"
-        : item.risk || failed || !profile
+        : flagged || failed || !profile
           ? "Needs review"
           : (edit.status ?? item.status);
     const missing = [
@@ -55,13 +56,17 @@ export function inbox({ messages, profiles, edits, users }: WorkspaceData, solo 
       amount,
       low,
       failed,
+      flagged,
       status,
       missing,
       time,
       received,
       minutes: lastSent ? (Date.now() - Date.parse(lastSent.sentAt)) / 60000 : item.minutes,
       unread: edit.read === undefined ? item.unread : !edit.read,
-      recommendation: profile ? recommend(item, low, missing, rightsConflict) : "",
+      recommendation:
+        profile && !flagged && !failed
+          ? recommend(item, low, missing, rightsConflict, edit.stage)
+          : "",
     };
   });
 }
