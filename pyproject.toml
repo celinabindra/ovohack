@@ -17,3 +17,6 @@ test = ["pytest", "httpx2"]
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["backend", "backend.*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "scripts"]

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ava-chen",
+    "name": "Ava Chen",
+    "focus": "Lifestyle & travel",
+    "minimum": 3500
+  },
+  {
+    "id": "leo-park",
+    "name": "Leo Park",
+    "focus": "Design & technology",
+    "minimum": 2500
+  },
+  {
+    "id": "mia-rivera",
+    "name": "Mia Rivera",
+    "focus": "Food & cooking",
+    "minimum": 2000
+  },
+  {
+    "id": "james-wu",
+    "name": "James Wu",
+    "focus": "Fitness & sport",
+    "minimum": 1500
+  }
+]
