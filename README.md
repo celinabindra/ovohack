@@ -1,12 +1,18 @@
-# ovohack
-36 hours, to build the AI teammate for the creator economy
+# Deal Desk
+
+Deal Desk is the planned sponsorship inbox for OVO Hack 48, Track 1.
+Start with the [MVP roadmap](docs/mvp_roadmap.md) for scope, acceptance checks
+and milestones. The [product spec](docs/product_spec.md) covers the full
+workflow, interface and technical design.
 
 The React app lives in `src/frontend/` and the FastAPI service in
 `src/backend/`. See [Architecture](docs/architecture.md) for how they connect.
 
 ## Local development
 
-Use Python 3.13 and Node.js with npm. Run these PowerShell commands from the repo root.
+Use Python 3.13 and Node.js 22.12 or newer with npm. Vite also supports
+Node.js 20.19 or newer in the 20.x series. Run these PowerShell commands
+from the repo root.
 
 Install dependencies once after cloning.
 
@@ -33,7 +39,8 @@ Start React in a second terminal. It doesn't need the Python environment.
 npm run dev
 ```
 
-Open [the frontend](http://localhost:5173). The page shows “API connected” when
+Open the URL printed by Vite (usually [localhost:5173](http://localhost:5173)).
+The page shows “API connected” when
 Vite forwards `/api/health` to FastAPI on port 8000. Refresh after restarting
 the backend. Explore endpoints in [FastAPI docs](http://127.0.0.1:8000/docs).
 

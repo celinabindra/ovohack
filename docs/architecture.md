@@ -1,4 +1,8 @@
-# Architecture
+# Deal Desk · Current architecture
+
+The current app implements the health check below. See the
+[product spec](product_spec.md) for the planned inbox and processing flow
+and the [MVP roadmap](mvp_roadmap.md) for the weekend scope.
 
 The React app starts in `src/frontend/main.tsx`. On page load, `App.tsx`
 requests `GET /api/health` and displays the connection status.

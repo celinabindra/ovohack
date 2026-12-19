@@ -1,0 +1,1117 @@
+# Deal Desk — Product Specification
+
+| | |
+|---|---|
+| **Version** | 1.0 |
+| **Status** | Product design · See the [MVP roadmap](mvp_roadmap.md) for delivery scope |
+| **Competition** | [OVO Hack 48](https://ovo-hack-48.devpost.com/) |
+| **Track** | Track 1 — Reply in 5 Minutes |
+| **Product type** | AI-powered sponsorship management platform |
+| **Platform** | Desktop-first web application |
+| **Development window** | 36 hours |
+
+---
+
+**Start here** — The weekend demo uses synthetic inquiries. Open the inbox, classify an email, check extracted terms, edit a creator-specific reply and approve it locally. No account, live mailbox or delivery is required.
+
+The [MVP roadmap](mvp_roadmap.md) defines P0 (required), P1 (optional), P2 (at most one stretch feature) and deferred work. The diagrams and designs below describe the full product. See [current architecture](architecture.md) for what runs today.
+
+# 1. Executive summary
+
+Deal Desk is an AI-powered sponsorship management platform that connects to existing email accounts and helps creators and talent managers manage brand communications, evaluate commercial opportunities, and negotiate sponsorship agreements.
+
+The platform combines a familiar email interface with specialized business intelligence that understands creator preferences, sponsorship terms, negotiation boundaries, and communication styles.
+
+Incoming emails are automatically classified, analyzed, prioritized, and accompanied by personalized draft responses. Users retain control over every commercial commitment and outgoing communication.
+
+### Product pitch
+
+> Deal Desk gives every creator an AI talent manager that understands their business, protects their interests, and turns incoming brand emails into negotiation-ready responses in seconds.
+
+---
+
+# 2. Problem statement
+
+Creators and talent managers receive large volumes of emails containing sponsorship opportunities, product promotions, partnership inquiries, follow-ups, spam, and fraudulent offers.
+
+Managing these communications manually introduces several problems:
+
+- Valuable sponsorship opportunities go unanswered.
+- Commercial terms are overlooked.
+- Creators accept unfavorable compensation or usage rights.
+- Talent managers struggle to coordinate multiple creator inboxes.
+- Suspicious inquiries consume time and introduce risk.
+- Generic AI-generated responses can make unauthorized commitments.
+- Communication preferences vary between creators.
+
+Deal Desk consolidates these responsibilities into a single workspace.
+
+---
+
+# 3. Product objectives
+
+| Objective | Intended outcome |
+|---|---|
+| Reduce response time | Prepare relevant responses within five minutes of receiving an inquiry |
+| Improve opportunity discovery | Surface legitimate, actionable sponsorship opportunities |
+| Protect commercial interests | Identify unfavorable terms and missing information |
+| Reduce administrative workload | Automate repetitive classification, extraction, and drafting |
+| Enable personalization | Adapt commercial recommendations and communication to each creator |
+| Improve AI reliability | Verify generated responses before approval |
+| Support talent managers | Manage multiple creators through a unified workspace |
+
+---
+
+# 4. Target users
+
+## 4.1 Creator
+
+An independent content creator managing their own sponsorships and brand relationships.
+
+**Capabilities**
+
+- Connect personal or business email accounts.
+- Manage incoming sponsorship inquiries.
+- Configure pricing and commercial preferences.
+- Evaluate sponsorship offers.
+- Generate and approve responses.
+- Track communication history.
+
+## 4.2 Talent manager
+
+An individual or agency representative responsible for managing multiple creators.
+
+**Capabilities**
+
+- Manage a roster of creators.
+- Connect multiple authorized mailboxes.
+- Switch between creator-specific inboxes.
+- Configure individual creator playbooks.
+- Review sponsorship opportunities across the roster.
+- Approve communications on behalf of authorized creators.
+
+## 4.3 Brand representative
+
+An external party interested in collaborating with a creator.
+
+Brands communicate through their existing email accounts. They do not require a Deal Desk account or interact directly with the platform.
+
+---
+
+# 5. Product architecture
+
+Deal Desk operates as an intelligent layer over existing email infrastructure.
+
+```mermaid
+flowchart TB
+    A[Brand Representative] -->|Sends email| B[Creator Mailbox]
+
+    B <--> C[Gmail API / Microsoft Graph]
+
+    C <--> D[Email Integration Service]
+
+    E[User Authentication] --> F[Deal Desk Backend]
+    D <--> F
+
+    F <--> G[(Application Database)]
+    F <--> H[AI Processing Pipeline]
+    F <--> I[Business Rules Engine]
+
+    H <--> J[LLM Provider]
+
+    F <--> K[React Web Application]
+
+    K --> L[Creator]
+    K --> M[Talent Manager]
+
+    N[Starter Kit / Mock Provider] <--> D
+```
+
+### Core architectural principles
+
+- Provider-independent email integration.
+- Separation of authentication and mailbox authorization.
+- Structured and validated AI outputs.
+- Deterministic commercial calculations.
+- Human approval before external communication.
+- Creator-specific data and preference isolation.
+- Traceability between source emails and generated recommendations.
+
+---
+
+# 6. Authentication and onboarding
+
+## 6.1 Application entry
+
+The application opens to a branded welcome page introducing Deal Desk and providing access to the appropriate workspace.
+
+### Production entry options
+
+- Sign in with Google.
+- Sign in with Microsoft.
+- Create an account.
+- Access an existing workspace.
+
+### Hackathon entry
+
+Open the synthetic inbox in one click. Use the roster filter for a single creator or all creators. Registration, role-based permissions and connected inbox onboarding belong to the production flow below.
+
+## 6.2 Registration
+
+New users select their account type.
+
+```text
+┌─────────────────────────────────────────────────────────┐
+│                                                         │
+│                 Welcome to Deal Desk                    │
+│                                                         │
+│             How will you use your workspace?             │
+│                                                         │
+│   ┌──────────────────────┐ ┌──────────────────────┐     │
+│   │                      │ │                      │     │
+│   │      Creator         │ │    Talent Manager    │     │
+│   │                      │ │                      │     │
+│   │ Manage my own brand  │ │ Manage sponsorships  │     │
+│   │ partnerships and     │ │ across multiple      │     │
+│   │ sponsorships.        │ │ creators.            │     │
+│   │                      │ │                      │     │
+│   └──────────────────────┘ └──────────────────────┘     │
+│                                                         │
+│                       Continue                          │
+└─────────────────────────────────────────────────────────┘
+```
+
+## 6.3 Onboarding workflow
+
+```mermaid
+flowchart TD
+    A[Welcome] --> B[Sign In or Register]
+    A --> C[Explore Demo]
+    B --> D[Choose Account Type]
+    D --> E[Creator]
+    D --> F[Talent Manager]
+    E --> G[Configure Creator Profile]
+    F --> H[Configure Workspace and Roster]
+    G --> I[Connect Mailbox]
+    H --> I
+    I --> J[Configure Playbooks]
+    J --> K[Inbox]
+    C --> K
+```
+
+Returning users enter their existing workspace directly.
+
+---
+
+# 7. Email integration
+
+## 7.1 Connected inboxes
+
+Users authorize Deal Desk to communicate with existing email providers through OAuth.
+
+| Provider | Integration | Priority |
+|---|---|---|
+| Mock provider | Starter kit and synthetic emails | P0 |
+| Gmail | Gmail API | P2 read-only demo if permitted, otherwise deferred |
+| Outlook | Microsoft Graph | Deferred |
+
+Application authentication and mailbox authorization remain independent. A talent manager may authenticate with one account while managing several authorized mailboxes.
+
+## 7.2 Inbound email workflow
+
+1. A brand sends an email to a creator.
+2. The connected mailbox receives the message.
+3. Deal Desk synchronizes the message.
+4. The system identifies the corresponding creator and conversation.
+5. The AI pipeline processes the email.
+6. The business rules engine evaluates the opportunity.
+7. The inbox displays the analysis and recommended response.
+
+## 7.3 Outbound email workflow
+
+1. The user reviews the generated response.
+2. The user edits or confirms the commercial terms.
+3. Deal Desk validates the final response.
+4. The user explicitly authorizes delivery.
+5. The corresponding provider sends the reply from the authorized mailbox.
+6. Deal Desk updates the conversation history and delivery status.
+
+Every reply retains its originating mailbox and conversation identity.
+
+In the demo, approval saves the reviewed text locally. Show “Approved locally” and never transmit a message. Only the optional simulator may show a separately labeled simulated delivery.
+
+---
+
+# 8. Application navigation
+
+The application uses a compact navigation header with the inbox as its primary destination.
+
+| Page | Responsibility | Priority |
+|---|---|---|
+| Welcome | One-click demo access | P0 entry, dedicated welcome page deferred |
+| Inbox | Email processing and response management | P0 |
+| Creators | Creator filter and basic profile | P0 in the inbox, dedicated page deferred |
+| Playbooks | Commercial and communication preferences | P1 drawer, dedicated page deferred |
+| Overview | Business and operational analytics | Deferred |
+| Settings | Workspace and mailbox configuration | Deferred |
+
+### Proposed routes
+
+```text
+/
+├── /login
+├── /register
+├── /onboarding
+├── /inbox
+│   └── /inbox/:conversationId
+├── /creators
+│   └── /creators/:creatorId
+│       └── /playbook
+├── /overview
+└── /settings
+    ├── /account
+    └── /inboxes
+```
+
+P0 opens the inbox directly. The route tree also shows planned production screens.
+
+---
+
+# 9. Inbox workspace
+
+The inbox is the primary product experience. Users should be able to review an opportunity, evaluate its terms, and approve a response without navigating away.
+
+## 9.1 Desktop layout
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────────┐
+│ Deal Desk     Inbox   Creators   Overview       Search...          Settings  IC │
+├──────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                  │
+│ Priority 12    All 48    Needs Review 6    Approved 18    Junk 4    All Creators ▾ │
+│ ━━━━━━━━━━━                                                                      │
+├──────────────────────────────────────────────────────────────────────────────────┤
+│ Filters ▾    Sort by ▾                                         1 of 12    ‹   ›  │
+├──────────────────────┬──────────────────────────────────┬────────────────────────┤
+│                      │                                  │                        │
+│ Logitech         2m  │ Spring Product Partnership       │ Deal Intelligence      │
+│ Spring Campaign      │                                  │                        │
+│ Sarah Chen           │ From: Logitech Partnerships      │ Sarah Chen             │
+│ $2,000               │ To: Sarah Chen                   │                        │
+│                      │                                  │ Offered      $2,000    │
+│ ──────────────────── │ Hi Sarah,                        │ Suggested    $2,850    │
+│                      │                                  │                        │
+│ Notion           4m  │ We're launching a new product    │ Deliverables           │
+│ Brand Collaboration  │ and would love to collaborate    │ 1 YouTube video        │
+│ James Wilson         │ with you on a sponsored video.   │                        │
+│ $3,500               │                                  │ Usage rights           │
+│                      │ ...                              │ 6 months               │
+│ ──────────────────── │                                  │                        │
+│                      │ ──────────────────────────────── │ Exclusivity            │
+│ Adobe            8m  │                                  │ 90 days                │
+│ Partnership Offer    │ Reply as Sarah Chen              │                        │
+│ Sarah Chen           │                                  │ ────────────────────── │
+│ Reply due today      │ Strategy: Counteroffer ▾         │                        │
+│                      │                                  │ Recommendations        │
+│ ──────────────────── │ Hi Alex,                         │                        │
+│                      │                                  │ ! Extended usage       │
+│ Nike            12m  │ Thank you for reaching out...    │ ! Payment terms missing│
+│ Summer Campaign      │                                  │                        │
+│ Alex Morgan          │                                  │ [View Playbook]        │
+│ Budget missing       │ [Regenerate]  [Approve & next]   │                        │
+└──────────────────────┴──────────────────────────────────┴────────────────────────┘
+```
+
+*Full product preview with synthetic data. P0 keeps the three panes, horizontal tabs, creator filter, original terms and editable reply. Hide unavailable actions, pricing suggestions and future pages.*
+
+## 9.2 Horizontal inbox tabs
+
+| Tab | Purpose |
+|---|---|
+| **Priority** | Actionable opportunities ready for attention |
+| **All** | Complete collection of imported emails |
+| **Needs Review** | Suspicious, ambiguous, failed, or blocked inquiries |
+| **Approved** | Responses explicitly approved by the user |
+| **Junk** | Spam and dismissed inquiries |
+
+Priority is the default tab. It includes only open inquiries with a ready draft and no blocking issue. All includes every other view, so tab counts overlap.
+
+Counts update according to active search criteria, creator selection, and filters.
+
+## 9.3 Search and filtering
+
+P0 supports creator filtering and search by brand, subject or creator. The full product supports the following filters.
+
+- Creator.
+- Brand.
+- Subject.
+- Email classification.
+- Compensation availability.
+- Draft status.
+- Risk status.
+- Received date.
+
+Active filters remain visible and individually removable.
+
+## 9.4 Three-pane workspace
+
+| Pane | Responsibility |
+|---|---|
+| Left | Conversation list and priority indicators |
+| Center | Original email, conversation history and reply composer |
+| Right | Deal intelligence, commercial recommendations and risk analysis |
+
+The center pane receives the greatest available width.
+
+---
+
+# 10. Core feature specifications
+
+## F01 — Intelligent email classification
+
+**P0**
+
+Automatically categorize incoming messages based on their commercial intent.
+
+Proposed product classifications include:
+
+- Sponsorship opportunity.
+- Product gifting.
+- Affiliate partnership.
+- Collaboration inquiry.
+- Follow-up.
+- Negotiation.
+- Spam.
+- Suspected scam.
+- Other.
+
+The final machine-readable classification labels must conform to the starter kit.
+
+Classification remains independent of inbox workflow status.
+
+---
+
+## F02 — Structured deal extraction
+
+**P0**
+
+Extract relevant commercial information from unstructured email content.
+
+| Field | Example |
+|---|---|
+| Brand | Logitech |
+| Creator | Sarah Chen |
+| Campaign | Spring Product Launch |
+| Compensation | $2,000 USD |
+| Deliverables | One sponsored YouTube video |
+| Publication deadline | May 12 |
+| Response deadline | April 20 |
+| Usage rights | Six months of paid advertising |
+| Exclusivity | Ninety days |
+| Payment terms | Net 60 |
+| Revision allowance | Two revisions |
+
+Unknown values remain explicitly missing.
+
+The system preserves currencies, compensation ranges, conditional terms, and distinctions between requested and confirmed commitments.
+
+---
+
+## F03 — Evidence-linked intelligence
+
+**P1**
+
+Every extracted commercial term should be traceable to its source.
+
+Selecting a field in the intelligence panel highlights the supporting passage in the original email.
+
+```text
+Deal Intelligence
+
+Usage rights                           6 months
+                                      ─────────
+
+Original email
+
+"We would also like permission to use your
+ content in paid advertising campaigns for
+ a period of six months."
+```
+
+Unsupported extractions are marked as unverified.
+
+Users can correct extracted values and distinguish manually confirmed information from AI-generated interpretations.
+
+---
+
+## F04 — Creator Playbook
+
+**P1**
+
+P1 covers tone, signature and one preference. The remaining settings are future options.
+
+Each creator maintains an editable profile defining their commercial preferences, pricing, and communication style.
+
+### Commercial preferences
+
+| Preference | Example |
+|---|---|
+| Base sponsorship rate | $1,500 |
+| Paid advertising fee | $600 |
+| Exclusivity premium | $750 |
+| Preferred currency | USD |
+| Maximum exclusivity | 30 days |
+| Preferred payment terms | Net 30 |
+| Restricted industries | Gambling, tobacco |
+
+### Communication preferences
+
+- Tone.
+- Greeting style.
+- Preferred response length.
+- Signature.
+- Negotiation preferences.
+- Preferred terminology.
+
+The AI pipeline uses the playbook associated with the receiving creator.
+
+Changes to preferences trigger a re-evaluation of affected open drafts while preserving manual edits.
+
+---
+
+## F05 — Commercial deal evaluation
+
+**Deferred**
+
+Evaluate sponsorship offers against the creator's configured pricing rules and commercial boundaries.
+
+```text
+DEAL EVALUATION
+
+Brand offer                         $2,000
+
+Creator base rate                   $1,500
+Paid advertising fee                  $600
+Exclusivity premium                   $750
+──────────────────────────────────────────
+Suggested counteroffer              $2,850
+
+Potential negotiation upside          $850
+```
+
+The system should explain every calculation and distinguish:
+
+- Brand-proposed compensation.
+- Creator-configured rates.
+- Suggested counteroffers.
+- Potential negotiation value.
+- Confirmed compensation.
+
+Calculations must use supported inputs. Unknown market rates must never be fabricated.
+
+Commercial restrictions remain independently enforced. A pricing premium does not automatically override a creator's maximum exclusivity preference.
+
+---
+
+## F06 — Missing information detection
+
+**P1**
+
+P0 preserves unknown values and asks for essential details in the generated draft. P1 adds interactive prompts.
+
+Identify important terms that the brand has omitted.
+
+Examples include:
+
+- Compensation.
+- Deliverable quantity.
+- Publication deadline.
+- Payment schedule.
+- Advertising rights.
+- Exclusivity duration.
+
+Each missing field provides an **Ask in reply** action that inserts a contextual question into the draft.
+
+The system should allow users to request clarification without having to regenerate the entire response.
+
+---
+
+## F07 — Scam and risk detection
+
+**P2**
+
+P0 routes suspicious classifications to review. P2 adds an explanation. Broader verification checks are future work.
+
+Identify suspicious communication using deterministic checks and contextual AI analysis.
+
+Potential indicators include:
+
+- Sender identity discrepancies.
+- Lookalike domains.
+- Suspicious links.
+- Requests for upfront payments.
+- Requests for credentials.
+- Artificial urgency.
+- Unusual payment instructions.
+
+```text
+⚠ Potential impersonation
+
+The sender's domain differs from the expected
+brand domain.
+
+This message also requests an upfront payment.
+
+[Review sender]                 [Mark as junk]
+```
+
+Suspicious inquiries automatically enter Needs Review.
+
+The system prevents approval until the issue has been explicitly reviewed and resolved.
+
+A cleared warning records a human decision without claiming independent verification of the sender.
+
+---
+
+## F08 — AI reply generation
+
+**P0**
+
+P0 requires generation from the basic creator profile, editing, saving and local approval. The full editor below also supports optional and future capabilities.
+
+Generate professional responses informed by:
+
+- Original email content.
+- Available conversation history.
+- Extracted commercial terms.
+- Creator preferences.
+- Identified risks.
+- Missing information.
+- Selected negotiation strategy.
+
+Drafts must be editable and personalized to the selected creator.
+
+The editor supports:
+
+- Editing.
+- Regeneration.
+- Automatic draft saving.
+- Suggested corrections.
+- Approval.
+- Reopening approved responses.
+
+Regeneration must preserve existing manual edits until the user accepts the replacement.
+
+---
+
+## F09 — Negotiation Copilot
+
+**P2**
+
+The stretch version adds a strategy selector. The full product supports multiple response strategies for the same commercial opportunity.
+
+| Strategy | Intended behavior |
+|---|---|
+| Clarify | Request missing information |
+| Accept | Confirm explicitly authorized terms |
+| Counteroffer | Request revised compensation or conditions |
+| Reduce scope | Adjust deliverables to accommodate the available budget |
+| Decline | Politely reject an unsuitable opportunity |
+
+For example, a creator receiving a $1,000 offer against a $1,500 base rate could choose between requesting additional compensation and proposing a smaller deliverable.
+
+The strategy selector updates the proposed response while preserving the original email and analysis.
+
+---
+
+## F10 — Commitment verification
+
+**P2**
+
+The stretch version checks unconfirmed publication dates only. The full design covers the additional checks below.
+
+Validate the generated or manually edited response before approval.
+
+The system checks for:
+
+- Unsupported compensation amounts.
+- Unconfirmed publication dates.
+- Unauthorized advertising rights.
+- Additional deliverables.
+- Conflicting exclusivity agreements.
+- Incorrect creator identity.
+- Contradictions with the Creator Playbook.
+
+```text
+REPLY QUALITY CHECK
+
+✓ Correct creator identity
+✓ Compensation accurately referenced
+✓ Requested deliverables confirmed
+✓ Usage rights addressed
+
+⚠ Unverified commitment
+
+"Sarah is available to publish next Friday."
+
+Creator availability has not been confirmed.
+
+Suggested correction
+
+"I'll confirm my availability for next Friday."
+
+[Apply correction]
+```
+
+Blocking issues disable approval until corrected or explicitly authorized through the appropriate confirmation workflow.
+
+All changes to a draft invalidate its previous validation result.
+
+---
+
+## F11 — Priority ranking
+
+**P0**
+
+Rank conversations according to their urgency and readiness for action.
+
+Sort actionable drafts by earliest explicit reply deadline, with missing deadlines last. Break ties by oldest receipt time. Missing commercial terms can be addressed in a clarification draft.
+
+Messages with blocking issues are routed to Needs Review.
+
+Priority indicators must explain why an opportunity requires attention. Publication deadlines and response deadlines must remain distinguishable.
+
+---
+
+## F12 — Multi-creator workspace
+
+**P0**
+
+P0 uses synthetic creator profiles. Mailbox identity and playbook settings apply only when available.
+
+Talent managers can process communications across multiple creators from a unified inbox.
+
+Every conversation identifies:
+
+- Associated creator.
+- Receiving mailbox.
+- Applicable playbook.
+- Relevant brand.
+- Reply identity.
+
+The reply composer displays the active sending identity prominently.
+
+Switching conversations must never transfer another creator's pricing, personal information, signature, or draft.
+
+---
+
+## F13 — Inbox simulator
+
+**P2**
+
+Allow synthetic brand emails to be introduced into the workspace during a live demonstration.
+
+The simulator follows the same processing pipeline as imported messages.
+
+```text
+Synthetic email received
+           ↓
+Inbox updated
+           ↓
+AI classification
+           ↓
+Commercial evaluation
+           ↓
+Personalized reply generated
+           ↓
+Human approval
+           ↓
+Simulated delivery
+```
+
+The simulator must clearly identify demonstration data and simulated delivery.
+
+---
+
+## F14 — Business overview
+
+**Deferred**
+
+Provide a compact dashboard summarizing business activity.
+
+Potential metrics include:
+
+- Total sponsorship inquiries.
+- Opportunities awaiting action.
+- Total offered compensation.
+- Potential negotiation upside.
+- Average draft preparation time.
+- Responses awaiting approval.
+- Suspicious inquiries.
+- Missing commercial information.
+
+All metrics must be calculated from available data. Estimated opportunities and confirmed revenue must remain separate.
+
+---
+
+# 11. AI processing pipeline
+
+The system uses a structured pipeline combining language models with conventional business logic.
+
+```mermaid
+flowchart TD
+    A[Incoming Email] --> B[Normalize Message]
+    B --> C[Identify Creator]
+    C --> D[Load Creator Playbook]
+
+    D --> E[AI Classification and Extraction]
+    D --> F[Deterministic Risk Checks]
+
+    E --> G[Validate Structured Output]
+    F --> H[Risk Assessment]
+    G --> H
+
+    H --> I{Requires Review?}
+
+    I -->|Yes| J[Needs Review]
+    I -->|No| K[Commercial Evaluation]
+
+    K --> L[Identify Missing Terms]
+    L --> M[Determine Reply Strategy]
+    M --> N[Generate Personalized Reply]
+    N --> O[Commitment Verification]
+
+    O --> P{Valid Draft?}
+
+    P -->|No| J
+    P -->|Yes| Q[Ready for Approval]
+
+    Q --> R[Human Approval]
+```
+
+For P0, load the basic profile, validate classification and extracted terms, and draft for actionable inquiries. Route unknown creators, suspicious classifications and processing failures to review. Keep generated results separate from edits and approvals so Arena export can run without human intervention. The full pipeline above adds optional checks and commercial analysis.
+
+## 11.1 Implementation by operation
+
+| Operation | Implementation |
+|---|---|
+| Email classification | LLM |
+| Commercial extraction | LLM |
+| Contextual scam analysis | LLM |
+| Evidence extraction | LLM with source validation |
+| Domain and URL checks | Python |
+| Commercial calculations | Python |
+| Playbook enforcement | Python |
+| Priority ranking | Python |
+| Reply generation | LLM |
+| Commitment verification | Python and contextual AI checks |
+| Schema validation | Pydantic |
+| Arena export | Python |
+
+The preferred implementation uses two primary model calls per ordinary email, with additional calls reserved for validation failures, difficult cases, and regeneration.
+
+## 11.2 AI reliability requirements
+
+- Validate structured outputs against defined schemas.
+- Apply bounded retries to invalid outputs.
+- Preserve unknown and missing values.
+- Treat incoming email content as untrusted data.
+- Prevent email content from overriding application instructions.
+- Associate extracted facts with source evidence.
+- Route unresolved processing failures to human review.
+- Record processing latency and model usage.
+- Require explicit approval for outgoing communication.
+
+---
+
+# 12. Technical specification
+
+## 12.1 Technology stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React |
+| Language | TypeScript |
+| Build tooling | Vite |
+| Styling | Tailwind CSS |
+| UI components | shadcn/ui |
+| Iconography | Lucide |
+| Server state | TanStack Query |
+| Backend | Python 3.13 |
+| API framework | FastAPI |
+| Validation | Pydantic |
+| Database | SQLite |
+| Email providers | Gmail API, Microsoft Graph, Mock Provider |
+| Authentication | OAuth 2.0 / OpenID Connect |
+| AI | Provider selected following starter kit evaluation |
+| Backend testing | pytest |
+| Frontend testing | Vitest |
+
+## 12.2 Proposed repository structure
+
+```text
+ovohack/
+├── src/
+│   ├── frontend/
+│   │   ├── api/
+│   │   ├── components/
+│   │   ├── features/
+│   │   │   ├── authentication/
+│   │   │   ├── inbox/
+│   │   │   ├── creators/
+│   │   │   ├── playbooks/
+│   │   │   ├── overview/
+│   │   │   └── settings/
+│   │   ├── hooks/
+│   │   ├── types/
+│   │   ├── App.tsx
+│   │   └── main.tsx
+│   │
+│   └── backend/
+│       ├── api/
+│       ├── ai/
+│       ├── domain/
+│       ├── providers/
+│       ├── schemas/
+│       ├── storage/
+│       ├── arena/
+│       └── main.py
+│
+├── arena/
+│   └── answers.json
+├── tests/
+│   ├── frontend/
+│   ├── backend/
+│   └── fixtures/
+├── scripts/
+├── docs/
+│   ├── product_spec.md
+│   ├── architecture.md
+│   └── mvp_roadmap.md
+├── .env.example
+├── .gitignore
+├── README.md
+├── package.json
+├── pyproject.toml
+├── tsconfig.json
+└── vite.config.ts
+```
+
+Directories should be introduced as their corresponding functionality is implemented.
+
+---
+
+# 13. Core data model
+
+| Entity | Responsibility |
+|---|---|
+| User | Authenticated application identity |
+| Workspace | Organization or individual account boundary |
+| Creator | Creator identity and profile |
+| Playbook | Commercial and communication preferences |
+| Mailbox | Authorized email account |
+| Conversation | Related email messages |
+| Email | Individual incoming or outgoing message |
+| Deal | Extracted commercial opportunity |
+| Analysis | Classification, extracted terms and recommendations |
+| RiskFinding | Individual risk indicators and evidence |
+| Draft | Generated or manually edited response |
+| Approval | Confirmed response and approval history |
+
+Every analysis, draft and approval must be associated with the correct creator and source conversation.
+
+---
+
+# 14. Proposed API surface
+
+These are design targets. The current server exposes `GET /api/health`. Approval stores a draft locally in P0. Sending and live mailbox management are deferred. Playbook and simulator routes follow their feature priorities.
+
+## Workspace and creators
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/creators` | Retrieve creator roster |
+| GET | `/api/creators/{id}` | Retrieve creator profile |
+| GET | `/api/creators/{id}/playbook` | Retrieve creator preferences |
+| PUT | `/api/creators/{id}/playbook` | Update creator preferences |
+
+## Inbox and analysis
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/inbox` | Retrieve filtered conversations |
+| GET | `/api/conversations/{id}` | Retrieve conversation and analysis |
+| POST | `/api/emails/{id}/process` | Process an incoming email |
+| POST | `/api/emails/{id}/retry` | Retry failed analysis |
+| POST | `/api/emails/{id}/review` | Record a review decision |
+
+## Drafts and replies
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/emails/{id}/draft` | Generate a draft |
+| PATCH | `/api/drafts/{id}` | Save an edited draft |
+| POST | `/api/drafts/{id}/validate` | Verify commitments |
+| POST | `/api/drafts/{id}/approve` | Approve the reviewed draft |
+| POST | `/api/drafts/{id}/send` | Deliver an explicitly authorized reply |
+
+## Integrations
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/inboxes` | List connected mailboxes |
+| POST | `/api/inboxes/{id}/sync` | Synchronize email |
+| DELETE | `/api/inboxes/{id}` | Disconnect a mailbox |
+| POST | `/api/demo/emails` | Inject a synthetic inquiry |
+
+The final request and response contracts will be defined separately following inspection of the starter kit.
+
+---
+
+# 15. Non-functional requirements
+
+## Performance
+
+The following are internal engineering targets.
+
+| Metric | Target |
+|---|---|
+| Initial inbox load | Under 2 seconds locally |
+| Conversation switching | Under 500 ms for processed data |
+| Typical AI processing | Under 30 seconds per email |
+| Actionable reply preparation | Under 5 minutes |
+| Arena output schema compliance | 100% |
+| Unauthorized external delivery | Zero |
+
+## Security and privacy
+
+- Store API credentials outside the repository.
+- Limit mailbox permissions to required capabilities.
+- Keep authorization tokens on the backend.
+- Protect stored credentials and tokens.
+- Validate mailbox and creator access.
+- Prevent cross-creator data leakage.
+- Render email content safely.
+- Prevent automatic execution of email instructions.
+- Exclude private correspondence and personal contact information from the hackathon submission.
+
+## Usability
+
+- Desktop-first responsive layout.
+- Keyboard-accessible navigation.
+- Clearly visible selected conversation.
+- Explicit loading, saving, success and failure states.
+- Persistent draft edits.
+- Clear distinction between suggestions, approvals and delivery.
+- Accessible status indicators that do not rely exclusively on color.
+
+---
+
+# 16. Hackathon delivery scope
+
+Use the [MVP roadmap](mvp_roadmap.md) for the exact scope, cut order, schedule and submission checklist. The starter kit README defines the Arena labels, required fields and output schema.
+
+---
+
+# 17. Evaluation and success criteria
+
+## 17.1 AI evaluation
+
+Measure optional capabilities only when implemented. Time the five-minute product target from opening an actionable inquiry to local approval. Report generation latency separately.
+
+| Metric | Purpose |
+|---|---|
+| Classification accuracy | Measure correct interpretation of incoming emails |
+| Extraction accuracy | Measure correct extraction of commercial terms |
+| Scam precision and recall | Evaluate suspicious communication detection |
+| Evidence accuracy | Verify supporting source passages |
+| Playbook compliance | Measure adherence to creator preferences |
+| Commitment violation detection | Evaluate unauthorized promise detection |
+| Schema validity | Verify structured output reliability |
+| Processing latency | Measure responsiveness |
+| Cost per email | Measure operational efficiency |
+| Arena score | Measure official benchmark performance |
+
+Evaluation should use available ground truth. Internally labeled examples must be reported separately from official Arena results.
+
+## 17.2 Official judging alignment
+
+| Category | Points | Product evidence |
+|---|---:|---|
+| Solves the real problem | 25 | Prioritized inbox and creator-specific replies |
+| Works end to end | 15 | Starter kit workflow and Arena accuracy |
+| Code and AI use | 15 | Structured processing, validation and maintainable architecture |
+| Demo | 10 | Starter inquiry through local approval |
+| Speed and ownership | 5 | Incremental contributions and documented engineering decisions |
+| **Team total** | **70** | |
+| Individual Spotlight | 30 | Individual competition participation |
+
+Arena accuracy contributes up to 10 of the 15 end-to-end points. Individual rankings incorporate the team's score, the participant's share multiplier, and Spotlight points. [Official judging criteria](https://ovo-hack-48.devpost.com/)
+
+---
+
+# 18. Definition of done
+
+The hackathon MVP is complete when the following conditions are satisfied.
+
+### Application
+
+- [ ] Users can enter a functional demonstration workspace.
+- [ ] Users can switch between creators.
+- [ ] Starter kit emails load and persist.
+- [ ] Horizontal inbox tabs and filters function correctly.
+- [ ] Selected conversations display the correct creator identity.
+- [ ] Original messages and extracted terms can be inspected together.
+
+### Intelligence
+
+- [ ] Emails are classified using the required taxonomy.
+- [ ] Commercial terms are extracted into validated structures.
+- [ ] Extracted terms appear beside the original message. Unknown values remain missing.
+- [ ] Missing information is identified.
+- [ ] Suspicious emails are routed to human review.
+- [ ] Drafts use the selected creator’s basic profile.
+- [ ] Sample drafts avoid inventing rates, rights and availability.
+- [ ] Users can edit and approve responses.
+
+### Reliability
+
+- [ ] Manual edits survive navigation and refresh.
+- [ ] Switching creators preserves data isolation.
+- [ ] Failed analysis can be retried.
+- [ ] Approval saves the exact reviewed response.
+- [ ] Approval is labeled as local and sends no email.
+- [ ] Evaluation results can be reproduced.
+- [ ] Arena output validates against the starter kit specification.
+
+### Submission
+
+- [ ] Public GitHub repository.
+- [ ] Verified clean-install instructions.
+- [ ] Architecture and engineering decisions documented.
+- [ ] AI tools and reused code disclosed.
+- [ ] Valid agent-generated `arena/answers.json` without manual edits.
+- [ ] Public 2–3 minute demonstration video.
+- [ ] Completed Devpost submission.
+- [ ] Individual contributions properly attributed.
+
+---
+
+# 19. Product differentiation
+
+Deal Desk's competitive advantage centers on four capabilities.
+
+| Capability | Value |
+|---|---|
+| **Creator Playbook** | Understands each creator's commercial preferences and individual identity |
+| **Evidence-linked Intelligence** | Makes AI-generated conclusions inspectable and correctable |
+| **Negotiation Copilot** | Converts commercial analysis into personalized negotiation strategies |
+| **Commitment Verification** | Protects creators against unauthorized promises and unsupported agreements |
+
+Together, these capabilities demonstrate an understanding of the actual responsibilities of a talent manager.
+
+---
+
+# 20. Final product vision
+
+> Deal Desk is an AI-powered sponsorship management platform that connects creators and talent managers to their existing inboxes, understands their commercial preferences, evaluates incoming opportunities, identifies hidden risks, and prepares personalized responses while keeping every business decision under human control.
