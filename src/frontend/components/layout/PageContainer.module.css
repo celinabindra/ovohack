@@ -1,0 +1,21 @@
+.container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  margin-inline: auto;
+  padding-inline: var(--layout-gutter);
+  height: 100%;
+  font-weight: var(--weight-medium);
+}
+@media (max-width: 1020px) {
+  .container {
+    gap: var(--space-3);
+  }
+}
+@media (max-width: 760px) {
+  .container {
+    padding-inline: var(--space-3);
+    gap: 7px;
+  }
+}

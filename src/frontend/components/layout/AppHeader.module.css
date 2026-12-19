@@ -1,0 +1,23 @@
+.header,
+.preview {
+  height: var(--layout-header-height);
+  font-size: var(--text-ui);
+  background: var(--color-surface);
+  border-bottom: var(--layout-divider);
+}
+.actions {
+  display: contents;
+}
+.preview {
+  height: 68px;
+}
+@media (max-width: 760px) {
+  .preview {
+    height: 57px;
+  }
+}
+@media (max-width: 680px) {
+  .header {
+    font-size: var(--text-small);
+  }
+}

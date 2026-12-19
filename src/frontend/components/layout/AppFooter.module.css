@@ -1,0 +1,33 @@
+.footer {
+  height: var(--layout-header-height);
+  font-size: var(--text-ui);
+}
+.footer span {
+  margin-right: auto;
+}
+.footer > div {
+  gap: var(--space-5);
+}
+.socialLink {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.socialLink img {
+  object-fit: contain;
+}
+@media (max-width: 540px) {
+  .footer {
+    height: auto;
+    padding-block: var(--space-4);
+  }
+  .footer > div {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: var(--space-3);
+  }
+  .footer span {
+    flex-basis: 100%;
+  }
+}

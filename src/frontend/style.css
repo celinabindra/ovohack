@@ -1,21 +1,199 @@
-body {
-  margin: 0;
-  display: grid;
-  place-items: center;
-  min-height: 100dvh;
-  background: #f5f7fa;
-  color: #18223b;
-  font-family: system-ui, sans-serif;
+@import "./workspace.css";
+
+.row,
+.actions {
+  display: flex;
+  align-items: center;
+}
+.row {
+  gap: var(--space-6);
+}
+.stage {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(40px, 4vw, 64px) 5% 0;
+  overflow-x: clip;
+  background: linear-gradient(white 4%, #f6f8ff 30%, #dbe3ff 65%, #f6f8ff 95%);
+}
+.waves {
+  position: absolute;
+  top: 90px;
+  width: 100%;
+  height: 560px;
+  left: 0;
+  z-index: -1;
+  stroke: #5068ed42;
+  fill: none;
+  stroke-width: 1;
+}
+.hero,
+.steps {
   text-align: center;
 }
-
-h1 {
-  margin: 0;
-  font-size: 3rem;
-  letter-spacing: -0.06em;
+.hero h1 {
+  font-size: var(--text-hero);
+  line-height: 1.04;
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.069em;
 }
-
-p {
-  margin: 0.5rem 0;
-  color: #495977;
+.hero em,
+.steps em {
+  font-family: var(--font-display);
+  color: var(--color-primary);
+  font-weight: 400;
+  font-size: 1.12em;
+  letter-spacing: -0.036em;
+}
+.hero p,
+.steps p,
+.entry p {
+  line-height: var(--leading-body);
+  color: var(--color-muted);
+}
+.hero p {
+  max-width: 550px;
+  margin: 22px auto 26px;
+  font-size: clamp(16px, 1.28vw, 20px);
+  letter-spacing: -0.018em;
+}
+.actions {
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.frame {
+  position: relative;
+  margin: clamp(28px, 3vw, 44px) auto 0;
+  max-width: 1140px;
+  border: 1px solid #ffffffc9;
+  background: #ffffff70;
+  padding: var(--space-2);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-raised);
+  overflow: hidden;
+}
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+}
+.cover:focus-visible {
+  outline-offset: -5px;
+}
+.frame .workspace {
+  height: 480px;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid #cfdaef;
+  border-radius: var(--radius-lg);
+}
+.steps {
+  background: linear-gradient(#f6f8ff, white 40%);
+  padding: 90px 6% clamp(40px, 4vw, 64px);
+  border-bottom: var(--layout-divider);
+}
+.steps h2,
+.entry h2 {
+  font-size: var(--text-section);
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.06em;
+  line-height: var(--leading-heading);
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5%;
+  text-align: center;
+  max-width: 1050px;
+  margin: 60px auto 0;
+}
+.columns svg {
+  color: var(--color-primary);
+  width: 34px;
+  height: 34px;
+}
+.columns h3 {
+  letter-spacing: -0.04em;
+  font-size: var(--text-heading);
+  font-weight: var(--weight-semibold);
+  margin: 18px 0 10px;
+}
+.entry {
+  min-height: calc(100dvh - var(--layout-header-height));
+  padding-block: 8vh 36px;
+  background: radial-gradient(ellipse at bottom, #dbe2ff, white 90%);
+}
+.entry main {
+  margin-inline: auto;
+  width: min(90%, 450px);
+  border: var(--control-border);
+  padding: 38px;
+  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 18px 60px #3e4b8812;
+  display: grid;
+  gap: 17px;
+}
+.entry main small {
+  letter-spacing: 0.1em;
+  font-size: var(--text-micro);
+  color: var(--color-primary);
+  font-weight: var(--weight-semibold);
+}
+.entry h2 {
+  font-size: 40px;
+}
+.entry main a:not([class]) {
+  text-align: center;
+  color: var(--color-primary);
+  font-size: var(--text-ui);
+}
+@media (max-width: 900px) {
+  .waves {
+    top: 200px;
+    height: 360px;
+  }
+  .hero p {
+    max-width: 460px;
+  }
+}
+@media (max-width: 680px) {
+  .row {
+    gap: 13px;
+  }
+  .row svg {
+    display: none;
+  }
+  .stage {
+    padding-inline: 3%;
+  }
+  .hero p {
+    padding: 0 14px;
+    font-size: var(--text-body);
+  }
+  .actions {
+    gap: var(--space-2);
+  }
+  .waves {
+    top: 220px;
+    height: 220px;
+  }
+  .frame {
+    padding: 5px;
+    border-radius: var(--radius-lg);
+  }
+  .frame .workspace {
+    height: 390px;
+  }
+  .columns {
+    grid-template-columns: 1fr;
+    gap: 30px;
+    margin: var(--space-10) auto 0;
+  }
+  .steps {
+    padding: 55px 7% var(--space-10);
+  }
+  .entry main {
+    padding: 26px;
+  }
 }

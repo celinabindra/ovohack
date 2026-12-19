@@ -1,0 +1,29 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource/instrument-serif/latin-400-italic.css";
+
+:root {
+  --font-sans: "Inter Variable", sans-serif;
+  --font-display: "Instrument Serif", serif;
+  --text-micro: 11px;
+  --text-caption: 12px;
+  --text-small: 13px;
+  --text-ui: 14px;
+  --text-body: 15px;
+  --text-lead: 17px;
+  --text-title: 19px;
+  --text-heading: 21px;
+  --text-section: clamp(36px, 4vw, 66px);
+  --text-hero: clamp(42px, 5.85vw, 94px);
+  --weight-medium: 550;
+  --weight-semibold: 630;
+  --weight-bold: 700;
+  --leading-body: 1.6;
+  --leading-heading: 1.1;
+  font: var(--text-body) var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+@media (max-width: 680px) {
+  :root {
+    --text-hero: 8.8vw;
+  }
+}
