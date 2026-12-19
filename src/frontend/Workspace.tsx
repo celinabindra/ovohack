@@ -13,7 +13,9 @@ import {
   AlertTriangle,
   Inbox,
 } from "lucide-react";
-import { Avatar, Badge, Brand, Button, Input, Select, Tabs } from "./components/ui";
+import { Link, useSearchParams } from "react-router";
+import { HeaderActions } from "./components/layout/AppHeader";
+import { Avatar, Badge, Button, Input, Select, Tabs } from "./components/ui";
 
 const tabs = ["Priority", "All", "Needs review", "Approved", "Junk"] as const;
 type Tab = (typeof tabs)[number];
@@ -120,7 +122,7 @@ type Edits = Record<string, { draft: string; status: Exclude<Tab, "All"> }>;
 const key = "dealdesk.edits.v1";
 
 export default function Workspace({ preview = false }: { preview?: boolean }) {
-  const params = new URLSearchParams(location.search);
+  const [params] = useSearchParams();
   const solo = params.get("role") === "creator";
   const [creator, setCreator] = useState(solo ? ava : "All creators");
   const [tab, setTab] = useState<Tab>("Priority");
@@ -189,8 +191,7 @@ export default function Workspace({ preview = false }: { preview?: boolean }) {
 
   return (
     <div className={"workspace" + (reading ? " reading" : "")}>
-      <header>
-        <Brand compact />
+      <HeaderActions preview={preview}>
         <strong className="inbox-title">
           <Inbox /> Inbox
         </strong>
@@ -209,10 +210,10 @@ export default function Workspace({ preview = false }: { preview?: boolean }) {
         <Badge variant="info" className="demo">
           Demo workspace
         </Badge>
-        <a href="/login" aria-label="Switch demo profile">
+        <Link to="/login" aria-label="Switch demo profile">
           <Avatar name={solo ? ava : "Talent Manager"} />
-        </a>
-      </header>
+        </Link>
+      </HeaderActions>
       <Tabs
         label="Inbox views"
         items={tabs}

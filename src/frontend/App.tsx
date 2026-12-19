@@ -1,18 +1,20 @@
 import { useState } from "react";
+import { createBrowserRouter, Link, RouterProvider, useNavigate } from "react-router";
 import {
   ArrowRight,
   Check,
   ChevronRight,
-  ArrowDown,
   Inbox,
   ScanText,
   Send,
   Users,
   UserRound,
 } from "lucide-react";
-import githubIcon from "./assets/icons/github.svg";
 import Workspace from "./Workspace";
-import { Brand, Button, ButtonLink } from "./components/ui";
+import { AppFooter } from "./components/layout/AppFooter";
+import { HeaderActions } from "./components/layout/AppHeader";
+import { AppLayout } from "./components/layout/AppLayout";
+import { Button, ButtonLink } from "./components/ui";
 
 function Waves() {
   return (
@@ -55,19 +57,14 @@ const features = [
 function Home() {
   return (
     <>
-      <header className="site">
-        <Brand />
-        <nav>
-          <a href="#product">Product</a>
-          <a href="#how">How it works</a>
-        </nav>
+      <HeaderActions>
         <div className="row">
-          <a href="/login">Sign in</a>
+          <Link to="/login">Sign in</Link>
           <ButtonLink variant="contrast" size="sm" href="/register">
             Get started <ArrowRight />
           </ButtonLink>
         </div>
-      </header>
+      </HeaderActions>
       <main>
         <section className="stage">
           <Waves />
@@ -85,19 +82,17 @@ function Home() {
               <ButtonLink size="lg" href="/demo">
                 Explore demo <ArrowRight />
               </ButtonLink>
-              <ButtonLink variant="secondary" size="lg" href="#how">
-                How it works <ArrowDown />
-              </ButtonLink>
+              <small>Sample emails only. No account or mailbox required.</small>
             </div>
           </div>
-          <div className="frame" id="product">
+          <div className="frame">
             <div inert>
               <Workspace preview />
             </div>
-            <a className="cover" href="/demo" aria-label="Open the interactive inbox demo" />
+            <Link className="cover" to="/demo" aria-label="Open the interactive inbox demo" />
           </div>
         </section>
-        <section className="steps" id="how">
+        <section className="steps">
           <h2>
             From first offer to <em>final reply.</em>
           </h2>
@@ -110,37 +105,38 @@ function Home() {
               </article>
             ))}
           </div>
-          <ButtonLink size="lg" href="/demo">
-            Explore demo <ArrowRight />
-          </ButtonLink>
-          <small>Sample emails only. No account or mailbox required.</small>
         </section>
       </main>
-      <footer>
-        <Brand />
-        <a className="github-link" href="https://github.com/celinabindra/ovohack">
-          <img src={githubIcon} alt="" width="18" height="18" />
-          GitHub ↗
-        </a>
-      </footer>
+      <AppFooter />
     </>
   );
 }
 
-function Entry({ login }: { login: boolean }) {
-  const [step, setStep] = useState(location.pathname === "/onboarding" ? 1 : 0);
+function Entry({ login = false, onboarding = false }: { login?: boolean; onboarding?: boolean }) {
+  const navigate = useNavigate();
+  const [step, setStep] = useState(onboarding ? 1 : 0);
   const [creator, setCreator] = useState(false);
   const [tone, setTone] = useState("Friendly");
   const start = () => {
     const path = "/inbox?role=" + (creator ? "creator" : "manager") + "&tone=" + tone;
     localStorage.setItem("dealdesk.profile", path);
-    location.assign(path);
+    navigate(path);
   };
   const saved = localStorage.getItem("dealdesk.profile");
   return (
-    <main className="entry">
-      <Brand />
-      <section>
+    <div className="entry">
+      <HeaderActions>
+        {login ? (
+          <ButtonLink variant="contrast" size="sm" href="/register">
+            Get started
+          </ButtonLink>
+        ) : step === 0 ? (
+          <Link to="/login">Sign in</Link>
+        ) : (
+          <Link to={creator ? "/inbox?role=creator" : "/demo"}>Skip for now</Link>
+        )}
+      </HeaderActions>
+      <main>
         <small>LOCAL DEMO · NO CREDENTIALS</small>
         {login ? (
           <>
@@ -157,7 +153,6 @@ function Entry({ login }: { login: boolean }) {
             <ButtonLink variant="secondary" href="/inbox?role=creator">
               <UserRound /> Creator · Ava Chen <ChevronRight />
             </ButtonLink>
-            <a href="/register">Set up a demo profile</a>
           </>
         ) : (
           <>
@@ -186,7 +181,6 @@ function Entry({ login }: { login: boolean }) {
                 >
                   <Users /> Talent manager <ChevronRight />
                 </Button>
-                <a href="/login">Already set up? Sign in</a>
               </>
             )}
             {step === 1 && (
@@ -228,23 +222,27 @@ function Entry({ login }: { login: boolean }) {
             )}
           </>
         )}
-        <a href="/demo">Explore demo →</a>
-      </section>
-    </main>
+        <Link to="/demo">Explore demo →</Link>
+      </main>
+    </div>
   );
 }
 
+const router = createBrowserRouter([
+  {
+    Component: AppLayout,
+    children: [
+      { index: true, Component: Home },
+      { path: "login", element: <Entry key="login" login /> },
+      { path: "register", element: <Entry key="register" /> },
+      { path: "onboarding", element: <Entry key="onboarding" onboarding /> },
+      { path: "demo", Component: Workspace },
+      { path: "inbox", Component: Workspace },
+      { path: "*", Component: Home },
+    ],
+  },
+]);
+
 export default function App() {
-  switch (location.pathname) {
-    case "/login":
-      return <Entry login />;
-    case "/register":
-    case "/onboarding":
-      return <Entry login={false} />;
-    case "/demo":
-    case "/inbox":
-      return <Workspace />;
-    default:
-      return <Home />;
-  }
+  return <RouterProvider router={router} />;
 }

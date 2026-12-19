@@ -1,10 +1,11 @@
+import { Link } from "react-router";
 import styles from "./components/ui/Identity.module.css";
 
 export default function Brand({ compact = false }: { compact?: boolean }) {
   return (
-    <a className={compact ? styles.compact : styles.brand} href="/">
+    <Link className={compact ? styles.compact : styles.brand} to="/">
       <img src="/mark.svg" alt="" />
       Deal Desk
-    </a>
+    </Link>
   );
 }

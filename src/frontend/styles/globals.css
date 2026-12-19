@@ -1,6 +1,9 @@
 @import "./tokens.css";
 @import "./typography.css";
 
+html {
+  scrollbar-gutter: stable;
+}
 * {
   box-sizing: border-box;
 }

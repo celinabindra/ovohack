@@ -55,6 +55,14 @@ for strong emphasis. Default body and heading line heights are 1.6 and 1.1.
 
 ## 4. Spacing and layout
 
+- Use [AppHeader](../src/frontend/components/layout/AppHeader.tsx) for the top bar.
+  AppLayout keeps the header mounted across React Router routes. Pages supply
+  controls through HeaderActions. Only the embedded preview has its own header.
+  The full-width header and homepage footer share PageContainer and the inbox
+  gutter (`--layout-gutter`). Keep content width limits inside individual pages.
+  The header is 72 px tall (68 px at 680 px and below) with a full-width
+  `--layout-divider` underneath.
+
 - Spacing follows a 4 px scale. Available `--space-` suffixes are `1`, `2`,
   `3`, `4`, `5`, `6`, `8` and `10`. For example, `--space-3` is 12 px.
 - Use `--control-border` for a 1 px outline. Radius tokens `--radius-sm`,
@@ -99,7 +107,7 @@ export function ReviewActions({ draft, approve }: { draft: string; approve: () =
 | [Tabs](../src/frontend/components/ui/Tabs.tsx) | Supply a `label`, unique string `items`, a selected `value` and `onChange`. Children render in the active panel. Use `count` for totals and `actions` for adjacent filters. |
 | [Badge](../src/frontend/components/ui/Identity.tsx) | Choose `neutral` (default), `info`, `success`, `warning` or `danger`. Map business states to variants in the feature. |
 | [Avatar](../src/frontend/components/ui/Identity.tsx) | Pass `name` for initials. Use `warm` for the alternate tint or `color` for a square, single-letter monogram. |
-| [Brand](../src/frontend/Brand.tsx) | Shared home link with the Deal Desk mark. Use `compact` in workspace headers. |
+| [Brand](../src/frontend/Brand.tsx) | Shared home link with the Deal Desk mark. Use `compact` only in the embedded preview. |
 
 ## 6. Interaction states
 

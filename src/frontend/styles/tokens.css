@@ -1,4 +1,9 @@
 :root {
+  --layout-gutter: clamp(16px, 2vw, 34px);
+  --layout-header-height: 72px;
+  --layout-header-height-mobile: 68px;
+  --layout-divider: var(--control-border);
+
   --color-text: #101328;
   --color-muted: #58637a;
   --color-body: #414b60;
@@ -40,4 +45,10 @@
   --space-10: 40px;
   --shadow-action: 0 3px 9px color-mix(in srgb, var(--color-primary) 15%, transparent);
   --shadow-raised: 0 12px 50px #223fbb21;
+}
+
+@media (max-width: 680px) {
+  :root {
+    --layout-header-height: var(--layout-header-height-mobile);
+  }
 }

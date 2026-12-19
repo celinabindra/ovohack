@@ -1,9 +1,8 @@
 .workspace {
   font-size: var(--text-ui);
-  --pad: clamp(16px, 2vw, 34px);
+  --pad: var(--layout-gutter);
   min-width: 0;
 }
-.workspace header,
 .sender,
 .intel h3,
 .intel dt,
@@ -11,12 +10,6 @@
   display: flex;
   align-items: center;
   gap: 9px;
-}
-.workspace header {
-  border-bottom: var(--control-border);
-  padding-inline: var(--pad);
-  height: 68px;
-  gap: var(--space-5);
 }
 .inbox-title {
   border-left: var(--control-border);
@@ -30,7 +23,7 @@
 .panes,
 .detail {
   display: grid;
-  min-height: calc(100dvh - 123px);
+  min-height: calc(100dvh - var(--layout-header-height) - 55px);
 }
 .panes {
   grid-template-columns: 27% minmax(0, 1fr);
@@ -197,10 +190,7 @@
     grid-template-columns: 1fr 1fr;
     gap: 6px;
   }
-  .workspace header {
-    gap: var(--space-3);
-  }
-  .workspace .demo,
+  header .demo,
   .inbox-title {
     display: none;
   }
@@ -220,11 +210,6 @@
     display: inline-flex;
     color: var(--color-primary);
     padding: var(--space-1) 0 var(--space-5);
-  }
-  .workspace header {
-    height: 57px;
-    padding-inline: var(--space-3);
-    gap: 7px;
   }
   .search {
     width: 38%;

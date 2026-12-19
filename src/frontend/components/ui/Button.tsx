@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { Link } from "react-router";
 import styles from "./Button.module.css";
 
 type Appearance = {
@@ -30,10 +31,11 @@ export function Button({
 }
 
 export function ButtonLink({
+  href,
   variant,
   size,
   className,
   ...props
 }: Appearance & ComponentProps<"a"> & { href: string }) {
-  return <a {...props} className={classes({ variant, size, className })} />;
+  return <Link to={href} {...props} className={classes({ variant, size, className })} />;
 }
