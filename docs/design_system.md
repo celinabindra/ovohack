@@ -140,7 +140,11 @@ Use the horizontal Inbox tabs for **Action needed**, **Waiting**, **Drafts**,
 identifies the view, so each row can omit a repeated spam label. **All** includes
 closed inquiries. Spam results count only in **Spam**, including during search.
 Search and manager creator selection affect counts.
-Inquiries toolbar filters and sorting affect only the current list. **Priority**
+Keep the view toggle, sort and filter controls on the right of the inbox tab
+row. In table view, place the column picker after the view toggle. Separate
+the manager’s creator picker at the far right with a subtle vertical divider.
+On phones, let the controls wrap above the scrollable tabs.
+Filters and sorting affect only the current list. **Priority**
 is a sort option. **Approved** and **Awaiting approval** filter unsent replies.
 
 Keep the split list and optional full-width table on the same inquiry IDs.
@@ -163,15 +167,19 @@ and dark leading edge identify the open inquiry independently. Toggling the
 star leaves the read state unchanged. The table offers separate publication and delivery columns.
 Opening a row and returning must preserve the list context.
 
-Keep the inquiry number, star and actions above the scrolling reader.
+Left-align the primary action and relevant reply controls, then separate them
+from read and spam actions with a subtle divider. Keep the star in the queue.
+Pair the muted inquiry number with the subject. Show **Contact**, **Brand**
+and **Email** below it, with a copy button beside the address. Let these
+fields wrap on narrow screens. Keep the header visible across reader tabs.
 **Conversation** holds the email thread and editor. **Notes** identifies the
 internal audience before entry. **History** shows dated activity and reply
 versions. Show the recipient and content before offering restoration as a
 new draft. Keep approval tied to the reviewed version.
 
 Mark an unidentified inquiry **Unassigned**. Direct the manager to
-**Inquiry details → Creator** before enabling Reply. Start the picker empty
-and require **Assign creator**. Confirm any reassignment. Keep stage changes
+**Inquiry details → Creator** before enabling Reply. Apply the first selection
+immediately. Confirm any reassignment. Keep stage changes
 in Inquiry details and approval in the reply composer.
 
 Identify each notification by brand, campaign, creator when assigned and
@@ -195,7 +203,7 @@ show a small status message in the list.
 
 Use [DealDetails](../src/frontend/inbox/DealDetails.tsx) for the desktop pane
 and the drawer. Lead with **Status**, **Assigned to**, **Creator** and **Type**.
-Group brand, contact name and the original address under **Contact**.
+Keep the desktop pane visible. Put **Close inquiry** under **Status** when eligible.
 Show populated **Commercial terms** in the configured order, with a single
 suggestion count and **Review**. Label individual suggestions when mixed with
 verified terms. **Edit** opens the fields for this inquiry. Keep reusable field
@@ -236,8 +244,8 @@ a separate remove button.
 
 | State | Primary action | Other behavior |
 | --- | --- | --- |
-| Reading | Reply | Offer **Writing assistant** only inside the composer. Hide writing controls for blocked inquiries. |
-| Draft | Review reply | Show the assigned From identity, editable To and optional Cc/Bcc. Keep available formatting and attachments above Review reply. Show Draft saved only with content. Disable empty submissions. Confirm discard for nonempty drafts. |
+| Reading | Reply | Show **Reply all** beside Reply only when the latest incoming message has additional visible recipients. Offer **Writing assistant** only inside the composer. Hide writing controls for blocked inquiries. |
+| Draft | Review reply | Show the assigned From identity, editable To and optional Cc/Bcc. Use removable address chips and suggest visible participants from this inquiry. Keep available formatting and attachments above Review reply. Show Draft saved only with content. Disable empty submissions. Confirm discard for nonempty drafts. |
 | Drafts tab | Resume editing | Count threads with unsent work. Clearing the last text and attachment removes the draft without closing the editor. |
 | Writing assistant | Generate suggestion, then Insert into draft or Append to draft | Keep intent unselected until chosen. Preview in a separate dialog. Regenerate, copy, dismiss and Escape leave the draft untouched. |
 | Review | Approve reply or Request approval | Display the exact text and addresses with a way back to editing. |

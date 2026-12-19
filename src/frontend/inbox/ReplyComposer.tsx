@@ -1,5 +1,7 @@
 import { MailboxAction } from "./MailboxAction";
 import { Addresses, clean, Files, MessageBody } from "./EmailMessage";
+import { RecipientField } from "./RecipientField";
+import type { Contact } from "./recipients";
 import { useLayoutEffect, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import {
   Bold,
@@ -21,8 +23,10 @@ import { Button, Input, Select } from "../components/ui";
 import { suggestReply } from "../services/workspace";
 import { draftVersion, tones, type ReplyData, type Edit, type Inquiry } from "./model";
 
+export type OpenComposer = (recipients?: Pick<ReplyData, "to" | "cc">) => void;
 type Props = {
   m: Inquiry;
+  contacts: Contact[];
   defaultTone: string;
   save: (patch: Edit, notice?: string) => void;
 };
@@ -214,7 +218,7 @@ function FormatTools({ attach }: { attach?: () => void }) {
   );
 }
 
-export function ReplyComposer({ m, defaultTone, save, ref }: Props & { ref: Ref<() => void> }) {
+export function ReplyComposer({ m, contacts, defaultTone, save, ref }: Props & { ref: Ref<OpenComposer> }) {
   const [assistant, setAssistant] = useState(false);
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState(false);
@@ -252,7 +256,8 @@ export function ReplyComposer({ m, defaultTone, save, ref }: Props & { ref: Ref<
       form.current?.scrollIntoView({ block: "nearest" });
     });
   }
-  useImperativeHandle(ref, () => () => {
+  useImperativeHandle(ref, () => (recipients) => {
+    if (!m.edit.draft) setBlank({ text: "", to: m.address, ...recipients });
     setOpen(true);
     focus();
   });
@@ -417,21 +422,12 @@ export function ReplyComposer({ m, defaultTone, save, ref }: Props & { ref: Ref<
                 <span>From</span>
                 <span>{from}</span>
               </div>
-              <div className="addressRow">
-                <label>
-                  To
-                  <input
-                    aria-label="To"
-                    type="email"
-                    required
-                    multiple
-                    value={reply.to}
-                    onChange={(e) => update({ ...reply, to: e.target.value })}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") e.preventDefault();
-                    }}
-                  />
-                </label>
+              <RecipientField
+                field="to"
+                contacts={contacts}
+                reply={reply}
+                onChange={(to) => update({ ...reply, to })}
+              >
                 {!cc && !reply.cc && (
                   <button type="button" className="plain" onClick={() => setCc(true)}>
                     Cc
@@ -442,7 +438,7 @@ export function ReplyComposer({ m, defaultTone, save, ref }: Props & { ref: Ref<
                     Bcc
                   </button>
                 )}
-              </div>
+              </RecipientField>
               {changedRecipient && (
                 <div className="recipientNotice">
                   <span>
@@ -459,20 +455,17 @@ export function ReplyComposer({ m, defaultTone, save, ref }: Props & { ref: Ref<
               {(["cc", "bcc"] as const).map(
                 (field) =>
                   ((field === "cc" ? cc : bcc) || reply[field]) && (
-                    <div key={field} className="addressRow">
-                      <label>
-                        {field === "cc" ? "Cc" : "Bcc"}
-                        <input
-                          type="email"
-                          multiple
-                          value={reply[field] ?? ""}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") e.preventDefault();
-                          }}
-                          onChange={(e) => update({ ...reply, [field]: e.target.value })}
-                        />
-                      </label>
-                    </div>
+                    <RecipientField
+                      key={field}
+                      field={field}
+                      contacts={contacts}
+                      reply={reply}
+                      onChange={(value) => {
+                        if (field === "cc") setCc(true);
+                        else setBcc(true);
+                        update({ ...reply, [field]: value });
+                      }}
+                    />
                   ),
               )}
               <div

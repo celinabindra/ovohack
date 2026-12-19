@@ -290,7 +290,9 @@ Application authentication and mailbox authorization remain independent. A talen
 
 ## 7.3 Outbound email workflow
 
-1. **Reply** opens an empty inline editor below the thread. The assigned creator supplies the From address. Check To and expand Cc or Bcc as needed.
+1. **Reply** opens a blank composer addressed to the sender. **Reply all** appears when the latest incoming message includes other visible recipients. It keeps the other To and Cc addresses in their original fields and skips your own addresses and duplicates. The assigned creator supplies the From address.
+   - In To, Cc or Bcc, type an address or choose someone from this inquiry. Remove an address with its ×. Past Bcc entries stay out of suggestions and Reply all.
+   - Changes apply to this reply only. Review requires at least one To address and valid, distinct addresses across all three fields.
 2. Type or attach a file to create a draft. **Drafts** collects unfinished replies across conversations. Remove all text and attachments to clear the draft, or use Discard. Opening an editor or previewing a suggestion alone creates no draft.
 3. **Review reply** shows the exact recipients, content and attachments. Choose **Approve reply** if authorized, or request the creator’s approval. Find approved replies in **Drafts → Filter inquiries → Approved**. Editing a recipient, text, file or relevant commercial term invalidates approval.
 4. A linked creator can require approval in Playbook. After **Request approval**, the manager can withdraw the request. The creator can approve that version or request changes with a reason. A revised version needs a new review.
@@ -346,20 +348,18 @@ The inbox is the primary product experience. Users should be able to review an o
 One inquiry brings together a campaign’s email thread, reply versions, internal notes and commercial terms. Its number stays the same when the creator, reply or deal stage changes. The manager view below shows reviewed offers and omits the shared sidebar for space.
 
 ```text
-Action needed    Waiting    Drafts    All    │    Spam                      All creators ▾
-─────────────────────────────┬──────────────────────────────────────┬──────────────────────
-Inquiries     Table  Sort  ▽ │ #1042 ☆                   Reply  ••• │ Inquiry details
-─────────────────────────────┼──────────────────────────────────────┤
-Northline  #1042    Jun 5  ☆ │ Summer campaign partnership          │ Creator     Ava Chen
-Summer campaign partnership  │ Conversation    Notes    History     │ Stage       Proposed
-Creator · Ava Chen           ├──────────────────────────────────────┤
-Open                  $4,500 │ Mia Ellis                            │
-                             │ to Ava Chen                          │
-─────────────────────────────┤                                      │
-Forma      #1041    Jun 5  ☆ │ Could we discuss a summer travel     │ Offer       $4,500
-Studio tour collaboration    │ campaign?                            │ Deliverables 2 Reels
-Creator · Leo Park           │                                      │ First post  June 12
-Open                  $2,800 │                                      │
+Action needed   Waiting   Drafts   All  │  Spam                 Table   Sort   Filter  │  All creators ▾
+─────────────────────────────┬────────────────────────────────────────────────────┬─────────────────────────
+☆ Northline  #1042     Jun 5 │ Reply    Mark unread    Mark as spam               │ Inquiry details
+  Summer campaign partnership│ ────────────────────────────────────────────────── │ Status      Open
+  Creator · Ava Chen         │ #1042  Summer campaign partnership                 │ Creator     Ava Chen
+  Open                $4,500 │ Contact     Brand       Email                      │ Type        Sponsorship
+─────────────────────────────│ Mia Ellis   Northline   mia@northline.example  ⧉   │
+☆ Forma      #1041     Jun 5 │ Conversation    Notes    History                   │ Commercial terms
+  Studio tour collaboration  │ ────────────────────────────────────────────────── │ Offer       $4,500
+  Creator · Leo Park         │ Mia Ellis                                          │ Deliverables 2 Reels
+  Open                $2,800 │ to Ava Chen                                        │ First post  June 12
+                             │ Could we discuss a summer travel campaign?         │ Stage       Proposed
 ```
 
 ## 9.2 Horizontal inbox tabs
@@ -407,10 +407,12 @@ The filter icon shows an active count. Reopen the menu to uncheck a filter or cl
 | Pane | Responsibility |
 |---|---|
 | Left | Brand, number, last email date, subject, creator when relevant, status, warnings and offer summary |
-| Center | Persistent actions, conversation, manual reply composer, internal notes and history |
-| Right | Inquiry details with status, assignment, type, contact, commercial terms, deal stage and Playbook assessment |
+| Center | Left-aligned actions, number and subject, contact information, conversation, manual reply composer, internal notes and history |
+| Right | Inquiry details with status, assignment, type, commercial terms, deal stage and Playbook assessment |
 
 The center pane receives the greatest available width. The action bar stays visible while scrolling. **Reply** opens a blank editor, **Continue drafting** returns to existing work and **Review reply** opens the requested version.
+
+Use **Status** in **Inquiry details** to close an eligible inquiry with a reason. The pane stays visible on desktop and opens as a drawer on smaller screens. In the local demo, the account menu groups **Create demo copy** and **Simulate incoming mail** under the current inquiry number when available.
 
 The optional table starts with Inquiry, Brand, Creator when relevant, Status, Offer and Last email. **Choose columns** lets the viewer hide optional columns or show other attributes, including reply status, publication date, delivery deadline and commercial fields. **Reset** restores the defaults. Opening a row uses the same reader. **Back to table** returns to the queue with its search, filters and sort intact.
 
@@ -491,7 +493,7 @@ The inbox shows a quoted amount on its own. Review its source in **Inquiry detai
 
 Keep publication dates separate from delivery deadlines. Only verified, comparable flat USD offers enter ranking. A creator counter stays separate. A revised proposal hides the earlier figure from the queue until review.
 
-**Inquiry details** lets the handler correct brand and contact names without changing the original sender or reply address. Choosing a **Type** updates the inquiry and its summary layout. It leaves the underlying terms, risk checks and mailbox intact. **Review** shows the suggestions and their sources. **Edit** reveals the applicable fields, including missing values.
+The reader header shows the contact name, brand and original email address. Copy the address there and manage recipients in the reply composer. Choosing a **Type** in **Inquiry details** updates the inquiry and its summary layout. It leaves the underlying terms, risk checks and mailbox intact. **Review** shows the suggestions and their sources. **Edit** reveals the applicable fields, including missing values.
 
 In **Settings → Inquiry configuration**, the demo manager or workspace administrator can add a shared type, choose and order its summary fields, and restore the default layout. The new type becomes available in the inbox filter and inquiry editor. Commercial field definitions have a separate preview, publication and migration workflow. Hiding a field from the summary preserves its value and agreement requirements.
 
@@ -768,7 +770,7 @@ Priority indicators must explain why an opportunity requires attention. Publicat
 P0 uses synthetic creator profiles. If an inquiry has no matching profile,
 show it in the manager’s **Action needed** tab as **Unassigned**. Show the
 original email and available terms. Never assume the first creator on the roster.
-Require a deliberate selection and **Assign creator** before comparing a rate,
+Require a deliberate creator selection before comparing a rate,
 writing a draft, generating a suggestion or approving a reply. Apply the selected Playbook to that
 inquiry and show it only to the manager and the matching creator. Existing
 risk and analysis blockers still apply.

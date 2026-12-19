@@ -9,6 +9,7 @@ import {
   type Lifecycle,
 } from "../inbox/model.ts";
 
+import { recipientError } from "../inbox/recipients.ts";
 import { revise, suggestRevision, type SourceMessage, type Commercial } from "../inbox/terms.ts";
 type Person = { id: string; name: string; address: string; approvalRequired: boolean };
 type Context = {
@@ -91,14 +92,7 @@ export function sampleReply(
 export function validReply(reply: ReplyData) {
   return (
     !!(reply.text.trim() || reply.files?.length) &&
-    !!reply.to.trim() &&
-    [reply.to, reply.cc, reply.bcc]
-      .filter(Boolean)
-      .every(
-        (field) =>
-          !/[\r\n]/.test(field!) &&
-          field!.split(",").every((email) => /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(email.trim())),
-      )
+    (["to", "cc", "bcc"] as const).every((field) => !recipientError(reply, field))
   );
 }
 

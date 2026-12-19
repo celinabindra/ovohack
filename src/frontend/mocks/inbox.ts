@@ -10,6 +10,7 @@ import {
   missingTerms,
 } from "../inbox/terms.ts";
 import { describe } from "../inbox/fields.ts";
+import { mailboxes } from "../inbox/recipients.ts";
 import { recommend } from "./ai.ts";
 
 const emptyTerms = { fee: "", work: "", date: "", rights: "", reply: "" };
@@ -86,6 +87,7 @@ export function inbox(
       creator,
       approvalRequired: !solo && !!profile?.approvalRequired,
       creatorAddress: profile?.address ?? "",
+      originalMailbox: original?.address ?? mailboxes(item.recipient)[0]?.address ?? "",
       recipient:
         item.recipient ?? (original ? original.name + " <" + original.address + ">" : "Unknown recipient"),
       edit:

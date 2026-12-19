@@ -2,27 +2,29 @@ import { MailboxAction } from "./MailboxAction";
 import { TermHistory } from "./CommercialTerms";
 import { DealDetails, type Assignment } from "./DealDetails";
 import { EmailMessage, threadMessages } from "./EmailMessage";
-import { ReplyComposer } from "./ReplyComposer";
+import { ReplyComposer, type OpenComposer } from "./ReplyComposer";
+import { threadRecipients } from "./recipients";
 import { ConversationHistory, InternalNotes } from "./ConversationHistory";
-import { MenuButton } from "./MenuButton";
-import { useState, useRef } from "react";
-import { StarButton } from "./StarButton";
-import { Ellipsis, ArrowLeft, PanelRight, Reply, TriangleAlert, X } from "lucide-react";
-import { Button, Select, Tabs } from "../components/ui";
+import { useEffect, useState, useRef } from "react";
 import {
-  deliveryPending,
-  inquiryStatus,
-  replyStatus,
-  reasons,
-  type Closure,
-  type Inquiry,
-  type Edit,
-} from "./model";
+  ArrowLeft,
+  ArrowRightLeft,
+  Copy,
+  Mail,
+  MailOpen,
+  OctagonAlert,
+  PanelRight,
+  Reply,
+  ReplyAll,
+  TriangleAlert,
+  X,
+} from "lucide-react";
+import { Button, Select, Tabs } from "../components/ui";
+import { reasons, type Closure, type Inquiry, type Edit } from "./model";
 
 type Props = {
   m: Inquiry;
   records: Inquiry[];
-  duplicate: () => void;
   openRecord: (record: Inquiry) => void;
   resolveReview: () => void;
   identity: string;
@@ -38,21 +40,26 @@ type Props = {
 export function Conversation(props: Props) {
   const { m, back, save, assignment } = props;
   const [view, setView] = useState<"Conversation" | "Notes" | "History">("Conversation");
-  const composer = useRef<() => void>(null);
+  const composer = useRef<OpenComposer>(null);
   const [restored, setRestored] = useState(0);
   const thread = useRef<HTMLElement>(null);
   const [highlight, setHighlight] = useState("");
-  const [closed, setClosed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
   const source = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const desktop = window.matchMedia("(min-width: 1300px)");
+    const closeDrawer = () => drawer.current?.close();
+    desktop.addEventListener("change", closeDrawer);
+    return () => desktop.removeEventListener("change", closeDrawer);
+  }, [drawerOpen]);
   function showDrawer() {
     setDrawerOpen(true);
     drawer.current?.showModal();
   }
   function showField(label: "Creator for this inquiry" | "Deal stage") {
     if (window.matchMedia("(max-width: 1299px)").matches) showDrawer();
-    else setClosed(false);
     requestAnimationFrame(() =>
       thread.current?.parentElement
         ?.querySelector<HTMLSelectElement>(`.dealDetails select[aria-label="${label}"]`)
@@ -152,10 +159,21 @@ export function Conversation(props: Props) {
     />
   );
   const messages = threadMessages(m);
+  const { contacts, replyAll } = threadRecipients(messages, m.creatorAddress, m.originalMailbox);
+  const readLabel = m.unread ? "Mark read" : "Mark unread";
+  const canReply = m.canCompose && !m.edit.draft && (m.actionId === "reply" || m.secondary.includes("reply"));
+  async function copyHeaderValue(value: string, label: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      props.notify(`${label} copied`);
+    } catch {
+      props.notify(`Copy unavailable. Select ${value} to copy it manually.`);
+    }
+  }
   return (
     <>
       <article className="thread" ref={thread}>
-        <div className="tools threadHeader">
+        <div className="tools threadHeader" role="group" aria-label="Inquiry actions">
           <button
             className={props.table ? "plain" : "plain mobileOnly"}
             aria-label={props.table ? "Back to table" : "Back to inquiries"}
@@ -164,14 +182,36 @@ export function Conversation(props: Props) {
           >
             <ArrowLeft />
           </button>
-          <span className="inquiryIdentity">
-            <span>#{m.number}</span>
-            <StarButton m={m} save={save} />
-          </span>
           {mainLabel && (
             <Button size="sm" onClick={primary}>
               {m.destination === "draft" && <Reply />} {mainLabel}
             </Button>
+          )}
+          {canReply && m.canHandle && m.secondary.includes("reply") && (
+            <button
+              className="plain"
+              aria-label="Reply"
+              title="Reply"
+              onClick={() => {
+                setView("Conversation");
+                composer.current?.();
+              }}
+            >
+              <Reply /> <span>Reply</span>
+            </button>
+          )}
+          {canReply && replyAll && (
+            <button
+              className="plain"
+              aria-label="Reply all"
+              title="Reply all"
+              onClick={() => {
+                setView("Conversation");
+                composer.current?.(replyAll);
+              }}
+            >
+              <ReplyAll /> <span>Reply all</span>
+            </button>
           )}
           {m.status === "Closed" && m.canHandle && (
             <Button size="sm" onClick={() => save({ action: "reopen" }, "Inquiry reopened")}>
@@ -183,82 +223,38 @@ export function Conversation(props: Props) {
               Not spam
             </Button>
           )}
-          <MenuButton icon={<Ellipsis />} label="More actions">
-            {active && m.canHandle && (
-              <>
-                {deliveryPending(m.edit) ? (
-                  <button disabled>Close inquiry · Delivery pending</button>
-                ) : (
-                  (!m.edit.draft || m.canCompose || m.flagged) && (
-                    <button onClick={() => setClosing(true)}>Close inquiry</button>
-                  )
-                )}
-                {!m.flagged && (
-                  <button onClick={() => save({ junk: true }, "Moved to Spam")}>Mark as spam</button>
-                )}
-                {!m.integrated && m.creatorId && <button onClick={props.duplicate}>Create demo copy</button>}
-              </>
-            )}
-            {!m.integrated && m.canHandle && (
-              <button
-                onClick={() => {
-                  const message = window.prompt("Simulate an incoming message from " + m.sender)?.trim();
-                  if (message)
-                    save(
-                      {
-                        inbound: {
-                          message,
-                          id: crypto.randomUUID(),
-                          sentAt: new Date().toISOString(),
-                          risk: /upfront payment|processing fee|pay first/i.exec(message)?.[0],
-                        },
-                      },
-                      "New message received",
-                    );
-                }}
-              >
-                Simulate incoming mail
-              </button>
-            )}
-            {m.canCompose && m.canRequest && m.edit.draft && !m.edit.approval && (
-              <button
-                onClick={() => {
-                  if (window.confirm("Transfer this draft? Only the new author can edit and send it."))
-                    save({ action: "handoff" }, "Draft transferred");
-                }}
-              >
-                Hand off draft
-              </button>
-            )}
-            {m.canHandle && m.canCompose && m.secondary.includes("reply") && (
-              <button onClick={() => {
-                setView("Conversation");
-                requestAnimationFrame(() => composer.current?.());
-              }}>Reply</button>
-            )}
-            <button onClick={() => save({ read: m.unread })}>{m.unread ? "Mark read" : "Mark unread"}</button>
+          {m.canCompose && m.canRequest && m.edit.draft && !m.edit.approval && (
             <button
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(m.address);
-                  props.notify("Sender address copied");
-                } catch {
-                  props.notify("Copy unavailable. Open recipient details to select the From address.");
-                }
+              className="plain"
+              aria-label="Hand off draft"
+              title="Hand off draft"
+              onClick={() => {
+                if (window.confirm("Transfer this draft? Only the new author can edit and send it."))
+                  save({ action: "handoff" }, "Draft transferred");
               }}
             >
-              Copy sender address
+              <ArrowRightLeft /> <span>Hand off draft</span>
             </button>
-          </MenuButton>
+          )}
+          {(mainLabel || (!active && m.canHandle)) && <span className="actionDivider" aria-hidden />}
           <button
-            className="plain wideOnly"
-            aria-label="Toggle inquiry details"
-            title={closed ? "Show inquiry details" : "Hide inquiry details"}
-            aria-expanded={!closed}
-            onClick={() => setClosed(!closed)}
+            className="plain"
+            aria-label={readLabel}
+            title={readLabel}
+            onClick={() => save({ read: m.unread })}
           >
-            <PanelRight />
+            {m.unread ? <MailOpen /> : <Mail />} <span>{readLabel}</span>
           </button>
+          {active && m.canHandle && (
+            <button
+              className="plain"
+              aria-label="Mark as spam"
+              title="Mark as spam"
+              onClick={() => save({ junk: true }, "Moved to Spam")}
+            >
+              <OctagonAlert /> <span>Mark as spam</span>
+            </button>
+          )}
           <button
             className="plain drawerOnly"
             aria-label="Inquiry details"
@@ -268,22 +264,50 @@ export function Conversation(props: Props) {
             <PanelRight /> <span>Inquiry details</span>
           </button>
         </div>
-        <h2 tabIndex={-1}>{m.subject}</h2>
-        <div className="inquiryContext">
-          <strong>
-            {inquiryStatus(m)}
-            {m.status === "Spam" && " · Spam"}
-            {m.flagged && " · Sender flagged"}
-            {replyStatus(m) && " · " + replyStatus(m)}
-            {m.edit.stage && " · " + m.edit.stage}
-          </strong>
-          <span>{m.reason}</span>
-          {related.map((row) => (
-            <button className="plain" key={row.id} onClick={() => props.openRecord(row)}>
-              {m.edit.duplicateOf ? "Original" : "Duplicate"} #{row.number}
-            </button>
-          ))}
+        <div className="inquiryTitle">
+          <h2 tabIndex={-1}>{m.subject}</h2>
+          <button
+            className="plain inquiryNumber"
+            aria-label={`Copy inquiry number #${m.number}`}
+            title="Copy inquiry number"
+            onClick={() => copyHeaderValue(`#${m.number}`, "Inquiry number")}
+          >
+            #{m.number}
+          </button>
         </div>
+        <dl className="inquiryContact">
+          <div>
+            <dt>Contact</dt>
+            <dd>{m.contact}</dd>
+          </div>
+          <div>
+            <dt>Brand</dt>
+            <dd>{m.brand}</dd>
+          </div>
+          <div>
+            <dt>Email</dt>
+            <dd>
+              <span>{m.address}</span>
+              <button
+                className="plain"
+                aria-label="Copy sender address"
+                title="Copy sender address"
+                onClick={() => copyHeaderValue(m.address, "Sender address")}
+              >
+                <Copy />
+              </button>
+            </dd>
+          </div>
+        </dl>
+        {related.length > 0 && (
+          <div className="tools relatedInquiries">
+            {related.map((row) => (
+              <button className="plain" key={row.id} onClick={() => props.openRecord(row)}>
+                {m.edit.duplicateOf ? "Original" : "Duplicate"} #{row.number}
+              </button>
+            ))}
+          </div>
+        )}
         {closing && (
           <dialog
             className="workflowDialog"
@@ -378,6 +402,9 @@ export function Conversation(props: Props) {
           </div>
           <div hidden={view !== "Conversation"} className="conversationBody">
             {m.delivery && <MailboxAction key={m.id} m={m} />}
+            {["revise", "wait_creator", "wait_manager", "resolve_review", "review_delivery", "review_outcome"].includes(
+              m.actionId,
+            ) && <p className="assignmentHint">{m.reason}</p>}
             <ol className="threadMessages" aria-label="Conversation messages">
               {messages.map((message) => (
                 <EmailMessage
@@ -442,27 +469,20 @@ export function Conversation(props: Props) {
                   <TriangleAlert /> Suspicious payment request
                 </h3>
                 <p>Replies blocked. Verify the sender outside this thread before clearing this warning.</p>
-                <div className="tools">
-                  <>
-                    <Button variant="secondary" onClick={() => save({ junk: true }, "Moved to Spam")}>
-                      Mark as spam
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      onClick={() => {
-                        if (
-                          !window.confirm(
-                            "Have you independently checked this request? Clearing the warning allows replies. Deal Desk has not verified the sender.",
-                          )
-                        )
-                          return;
-                        save({ riskReviewedBy: props.identity }, "Warning cleared · Replies enabled");
-                      }}
-                    >
-                      Clear warning
-                    </Button>
-                  </>
-                </div>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    if (
+                      !window.confirm(
+                        "Have you independently checked this request? Clearing the warning allows replies. Deal Desk has not verified the sender.",
+                      )
+                    )
+                      return;
+                    save({ riskReviewedBy: props.identity }, "Warning cleared · Replies enabled");
+                  }}
+                >
+                  Clear warning
+                </Button>
               </div>
             ) : !active || m.flagged ? null : !m.creatorId ? (
               <p className="assignmentHint">
@@ -472,6 +492,7 @@ export function Conversation(props: Props) {
               (m.canCompose || m.canReview) && (
                 <ReplyComposer
                   ref={composer}
+                  contacts={contacts}
                   key={m.creatorId + "-" + restored}
                   m={m}
                   save={save}
@@ -482,7 +503,7 @@ export function Conversation(props: Props) {
           </div>
         </Tabs>
       </article>
-      {!closed && !drawerOpen && (
+      {!drawerOpen && (
         <aside className="dealDetails" aria-label="Inquiry details">
           {details}
         </aside>

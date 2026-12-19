@@ -77,6 +77,18 @@
     --tab-gap: var(--space-4);
   }
 }
+@media (760px < width <= 940px) {
+  .bar:has(> .tabs + *) {
+    padding-inline: var(--space-3);
+  }
+  .tabs:has(+ *) {
+    --tab-gap: var(--space-3);
+  }
+  .tabs:has(+ *) button {
+    padding-inline: 0;
+    gap: var(--space-1);
+  }
+}
 @media (max-width: 760px) {
   .bar {
     flex-wrap: wrap-reverse;
@@ -88,5 +100,10 @@
   }
   .tabs button {
     padding: var(--space-3) 0;
+  }
+}
+@media (max-width: 380px) {
+  .bar:has(> .tabs + *) {
+    padding-inline: var(--space-2);
   }
 }

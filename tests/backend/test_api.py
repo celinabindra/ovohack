@@ -366,7 +366,12 @@ def test_mailbox_recovers_without_duplicate_send(client, monkeypatch, failure):
             "labelIds": ["INBOX"],
             "internalDate": "1810000000000",
             "payload": {
-                "headers": parts[0]["payload"]["headers"],
+                "headers": [
+                    *parts[0]["payload"]["headers"],
+                    {"name": "To", "value": "creator@example.org"},
+                    {"name": "Cc", "value": "team@example.org"},
+                    {"name": "Bcc", "value": "private@example.org"},
+                ],
                 "mimeType": "text/plain",
                 "body": {
                     "data": base64.urlsafe_b64encode(
@@ -379,6 +384,10 @@ def test_mailbox_recovers_without_duplicate_send(client, monkeypatch, failure):
     assert client.post(uid + "/sync").json()["received"] == 1
     assert client.post(uid + "/sync").json()["received"] == 0
     assert state()["lifecycle"] == "Open" and state()["inbound"][0]["id"] == "2"
+    incoming = state()["inbound"][0]
+    assert incoming["recipient"] == "creator@example.org"
+    assert incoming["cc"] == "team@example.org"
+    assert "bcc" not in incoming
 
 
 def test_local_mode_never_authorizes_mailbox_access(client, monkeypatch):

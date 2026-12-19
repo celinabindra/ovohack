@@ -71,7 +71,7 @@ Use this synthetic example to check the UI before connecting the starter data.
 1. Open **Explore demo** as Taylor. Read both earlier messages in Northline's summer campaign without expanding anything. Its winter campaign must remain separate.
 2. Select **Reply**. Check the addresses and type a draft from scratch. Switch conversations and return. Preview and dismiss a suggestion. Verify the manual draft is unchanged.
 3. Review and approve without using a suggestion. Stay on Northline. Edit the approved reply, confirm approval clears, then review and approve the new version.
-4. In **Playbook**, set Ava Chen's minimum to $6,000 and tone to Formal. Open **Inbox → Action needed → Waypoint**. In **Deal details**, select Ava and click **Assign creator**. Check that the list shows **Creator · Ava Chen**, the received email still says **to Taylor Morgan**, and Reply opens a blank draft from Ava.
+4. In **Playbook**, set Ava Chen's minimum to $6,000 and tone to Formal. Open **Inbox → Action needed → Waypoint**. In **Inquiry details → Creator**, select Ava. Check that the list shows **Creator · Ava Chen**, the received email still says **to Taylor Morgan**, and Reply opens a blank draft from Ava.
 5. Inspect the source for the $4,200 offer. Only confirm the currency if known. Choose **Reply → Writing assistant → Negotiate compensation**. Generate a preview with a formal greeting, a $6,000 request and Ava’s signature. Insert it, edit it and set the deal stage to Negotiating.
 6. Review and approve. In the account menu select **Switch to Ava Chen**. Verify the exact text, unsent status, stage and Playbook. Confirm other creators’ inquiries are absent.
 7. In Ava’s Playbook, require approval. As Taylor, write a reply for Ava, resume it in **Drafts**, select **Review reply** and request approval. Check **Waiting** as Taylor. As Ava, approve in **Action needed**. Switch back to Taylor, find **Review and send** and simulate sending. Verify **Waiting** names the brand.
@@ -96,7 +96,7 @@ Start these only after P0 works on the starter kit. Deliver them in order and st
 | 2 | Missing information | Mark missing budget or usage terms. **Ask in reply** inserts one relevant question without replacing edits or duplicating an existing question. |
 | 3 | Playbook integration | Apply the existing minimum rate, organic-only preference and reply tone to fresh suggestions for the selected profile. Preserve edits and approved text. |
 
-The frontend simulates sending replies and supports local formatting, attachments and approval requests. New outbound email, Reply all and Forward are follow-ups.
+The frontend simulates sending replies and supports local formatting, attachments and approval requests. Test **Reply** on Northline and **Reply all** on Forma. Change Cc after approval and verify that the revised draft requires a fresh review. New outbound email and Forward are follow-ups.
 
 ## P2 · Stretch only
 

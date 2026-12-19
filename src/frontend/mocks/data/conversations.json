@@ -48,6 +48,7 @@
     "id": "Forma",
     "minutes": 14,
     "address": "theo@forma.example",
+    "cc": "Nina Patel <nina@forma.example>",
     "received": "2026-06-05T10:30:00Z",
     "unread": true,
     "greeting": "Hi Leo,",

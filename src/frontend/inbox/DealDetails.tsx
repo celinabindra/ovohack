@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { BriefcaseBusiness, CircleCheck, TriangleAlert } from "lucide-react";
-import { Button, Select } from "../components/ui";
+import { Select } from "../components/ui";
 import { useWorkspaceData } from "../services/workspace";
 import {
   deliveryPending,
@@ -29,121 +29,44 @@ type Props = {
 };
 
 function CreatorField({ m, assignment }: { m: Inquiry; assignment: Assignment }) {
-  const [choice, setChoice] = useState("");
-  const selected = assignment.people.find((p) => p.id === choice);
   return (
-    <>
-      <Select
-        label="Creator for this inquiry"
-        value={m.creatorId ?? choice}
-        onChange={(event) => {
-          const id = event.target.value;
-          if (!m.creatorId) {
-            setChoice(id);
-            return;
-          }
-          const person = assignment.people.find((p) => p.id === id);
-          if (
-            person &&
-            window.confirm(
-              `Move this conversation from ${m.creator} to ${person.name}? ${person.name} will see the full thread. This clears the previous creator’s draft, approval and deal stage.`,
-            )
-          ) {
-            assignment.assign(person);
-          }
-        }}
-      >
-        {!m.creatorId && <option value="">Unassigned</option>}
-        {assignment.people.map((person) => (
-          <option key={person.id} value={person.id}>
-            {person.name}
-          </option>
-        ))}
-      </Select>
-      {!m.creatorId && (
-        <Button size="sm" disabled={!selected} onClick={() => selected && assignment.assign(selected)}>
-          Assign creator
-        </Button>
-      )}
-    </>
+    <Select
+      label="Creator for this inquiry"
+      value={m.creatorId ?? ""}
+      onChange={(event) => {
+        const person = assignment.people.find((p) => p.id === event.target.value);
+        if (!person || person.id === m.creatorId) return;
+        if (
+          m.creatorId &&
+          !window.confirm(
+            `Move this conversation from ${m.creator} to ${person.name}? ${person.name} will see the full thread. This clears the previous creator’s draft, approval and deal stage.`,
+          )
+        ) return;
+        assignment.assign(person);
+      }}
+    >
+      {!m.creatorId && <option value="">Unassigned</option>}
+      {assignment.people.map((person) => (
+        <option key={person.id} value={person.id}>
+          {person.name}
+        </option>
+      ))}
+    </Select>
   );
 }
 
-function Contact({ m, save, editable }: Pick<Props, "m" | "save"> & { editable: boolean }) {
-  const [editing, edit] = useState(false);
-  return (
-    <section>
-      <div className="detailHeading">
-        <h4>Contact</h4>
-        {editable && !editing && (
-          <button className="plain" onClick={() => edit(true)}>
-            Edit contact
-          </button>
-        )}
-      </div>
-      {editing && editable ? (
-        <form
-          className="contactForm"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const form = new FormData(e.currentTarget);
-            const brand = String(form.get("brand")).trim();
-            const contact = String(form.get("contact")).trim();
-            if (
-              (brand === m.brand && contact === m.contact) ||
-              save({ attributes: { brand, contact } }, "Contact updated") !== false
-            )
-              edit(false);
-          }}
-        >
-          <label>
-            Brand
-            <input name="brand" defaultValue={m.brand} required maxLength={120} pattern=".*\S.*" />
-          </label>
-          <label>
-            Contact name
-            <input name="contact" defaultValue={m.contact} required maxLength={120} pattern=".*\S.*" />
-          </label>
-          <small>These names apply to this inquiry. The email and reply address stay unchanged.</small>
-          <div className="tools">
-            <Button size="sm" type="submit">
-              Save contact
-            </Button>
-            <button type="button" className="plain" onClick={() => edit(false)}>
-              Cancel
-            </button>
-          </div>
-        </form>
-      ) : (
-        <dl>
-          <div>
-            <dt>Brand</dt>
-            <dd>{m.brand}</dd>
-          </div>
-          <div>
-            <dt>Contact</dt>
-            <dd>{m.contact}</dd>
-          </div>
-          <div>
-            <dt>Email</dt>
-            <dd>{m.address}</dd>
-          </div>
-        </dl>
-      )}
-    </section>
-  );
-}
 
 export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Props) {
   const { layout } = useWorkspaceData();
   const status = inquiryStatus(m);
-  const active =
-    m.canHandle && !["Spam", "Closed"].includes(m.status) && !m.flagged && !deliveryPending(m.edit);
+  const canManageStatus = m.canHandle && !["Spam", "Closed"].includes(m.status) && !deliveryPending(m.edit);
+  const active = canManageStatus && !m.flagged;
   const canWait =
-    status === "Open" && !!m.creatorId && !m.edit.draft && !m.edit.change && !m.edit.reviewerLost;
-  const canClose = !m.edit.draft || m.canCompose;
+    active && status === "Open" && !!m.creatorId && !m.edit.draft && !m.edit.change && !m.edit.reviewerLost;
+  const canClose =
+    canManageStatus && (!m.edit.draft || m.canCompose || (m.flagged && m.edit.draftAuthor === m.handler));
   const canReopen = m.canHandle && m.status === "Closed" && !m.edit.duplicateOf;
-  const canOpen = status === "New" || m.edit.waitingFor === "brand";
+  const canOpen = active && (status === "New" || m.edit.waitingFor === "brand");
   const [review, setReview] = useState(false);
   const agreed = agreement(m.commercial);
   const writable = canRecord(m);
@@ -176,7 +99,7 @@ export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Pro
           <div>
             <dt>Status</dt>
             <dd>
-              {canReopen || (active && (canOpen || canWait || canClose)) ? (
+              {canReopen || canOpen || canWait || canClose ? (
                 <Select
                   label="Inquiry status"
                   value="current"
@@ -206,6 +129,12 @@ export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Pro
               )}
             </dd>
           </div>
+          {m.status === "Closed" && m.edit.closedReason && (
+            <div>
+              <dt>Reason</dt>
+              <dd>{m.edit.closedReason}</dd>
+            </div>
+          )}
           <div>
             <dt>Assigned to</dt>
             <dd>{m.handler}</dd>
@@ -245,7 +174,6 @@ export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Pro
           </div>
         </dl>
       </section>
-      <Contact m={m} save={save} editable={active} />
       {m.flagged && m.risk ? (
         <section>
           <h4>Risk evidence</h4>

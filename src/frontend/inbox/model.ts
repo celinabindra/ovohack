@@ -36,7 +36,14 @@ export const reasons = [
   "No further action",
 ] as const;
 export type Closure = (typeof reasons)[number];
-export type Inbound = { id: string; message: string; sentAt: string; risk?: string };
+export type Inbound = {
+  id: string;
+  message: string;
+  sentAt: string;
+  risk?: string;
+  recipient?: string;
+  cc?: string;
+};
 export type Lifecycle = "New" | "Open" | "Waiting" | "Closed";
 export type Edit = ConversationFields & {
   terms?: TermsCommand;
@@ -196,6 +203,8 @@ export type Inquiry = Decision & {
   lastActivity: Date;
   unread: boolean;
   recipient: string;
+  cc?: string;
+  originalMailbox: string;
   creatorAddress: string;
   approvalRequired: boolean;
   history?: {
@@ -204,6 +213,7 @@ export type Inquiry = Decision & {
     sender: string;
     address: string;
     recipient: string;
+    cc?: string;
     sentAt: string;
     message: string;
     attachment?: string;

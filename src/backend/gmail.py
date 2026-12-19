@@ -99,10 +99,8 @@ def incoming(parts, message, state):
             or part["id"] in seen
         ):
             continue
-        if (
-            parseaddr(headers(part)["from"])[1].casefold()
-            != message["address"].casefold()
-        ):
+        envelope = headers(part)
+        if parseaddr(envelope["from"])[1].casefold() != message["address"].casefold():
             raise HTTPException(
                 409, "Thread sender changed. Inspect the mailbox before replying."
             )
@@ -114,6 +112,8 @@ def incoming(parts, message, state):
         yield {
             "id": part["id"],
             "message": text,
+            "recipient": envelope.get("to", ""),
+            "cc": envelope.get("cc", ""),
             "sentAt": datetime.fromtimestamp(
                 int(part["internalDate"]) / 1000, UTC
             ).isoformat(),

@@ -85,7 +85,10 @@ Approval covers the reviewed reply and relevant commercial revision. A material
 edit invalidates the approval. Stage, lifecycle and delivery remain independent.
 
 The inquiry lifecycle, reply status, mailbox and commercial stage are separate.
-Display corrections to brand, contact or type live in the inquiry's attributes.
+The reader header displays the read-only contact. The composer stores To, Cc and
+Bcc on each draft version. Suggestions use visible participants in the thread.
+Reply all uses only the latest incoming sender, To and Cc, excluding the
+current and original mailboxes and prior sending identities.
 The original sender and message remain the source for correspondence and risk
 checks. Quoted amounts and dates are display hints. Only verified offers are
 eligible for ranking and rate comparisons.

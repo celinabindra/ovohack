@@ -3,6 +3,7 @@ import { useId, type Ref } from "react";
 import { ChevronDown, Download, File as FileIcon, FileImage, FileText, Paperclip, X } from "lucide-react";
 import { Avatar } from "../components/ui";
 import { MailTime, fullTimestamp } from "./MailTime";
+import { mailboxes } from "./recipients";
 import type { Inquiry, ReplyData } from "./model";
 
 export function clean(html: string) {
@@ -106,7 +107,7 @@ export function Addresses({
       <dt>From</dt>
       <dd>{from}</dd>
       <dt>To</dt>
-      <dd>{reply.to}</dd>
+      <dd>{reply.to || "Undisclosed recipients"}</dd>
       {reply.cc && (
         <>
           <dt>Cc</dt>
@@ -156,6 +157,7 @@ export function threadMessages(m: Inquiry): ThreadMessage[] {
     sender: entry.sender,
     from: entry.sender + " <" + entry.address + ">",
     to: entry.recipient || (entry.outgoing ? m.sender + " <" + m.address + ">" : m.recipient),
+    cc: entry.cc,
     outgoing: entry.outgoing,
     sentAt: entry.sentAt,
     text: entry.message,
@@ -166,6 +168,7 @@ export function threadMessages(m: Inquiry): ThreadMessage[] {
     sender: m.sender,
     from: m.sender + " <" + m.address + ">",
     to: m.recipient,
+    cc: m.cc,
     outgoing: false,
     sentAt: m.received.toISOString(),
     text: [m.greeting, m.message, m.signature].filter(Boolean).join("\n\n"),
@@ -182,6 +185,8 @@ export function threadMessages(m: Inquiry): ThreadMessage[] {
   const incoming = (m.edit.inbound ?? []).map((entry) => ({
     ...inquiry,
     id: entry.id,
+    to: entry.recipient ?? (mailboxes(m.recipient).length === 1 ? m.recipient : m.originalMailbox),
+    cc: entry.cc,
     text: entry.message,
     sentAt: entry.sentAt,
     files: undefined,
@@ -203,7 +208,9 @@ export function EmailMessage({
   source?: Ref<HTMLLIElement>;
 }) {
   const detailsId = useId();
-  const recipient = message.to.split(" <")[0];
+  const to = mailboxes(message.to);
+  const recipient = to[0]?.name;
+  const others = to.length - 1 + mailboxes(message.cc).length;
   const sentAt = new Date(message.sentAt);
   return (
     <li className="emailMessage" ref={source}>
@@ -220,7 +227,7 @@ export function EmailMessage({
       </div>
       <div className="messageContent">
         <button className="recipients" popoverTarget={detailsId} title="Show message details">
-          {recipient.includes("@") ? "Recipient details" : "to " + recipient}
+          {recipient ? "to " + recipient + (others > 0 ? " +" + others : "") : "Recipient details"}
           <span className="recipientChevron">
             <ChevronDown />
           </span>

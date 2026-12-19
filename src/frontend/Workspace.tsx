@@ -424,6 +424,44 @@ function WorkspaceView({
             <hr />
             {!data.remote && (
               <>
+                {openedId && mail?.canHandle && (
+                  <div className="inquiryDemo">
+                    <b>Demo tools · #{mail.number}</b>
+                    {mail.creatorId && !["Spam", "Closed"].includes(mail.status) && (
+                      <button
+                        onClick={() => {
+                          const id = demoDuplicate(mail.id);
+                          reset("All");
+                          select(id);
+                          notify("Demo copy created. Close as Duplicate to link the original.");
+                        }}
+                      >
+                        Create demo copy
+                      </button>
+                    )}
+                    <button
+                      onClick={() => {
+                        const message = window.prompt("Simulate an incoming message from " + mail.sender)?.trim();
+                        if (message)
+                          save(
+                            mail,
+                            {
+                              inbound: {
+                                message,
+                                id: crypto.randomUUID(),
+                                sentAt: new Date().toISOString(),
+                                risk: /upfront payment|processing fee|pay first/i.exec(message)?.[0],
+                              },
+                            },
+                            "New message received",
+                          );
+                      }}
+                    >
+                      Simulate incoming mail
+                    </button>
+                    <hr />
+                  </div>
+                )}
                 {!data.independent && data.reviewerAvailable && (
                   <Link to={solo ? "/inbox?role=manager" : "/inbox?role=creator"}>
                     Switch to {workspaceUser(data, !solo).identity}
@@ -723,46 +761,8 @@ function WorkspaceView({
                 if (next !== tab) changeTab(next);
               }}
               actions={
-                !solo && (
-                  <MenuButton
-                    label="Filter by creator"
-                    icon={
-                      <>
-                        <Users />
-                        {creator}
-                        <ChevronDown />
-                      </>
-                    }
-                  >
-                    <input
-                      aria-label="Search creators"
-                      placeholder="Search creators"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                    />
-                    {[all, ...people.map((p) => p.name)]
-                      .filter((x) => x === all || x.toLowerCase().includes(query.toLowerCase()))
-                      .map((x) => (
-                        <button
-                          key={x}
-                          aria-pressed={creator === x}
-                          onClick={() => {
-                            setCreator(x);
-                            setQuery("");
-                            select("");
-                          }}
-                        >
-                          {x}
-                        </button>
-                      ))}
-                  </MenuButton>
-                )
-              }
-            >
-              <div className="panels">
-                <section className={table ? "queue tableQueue" : "queue"} hidden={table && !!mail}>
-                  <div className="listHead">
-                    <b>Inquiries</b>
+                <div className="inboxActions">
+                  <div className="inquiryTools" hidden={table && !!mail}>
                     {!preview && (
                       <button
                         className="plain viewToggle"
@@ -838,6 +838,49 @@ function WorkspaceView({
                       </div>
                     </MenuButton>
                   </div>
+                  {!solo && (
+                    <MenuButton
+                      label="Filter by creator"
+                      icon={
+                        <>
+                          <Users />
+                          <span>{creator}</span>
+                          <ChevronDown />
+                        </>
+                      }
+                    >
+                      <input
+                        aria-label="Search creators"
+                        placeholder="Search creators"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                      />
+                      {[all, ...people.map((p) => p.name)]
+                        .filter((x) => x === all || x.toLowerCase().includes(query.toLowerCase()))
+                        .map((x) => (
+                          <button
+                            key={x}
+                            aria-pressed={creator === x}
+                            onClick={() => {
+                              setCreator(x);
+                              setQuery("");
+                              select("");
+                            }}
+                          >
+                            {x}
+                          </button>
+                        ))}
+                    </MenuButton>
+                  )}
+                </div>
+              }
+            >
+              <div className="panels">
+                <section
+                  aria-label="Inquiries"
+                  className={table ? "queue tableQueue" : "queue"}
+                  hidden={table && !!mail}
+                >
                   {!list.length && (
                     <section className="zero">
                       <CheckCircle2 />
@@ -894,12 +937,6 @@ function WorkspaceView({
                       resolveReview={() => {
                         go("Settings");
                         setSetting(data.remote ? "My account" : "Workspace settings");
-                      }}
-                      duplicate={() => {
-                        const id = demoDuplicate(mail.id);
-                        reset("All");
-                        select(id);
-                        notify("Demo copy created. Close as Duplicate to link the original.");
                       }}
                       identity={identity}
                       table={table}
