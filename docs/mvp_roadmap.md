@@ -6,9 +6,38 @@
 
 **Feature freeze** · Saturday at 6 PM ET · **Submission target** · Sunday at 5 AM ET
 
-**Goal** — A talent manager opens a starter kit inquiry, sees what the brand is offering, reviews a reply written for the right creator, and approves it without leaving the inbox. The same analysis produces the Arena submission.
+**Goal** — A talent manager opens a starter kit inquiry, sees what the brand is offering, writes or reviews a reply for the right creator, and approves it without leaving the inbox. The same analysis produces the Arena submission.
 
 This roadmap defines the weekend scope and deadlines. The [product spec](product_spec.md) describes the full design. The starter kit README governs exact labels, fields and export format.
+
+## Closed-loop UX
+
+Apply the [product rule](product_spec.md#closed-loop-ux) to every visible
+control at each priority level. Before shipping, have a teammate try the
+action without coaching. Record the role, starting view, observed feedback,
+where they found the result and how they continued or recovered.
+
+| Check | Pass condition |
+| --- | --- |
+| Leave and return | Type a reply, switch conversations and reopen it from Drafts. Cancel discard and verify the text remains. Confirm discard and verify it leaves Drafts. |
+| Hand off work | Request approval as the manager. Find the same reply as the assigned creator in Needs review. Approve it, switch back and verify the unsent version in Approved. |
+| Correct a decision | Edit an approved reply. Verify the old approval clears and the changed text can be reviewed again. |
+| Finish an action | Simulate sending, leave the thread and reopen it from **All → Filter conversations → Sent**. Verify one new outgoing message, no remaining draft and no real delivery. |
+| Recover from an empty list | Apply a filter with no matches. Verify the reader clears. Clear the filter and confirm conversations return with the original tab counts. |
+| Check related views | Change one creator’s minimum rate, revisit their Playbook and inspect a priced offer. Verify another creator’s rate and existing drafts stay unchanged. |
+
+### Demo regression checks
+
+- Double-click **Approve reply** and repeat with Enter. Verify the reply stays unsent. Change **To**, cancel sending and check that the draft survives.
+- Require creator approval after the manager approves a reply. Check the same text in Needs review. Disable the requirement and resume it from Drafts.
+- Reassign Waypoint before sending. Cancel once, then confirm and check the new sender, empty composer and initial deal stage.
+- Leave Playbook with an unsaved edit. Return to the same profile, discard it and check that the saved rate still applies.
+- Retry Orchard and open another thread. Find Orchard in Priority when analysis finishes. Clear and reopen the Moss Supply warning and verify replies are blocked again.
+- Search for an attachment-only draft by filename. Clear search and check that the selected creator remains. Open a notification and match the campaign and review reason to the thread.
+- Change a deal from Proposed to Delivered. Verify the recommendation moves from evaluating the offer to following up on payment.
+
+If a check fails, fix the missing step or remove the control from the demo.
+For required work, keep the milestone open until the full journey passes.
 
 ## P0 · Required for the demo
 
@@ -18,12 +47,35 @@ Build one complete workflow first. Keep demo access to one click, use the suppli
 | --- | --- |
 | Data import and API | FastAPI imports starter records into SQLite. Running the import twice creates no duplicates. List and detail responses use stable IDs. |
 | Classification and extraction | A validated result contains the required classification and deal terms. Unknown values stay unknown. One failed record does not stop the batch. |
-| Personalized drafts | A reply uses the correct creator and inquiry, asks for essential missing information and avoids inventing prices or availability. Failed analysis goes to review. |
-| Inbox | The three panes show conversations, original email with editable reply, and deal details. Horizontal tabs show Priority, All, Needs review, Approved and Junk. Creator and search filters update the results and counts. |
-| Creator identity | The active creator is visible beside the reply. Switching inquiries never carries over another creator's text or signature. Use a basic profile, with manual selection if the creator is unknown. |
-| Review and approval | Saved edits survive navigation and refresh. Approval preserves the exact reviewed text and shows “Approved locally” without sending. Route suspicious classifications and failed records to Needs review. Allow retries after failures. |
+| Thread reader | Show every message in the selected conversation in full, oldest first. Show who wrote to whom and when. |
+| Manual replies | Reply starts blank and shows From, To and subject. Autosave, resume, discard and review work without AI. |
+| Optional suggestions | Choose intent and tone on request. Preview, copy, regenerate or dismiss without touching the draft. Insert or append explicitly. Use the correct Playbook and avoid inventing prices or availability. |
+| Inbox | The three panes show conversations, original email with editable reply, and deal details. Horizontal tabs show Priority, All, Drafts, Needs review, Approved and Junk. Creator and search filters update the results and counts. |
+| Creator identity | Show the active creator beside the draft. Managers assign unknown inquiries in Needs review before drafting. Never carry another creator's text, pricing or signature across inquiries. |
+| Review and approval | Approval preserves the exact reviewed text and keeps the conversation open. Show “Approved locally · Not sent”. Editing the reply clears approval. Route suspicious classifications and failed records to Needs review. Allow retries after failures. The integrated build must retain saved edits after reload. |
 | Arena export | A repeatable command produces `arena/answers.json` from model results in the required format. Check IDs, record coverage and schema against the kit. Exclude manual demo edits. |
 | Evaluation | Record a baseline, inspect errors and rerun after changes. Report accuracy only where labels exist. Keep manual checks separate from official Arena scores. |
+
+### Frontend checkpoint · shared demo session
+
+Keep **Inbox**, **Playbook** and **Settings** as the only sidebar destinations.
+The manager can filter the roster and edit one creator at a time. A creator sees
+only their own inbox and opens their Playbook directly. Manage the stage of a
+priced offer in Deal intelligence. Approval does not change the stage.
+
+Use this synthetic example to check the UI before connecting the starter data.
+
+1. Open **Explore demo** as Taylor. Read both earlier messages in Northline's summer campaign without expanding anything. Its winter campaign must remain separate.
+2. Select **Reply**. Check the addresses and type a draft from scratch. Switch conversations and return. Preview and dismiss a suggestion. Verify the manual draft is unchanged.
+3. Review and approve without using a suggestion. Stay on Northline. Edit the approved reply, confirm approval clears, then review and approve the new version.
+4. In **Playbook**, set Ava Chen's minimum to $6,000 and tone to Formal. Open **Inbox → Needs review → Waypoint** and assign Ava. Confirm no response is prefilled.
+5. For the $4,200 offer, choose **Reply → Writing assistant → Negotiate compensation**. Generate a preview with a formal greeting, a $6,000 request and Ava’s signature. Insert it, edit it and set the deal stage to Negotiating.
+6. Review and approve. In the account menu select **Switch to Ava Chen**. Verify the exact text, unsent status, stage and Playbook. Confirm other creators’ inquiries are absent.
+7. In Ava’s Playbook, require approval. As Taylor, write a reply for Ava, resume it in **Drafts**, then request approval. As Ava, approve in **Needs review**. Switch back to Taylor and simulate sending from **Approved**.
+8. Test direct Send on a different creator. Verify the draft clears, the thread stays open and no email leaves the browser. Refresh to restore the seed data.
+
+These controls simulate both roles within one tab. They do not authenticate
+users, authorize mailbox access or synchronize separate sessions.
 
 ### First integration checkpoint
 
@@ -39,15 +91,20 @@ Start these only after P0 works on the starter kit. Deliver them in order and st
 | --- | --- | --- |
 | 1 | Evidence highlighting | Select an amount or deliverable to highlight its exact source phrase. Show “Unverified” if the quote cannot be matched. |
 | 2 | Missing information | Mark missing budget or usage terms. **Ask in reply** inserts one relevant question without replacing edits or duplicating an existing question. |
-| 3 | Creator playbook | A drawer saves tone, signature and one commercial preference per creator. Generate a fresh draft to demonstrate the difference. Preserve existing edits. |
+| 3 | Playbook integration | Apply the existing minimum rate, organic-only preference and reply tone to fresh suggestions for the selected profile. Preserve edits and approved text. |
+
+The frontend simulates sending replies and supports local formatting, attachments and approval requests. New outbound email, Reply all and Forward are follow-ups.
 
 ## P2 · Stretch only
 
-If P0 and P1 pass with time remaining, choose **at most one** improvement. Prefer a single commitment check that flags an unconfirmed publication date. Alternatives are a negotiation strategy selector, an explainable scam warning, or a synthetic inbox simulator.
+If P0 and P1 pass with time remaining, choose **at most one** improvement. Prefer a single commitment check that flags an unconfirmed publication date. Alternatives are a comparison of negotiation options, an explainable scam warning, or a synthetic inbox simulator.
 
-A read-only Gmail demo is the last stretch option. Consider it only with organizer confirmation and isolated synthetic accounts. Keep the starter kit workflow fully functional without mailbox credentials. Skip Gmail if setup competes with testing or recording.
+Use the supplied synthetic inbox for the entire demo. Keep the starter kit workflow fully functional without mailbox credentials.
 
-**Deferred** — Production sign-in and registration, Outlook, live synchronization, real email delivery, workspace permissions, advanced pricing, analytics and a full deal pipeline.
+**Deferred** — Production accounts and sign-in, invitations, account linking,
+adding and removing roster members, server-enforced permissions, multi-user
+synchronization, live inbox connections, real delivery, rich text, outgoing attachments, approval requests between users, advanced pricing, analytics
+and a separate Deals pipeline.
 
 ## Milestones
 
@@ -65,10 +122,11 @@ All times are Eastern. Only the event start and deadline are fixed by the organi
 | Saturday 10 PM–Sunday 2 AM | Record and publish the demo. Verify the video and repository links while signed out. |
 | Sunday 2–5 AM | Submit, verify the recorded submission and confirm team attribution. Keep 5–7 AM for submission problems only. |
 
-**If behind schedule** — Drop all stretch work first. Cut the playbook editor next, then the missing-term action, then highlighting. If P0 is incomplete at 2 PM Saturday, use the remaining build time for P0. Protect the export, clean-install check and demo recording.
+**If behind schedule** — Drop all stretch work first. Cut advanced Playbook integration next, then the missing-term action, then highlighting. If P0 is incomplete at 2 PM Saturday, use the remaining build time for P0. Protect the export, clean-install check and demo recording.
 
 ## Release checklist
 
+- [ ] Run the [closed-loop UX checks](#closed-loop-ux) with both demo roles. Verify each control’s outcome and next step, including recovery when applicable.
 - [ ] Verify a clean clone runs from the README. Run backend tests and check the public repository for secrets or private data.
 - [ ] Run the frontend build and repeat the approval workflow using the actual API. Check the empty inbox, failed analysis and creator switch.
 - [ ] Regenerate and validate `arena/answers.json` from the final pipeline. Confirm the file is included in the public repository.

@@ -7,9 +7,7 @@
   border-radius: var(--radius-md);
   font-weight: var(--weight-medium);
   background: var(--color-surface);
-  transition:
-    background 0.15s,
-    box-shadow 0.15s;
+  transition: var(--control-transition);
 }
 .sm {
   padding: var(--space-2) var(--space-4);
@@ -24,40 +22,24 @@
   min-height: 49px;
 }
 .primary {
-  color: var(--color-inverse);
-  background: var(--color-primary);
   box-shadow: var(--shadow-action);
 }
-.primary:hover:not(:disabled),
-.primary[aria-pressed="true"] {
-  color: var(--color-inverse);
-  background: var(--color-primary-hover);
-}
+.primary,
 .contrast {
   color: var(--color-inverse);
-  background: var(--color-text);
+  background: var(--color-action);
 }
-.contrast:hover:not(:disabled) {
+:is(.primary, .contrast):hover:not(:disabled),
+.primary[aria-pressed="true"] {
   color: var(--color-inverse);
-  background: var(--color-contrast-hover);
+  background: var(--color-action-hover);
 }
 .secondary {
+  composes: neutralControl from global;
   border: var(--control-border);
-  color: var(--color-text);
 }
 .ghost {
-  background: transparent;
-  color: var(--color-primary);
-}
-:is(.secondary, .ghost):hover:not(:disabled) {
-  color: var(--color-primary);
-  background: var(--color-subtle);
-}
-.secondary[aria-pressed="true"],
-.ghost[aria-pressed="true"] {
-  color: var(--color-primary);
-  background: var(--color-selected);
-  border-color: var(--color-primary);
+  composes: neutralControl from global;
 }
 .danger {
   color: var(--color-danger);
@@ -67,7 +49,7 @@
   background: var(--color-danger);
   color: var(--color-inverse);
 }
-.button:active:not(:disabled) {
+:is(.primary, .contrast, .danger):active:not(:disabled) {
   box-shadow: inset 0 0 0 2px currentColor;
 }
 @media (max-width: 680px) {
