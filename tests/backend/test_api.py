@@ -3,8 +3,8 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.loader import SEED_DIR
 from backend.main import app
+from seed import SEED_DIR, load_seed
 
 SEED_COUNT = len(json.loads((SEED_DIR / "conversations.json").read_text()))
 
@@ -12,6 +12,7 @@ SEED_COUNT = len(json.loads((SEED_DIR / "conversations.json").read_text()))
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("OVOHACK_DB", str(tmp_path / "test.db"))
+    load_seed()
     with TestClient(app) as test_client:
         yield test_client
 
@@ -26,8 +27,6 @@ def test_workspace_returns_seeded_data(client):
 
 
 def test_loading_twice_creates_no_duplicates(client):
-    from backend.loader import load_seed
-
     load_seed()
     load_seed()
     assert len(client.get("/api/messages").json()) == SEED_COUNT

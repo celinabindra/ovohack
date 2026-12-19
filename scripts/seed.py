@@ -1,16 +1,18 @@
-"""Load inbox data into SQLite.
+"""Fill the local database with the sample inbox data in data/seed/.
 
-The seed files use the same format as the React mock data:
-creators.json, conversations.json and analyses.json. Each conversation is
-joined with the analysis that has the same id.
+Run from the repo root:  python scripts/seed.py
 """
 
 import json
+import sys
 from pathlib import Path
 
-from backend import db
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
 
-SEED_DIR = db.ROOT / "data" / "seed"
+from backend import db  # noqa: E402
+
+SEED_DIR = ROOT / "data" / "seed"
 
 
 def _read(path: Path) -> list[dict]:
@@ -29,8 +31,6 @@ def load_seed(seed_dir: Path = SEED_DIR) -> dict[str, int]:
     }
 
 
-def ensure_seeded() -> None:
-    """Fill an empty database with the seed data so the app works on first run."""
-    db.init_db()
-    if db.count_messages() == 0 and SEED_DIR.exists():
-        load_seed()
+if __name__ == "__main__":
+    counts = load_seed()
+    print(f"Loaded {counts['creators']} creators and {counts['messages']} messages.")

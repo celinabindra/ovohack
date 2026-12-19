@@ -1,44 +1,19 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, ConfigDict
 
 from backend import db
-from backend.loader import ensure_seeded
+from backend.models import Approval, EditPatch, EmailIn, ScamCheckResult
 from backend.scam_rules import check_email
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    ensure_seeded()
+    db.init_db()
     yield
 
 
 app = FastAPI(title="ovohack", lifespan=lifespan)
-
-
-class EditPatch(BaseModel):
-    """Fields the inbox saves for a message. Any subset can be sent."""
-
-    model_config = ConfigDict(extra="allow")
-
-    draft: str | None = None
-    status: str | None = None
-    star: bool | None = None
-    read: bool | None = None
-    archived: bool | None = None
-    strategy: str | None = None
-    tone: str | None = None
-
-
-class Approval(BaseModel):
-    reply: str
-
-
-class EmailIn(BaseModel):
-    address: str
-    subject: str = ""
-    message: str
 
 
 def _require_message(message_id: str) -> dict:
@@ -88,6 +63,6 @@ def approve(message_id: str, approval: Approval) -> dict:
 
 
 @app.post("/api/scam-check")
-def scam_check(email: EmailIn) -> dict:
+def scam_check(email: EmailIn) -> ScamCheckResult:
     result = check_email(email.address, email.subject, email.message)
-    return {"risk": result.risk, "score": result.score, "reasons": result.reasons}
+    return ScamCheckResult(risk=result.risk, score=result.score, reasons=result.reasons)
