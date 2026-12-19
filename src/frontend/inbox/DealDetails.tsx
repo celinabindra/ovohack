@@ -138,7 +138,7 @@ export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Pro
   const { layout } = useWorkspaceData();
   const status = inquiryStatus(m);
   const active =
-    m.canHandle && !["Junk", "Closed"].includes(m.status) && !m.flagged && !deliveryPending(m.edit);
+    m.canHandle && !["Spam", "Closed"].includes(m.status) && !m.flagged && !deliveryPending(m.edit);
   const canWait =
     status === "Open" && !!m.creatorId && !m.edit.draft && !m.edit.change && !m.edit.reviewerLost;
   const canClose = !m.edit.draft || m.canCompose;
@@ -147,7 +147,7 @@ export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Pro
   const [review, setReview] = useState(false);
   const agreed = agreement(m.commercial);
   const writable = canRecord(m);
-  const junk = m.status === "Junk";
+  const spam = m.status === "Spam";
   function changeStage(stage: DealStage) {
     if (!agreed && ["Confirmed", "Delivered", "Paid"].includes(stage)) {
       setReview(true);
@@ -252,7 +252,7 @@ export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Pro
           <p>Check the sender’s request ({evidence(m.risk)}).</p>
         </section>
       ) : (
-        !junk && (
+        !spam && (
           <>
             <CommercialTerms m={m} save={save} review={review} endReview={() => setReview(false)} />
             {(writable || m.edit.stage) && (

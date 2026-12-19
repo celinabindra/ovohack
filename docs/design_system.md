@@ -46,7 +46,7 @@ decision visible. Reveal supporting details on demand.
 
 | Area | User’s question | What to show |
 | --- | --- | --- |
-| Inquiry list | What should I open next? | Brand, campaign, creator when routing matters, lifecycle status, sender warnings and the offer with its source. |
+| Inquiry list | What should I open next? | Brand, campaign, creator when routing matters, lifecycle status, sender warnings and a compact offer summary. |
 | Conversation | What did each person say? | Messages and attachments in order, with full addresses available from the recipient chevron. |
 | Inquiry details | Does the offer work for this creator? | Stated terms, missing details and the creator’s Playbook assessment. |
 | Composer | What am I about to send, and to whom? | Sending identity, recipients, reply, attachments and any required approval. |
@@ -136,21 +136,29 @@ filters, selection and open forms when switching. Keep saved changes in the
 shared session. Role-specific visibility is a demo convention, not access control.
 
 Use the horizontal Inbox tabs for **Action needed**, **Waiting**, **Drafts**,
-**All** and **Junk**. Search and manager creator selection affect counts.
+**All** and **Spam**. Use a subtle vertical divider before **Spam**. The tab
+identifies the view, so each row can omit a repeated spam label. **All** includes
+closed inquiries. Spam results count only in **Spam**, including during search.
+Search and manager creator selection affect counts.
 Inquiries toolbar filters and sorting affect only the current list. **Priority**
 is a sort option. **Approved** and **Awaiting approval** filter unsent replies.
 
 Keep the split list and optional full-width table on the same inquiry IDs.
-In the split list, align the brand, number, last email date and star at the top.
+In both inbox views, keep the star visible in a dedicated left column.
+Center it vertically in table rows. In the split list, align the star with
+the brand name and date. Use a muted outline when unstarred and a gold fill
+when starred. Align the date with the right edge of the offer.
 Give the subject its own line. Show a muted **Creator · Ava Chen** only when routing
 is useful. Omit it when the manager filters by creator and in a creator's own inbox.
 End with a plain-text lifecycle status on the left and an offer on the right.
 Show the same status in both views and the reader. Keep approval, delivery
 and sender warnings distinct from lifecycle. Reserve commands for controls.
-Mark quoted amounts **In email** until verified. Emphasize verified amounts
-and identify agreed offers. Omit missing amounts in the list and use a dash
-in the table. Keep sender warnings visible even if Status is hidden.
-Use heavier brand, subject and date text for unread mail. The shaded row
+Show one offer value in both views. Display a quoted amount as **$4,500**.
+Keep the source and verification details in **Commercial terms**. When there
+is no single amount, use a short muted label such as **Not disclosed** or
+**Multiple options**. Keep sender warnings visible even if Status is hidden.
+Use weight 600 for unread brands, subjects and dates in both inquiry views.
+Use 400 for read items and keep metadata at 400 in either state. The shaded row
 and dark leading edge identify the open inquiry independently. Toggling the
 star leaves the read state unchanged. The table offers separate publication and delivery columns.
 Opening a row and returning must preserve the list context.
@@ -266,7 +274,7 @@ export function ReviewActions({ draft, approve }: { draft: string; approve: () =
 | [Input and Select](../src/frontend/components/ui/Fields.tsx) | Give Input a `label`. Give Select a `label` or wrap it in a visible `<label>`. Both accept an optional `icon` and native control props. |
 | [Tabs](../src/frontend/components/ui/Tabs.tsx) | Supply a `label`, unique string `items`, a selected `value` and `onChange`. Children render in the active panel. Use `count` for totals and `actions` for adjacent filters. |
 | [Badge](../src/frontend/components/ui/Identity.tsx) | Choose `neutral` (default), `info`, `success`, `warning` or `danger`. Map business states to variants in the feature. |
-| [Avatar](../src/frontend/components/ui/Identity.tsx) | Pass `name` for initials. Use `warm` for the alternate tint or `color` for a square, single-letter monogram. |
+| [Avatar](../src/frontend/components/ui/Identity.tsx) | Pass a person’s `name` for initials. Use `warm` for incoming senders. |
 | [Brand](../src/frontend/Brand.tsx) | Shared home link with the Deal Desk mark. Use `compact` only in the embedded preview. |
 
 ### Single-choice dropdowns
@@ -304,8 +312,9 @@ dark text, with a darker gray background for the active count.
 Use green for approvals, amber for review and red for suspicious messages.
 Keep the status label visible.
 
-Avatars identify people and brands. Use purple on lavender for profiles,
-the warm variant for senders, and each brand’s own color in Inbox.
+Avatars identify people. Use purple on lavender for profiles and the warm
+variant for incoming senders. In both inquiry views, identify each inquiry
+by brand name, subject and inquiry number without a brand avatar.
 Keep routine icons neutral unless they communicate status or active navigation.
 
 | State | Expected behavior |

@@ -12,7 +12,8 @@
   border-bottom: var(--control-border);
 }
 .tabs {
-  gap: var(--space-2);
+  --tab-gap: var(--space-2);
+  gap: var(--tab-gap);
   overflow-x: auto;
   scrollbar-width: thin;
 }
@@ -29,6 +30,13 @@
 }
 .tabs button:focus-visible {
   outline-offset: -3px;
+}
+.tabs button.divided::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(var(--tab-gap) / -2);
+  height: var(--space-5);
+  border-inline-start: var(--control-border);
 }
 .tabs button:hover,
 .tabs [aria-selected="true"] {
@@ -66,7 +74,7 @@
 }
 @media (max-width: 1020px) {
   .tabs {
-    gap: var(--space-4);
+    --tab-gap: var(--space-4);
   }
 }
 @media (max-width: 760px) {

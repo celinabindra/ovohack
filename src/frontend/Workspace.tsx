@@ -256,7 +256,7 @@ function WorkspaceView({
     setPage("Inbox");
   }
   function open(m: Inquiry) {
-    reset("All");
+    reset(m.status === "Spam" ? "Spam" : "All");
     select(m.id);
     if (m.unread) saveEdit(m.id, { read: true }, solo);
   }
@@ -368,7 +368,11 @@ function WorkspaceView({
             type="search"
             icon={<Search />}
             placeholder={
-              page === "Playbook" ? "Search creators" : "Search inquiries by #, campaign, brand or creator"
+              page === "Playbook"
+                ? "Search creators"
+                : tab === "Spam"
+                  ? "Search spam"
+                  : "Search inquiries by #, campaign, brand or creator"
             }
             value={search}
             onChange={(e) => {
@@ -712,6 +716,7 @@ function WorkspaceView({
             <Tabs
               label="Inbox views"
               items={tabs}
+              dividerBefore="Spam"
               value={tab}
               count={count}
               onChange={(next) => {

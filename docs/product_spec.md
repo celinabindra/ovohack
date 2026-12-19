@@ -346,7 +346,7 @@ The inbox is the primary product experience. Users should be able to review an o
 One inquiry brings together a campaign’s email thread, reply versions, internal notes and commercial terms. Its number stays the same when the creator, reply or deal stage changes. The manager view below shows reviewed offers and omits the shared sidebar for space.
 
 ```text
-Action needed    Waiting    Drafts    All    Junk                           All creators ▾
+Action needed    Waiting    Drafts    All    │    Spam                      All creators ▾
 ─────────────────────────────┬──────────────────────────────────────┬──────────────────────
 Inquiries     Table  Sort  ▽ │ #1042 ☆                   Reply  ••• │ Inquiry details
 ─────────────────────────────┼──────────────────────────────────────┤
@@ -369,14 +369,16 @@ Open                  $2,800 │                                      │
 | **Action needed** | The default view. Identify the next action for the current user, such as assign a creator, verify a sender, retry analysis, write, review or send a reply. |
 | **Waiting** | Show who acts next. The manager waits for the creator after requesting approval. The creator waits for the manager after approving that request. After sending, both wait for the brand if a response is expected. Otherwise the handler reviews the outcome. |
 | **Drafts** | Unsent work, including pending and approved versions. Blocked replies stay with their inquiries until the warning clears. |
-| **All** | Every inquiry visible to this role, including closed inquiries and junk. |
-| **Junk** | Spam and inquiries marked as junk. Replies are blocked. |
+| **All** | All inquiries visible to this role, including closed inquiries and excluding spam. |
+| **Spam** | Only inquiries classified or marked as spam. Replies are blocked. |
 
 **Status** describes the inquiry for both participants. The handler can open a new inquiry, mark eligible open work **Waiting on brand**, resume it, close it with a reason or reopen it. A duplicate follows the original link and unlink workflow. Waiting on a creator follows the approval request. Sending a reply moves the inquiry to **Waiting on brand**. A brand response resumes active work.
 
-For example, while Ava reviews v2, the inquiry is **Waiting on creator** and the reply is **Pending approval**. Taylor finds it in **Waiting**, Ava in **Action needed** and both in **Drafts**. Approval leaves the reply **Approved · Unsent**. The deal stage stays **Negotiating**. Sender warnings and Junk remain independent of these decisions.
+For example, while Ava reviews v2, the inquiry is **Waiting on creator** and the reply is **Pending approval**. Taylor finds it in **Waiting**, Ava in **Action needed** and both in **Drafts**. Approval leaves the reply **Approved · Unsent**. The deal stage stays **Negotiating**.
 
-Search and the manager’s creator selection update the tab counts. Local filters and sorting affect only the current list. Drafts and All overlap the other tabs.
+Search and the manager’s creator selection update the tab counts. Spam matches appear and count only in **Spam**. Local filters and sorting affect only the current list.
+
+A sender warning keeps the inquiry in the handler’s **Action needed** view for review. **Mark as spam** moves the inquiry to **Spam** and keeps its draft. **Not spam** returns it to the appropriate inbox view. Any sender warning still needs review before replying. Moving a draft to Spam revokes its approval.
 
 The inquiry lifecycle is **New → Open → Waiting → Closed**. An inquiry may skip steps and return to Open. The handler chooses a closure reason and explicitly confirms discarding any unsent work. **All → Filter inquiries → Closed** finds it again. Reopening or receiving new mail on the original inquiry preserves earlier reasons and deal stage. A duplicate links to a specific original for the same creator. Its messages remain separate. **Unlink and reopen** reverses the link and records the action in both histories.
 
@@ -404,7 +406,7 @@ The filter icon shows an active count. Reopen the menu to uncheck a filter or cl
 
 | Pane | Responsibility |
 |---|---|
-| Left | Brand, number, last email date, subject, creator when relevant, status, warnings and offer with its source |
+| Left | Brand, number, last email date, subject, creator when relevant, status, warnings and offer summary |
 | Center | Persistent actions, conversation, manual reply composer, internal notes and history |
 | Right | Inquiry details with status, assignment, type, contact, commercial terms, deal stage and Playbook assessment |
 
@@ -423,7 +425,7 @@ Each inbox row represents one thread. In the roster view, **Northline** identifi
 identifies the actual sender and recipients. Hide the routing label in a
 single creator's view. Keep the available actions visible in the reader while the user works. Keep manual replies available when analysis
 is missing or fails. Creator assignment, approval requirements and existing
-blocks on suspicious mail and junk still apply.
+blocks on suspicious mail and spam still apply.
 
 Use each conversation's ID to group its messages. Keep separate campaigns
 in separate threads even when the brand and creator are the same.
@@ -485,7 +487,9 @@ Extract relevant commercial information from unstructured email content.
 | Payment terms | Net 60 |
 | Revision allowance | Two revisions |
 
-The inbox marks a quoted amount **In email** when the source message supports it. A missing or ambiguous amount stays blank. Keep publication dates separate from delivery deadlines. Only verified, comparable flat USD offers enter ranking. A creator counter stays separate. A revised proposal hides the earlier figure from the queue until review.
+The inbox shows a quoted amount on its own. Review its source in **Inquiry details → Commercial terms**. When no amount is available, the list and table show **Not disclosed** for an inquiry without a stated budget, **Unclear** for ambiguous terms or **Not assessed** when analysis failed or is unavailable. Use **Multiple options**, **Withdrawn** or **Not applicable** when those describe the offer.
+
+Keep publication dates separate from delivery deadlines. Only verified, comparable flat USD offers enter ranking. A creator counter stays separate. A revised proposal hides the earlier figure from the queue until review.
 
 **Inquiry details** lets the handler correct brand and contact names without changing the original sender or reply address. Choosing a **Type** updates the inquiry and its summary layout. It leaves the underlying terms, risk checks and mailbox intact. **Review** shows the suggestions and their sources. **Edit** reveals the applicable fields, including missing values.
 
@@ -649,7 +653,7 @@ brand domain.
 
 This message also requests an upfront payment.
 
-[Review sender]                 [Mark as junk]
+[Clear warning]                 [Mark as spam]
 ```
 
 Suspicious inquiries enter **Action needed** with **Verify sender**.
@@ -745,7 +749,7 @@ All changes to a draft invalidate its previous validation result.
 
 **P0**
 
-Priority is a sort option. The demo defaults to newest email first. Choosing **Priority** puts review and assignment first, followed by unsent work, other actionable inquiries, waiting and junk. Within each group the most recent email comes first.
+Priority is a sort option. The demo defaults to newest email first. Choosing **Priority** puts review and assignment first, followed by unsent work, other actionable inquiries, waiting and closed inquiries. Within each group the most recent email comes first.
 
 The integrated ranking can use explicit reply deadlines when available.
 

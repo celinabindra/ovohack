@@ -67,10 +67,10 @@ export function Conversation(props: Props) {
       row.creatorId &&
       row.creatorId === m.creatorId &&
       row.id !== m.id &&
-      !["Closed", "Junk"].includes(row.status),
+      !["Closed", "Spam"].includes(row.status),
   );
   const selected = candidates.find((row) => row.id === original);
-  const active = !["Junk", "Closed"].includes(m.status);
+  const active = !["Spam", "Closed"].includes(m.status);
   const related = props.records.filter(
     (row) => row.id === m.edit.duplicateOf || m.edit.duplicates?.includes(row.id),
   );
@@ -178,9 +178,9 @@ export function Conversation(props: Props) {
               {m.edit.duplicateOf ? "Unlink and reopen" : "Reopen"}
             </Button>
           )}
-          {m.status === "Junk" && m.canHandle && (
-            <Button size="sm" onClick={() => save({ junk: false }, "Returned from Junk")}>
-              Return to inbox
+          {m.status === "Spam" && m.canHandle && (
+            <Button size="sm" onClick={() => save({ junk: false }, "Returned from Spam")}>
+              Not spam
             </Button>
           )}
           <MenuButton icon={<Ellipsis />} label="More actions">
@@ -194,7 +194,7 @@ export function Conversation(props: Props) {
                   )
                 )}
                 {!m.flagged && (
-                  <button onClick={() => save({ junk: true }, "Moved to Junk")}>Mark as junk</button>
+                  <button onClick={() => save({ junk: true }, "Moved to Spam")}>Mark as spam</button>
                 )}
                 {!m.integrated && m.creatorId && <button onClick={props.duplicate}>Create demo copy</button>}
               </>
@@ -272,7 +272,7 @@ export function Conversation(props: Props) {
         <div className="inquiryContext">
           <strong>
             {inquiryStatus(m)}
-            {m.status === "Junk" && " · Junk"}
+            {m.status === "Spam" && " · Spam"}
             {m.flagged && " · Sender flagged"}
             {replyStatus(m) && " · " + replyStatus(m)}
             {m.edit.stage && " · " + m.edit.stage}
@@ -444,8 +444,8 @@ export function Conversation(props: Props) {
                 <p>Replies blocked. Verify the sender outside this thread before clearing this warning.</p>
                 <div className="tools">
                   <>
-                    <Button variant="secondary" onClick={() => save({ junk: true }, "Moved to Junk")}>
-                      Mark as junk
+                    <Button variant="secondary" onClick={() => save({ junk: true }, "Moved to Spam")}>
+                      Mark as spam
                     </Button>
                     <Button
                       variant="secondary"

@@ -54,7 +54,7 @@ export function inbox(
     const flagged = !!risk && !edit.riskReviewedBy;
     const lastSent = edit.sent?.at(-1);
     const analysisState = failed ? "failed" : result ? "ready" : "missing";
-    const kind = result?.kind ?? "";
+    const kind = result?.kind === "Spam" && edit.junk === false ? "" : result?.kind ?? "";
     const brand = edit.attributes?.brand ?? message.brand;
     const contact = edit.attributes?.contact ?? message.sender;
     const canHandle = !solo || independent;

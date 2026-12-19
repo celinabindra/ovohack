@@ -373,11 +373,10 @@ header:has(.deskSearch) .account {
 }
 .conversation {
   width: 100%;
-  padding: 17px 16px 17px 20px;
+  padding: 17px 16px 17px 52px;
   align-items: flex-start;
   border-radius: 0;
   border-bottom: var(--control-border);
-  gap: 11px;
 }
 .conversation:focus-visible {
   outline-offset: -3px;
@@ -395,21 +394,19 @@ header:has(.deskSearch) .account {
 }
 .rowIdentity,
 .rowOutcome,
-.tableBrand,
 .inquiryIdentity {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 .rowIdentity {
-  padding-right: 30px;
   font-size: var(--text-caption);
   color: var(--color-muted);
 }
 .rowIdentity strong,
 .rowSubject,
 .rowCreator,
-.rowOutcome b {
+.rowOutcome :is(b, .mention, .offerNote) {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -417,7 +414,6 @@ header:has(.deskSearch) .account {
 .rowIdentity strong {
   font-size: var(--text-ui);
   color: var(--color-text);
-  font-weight: var(--weight-medium);
 }
 .rowIdentity time {
   margin-left: auto;
@@ -430,17 +426,17 @@ header:has(.deskSearch) .account {
   margin-top: 4px;
   justify-content: space-between;
   font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
 }
-.rowOutcome b {
+.rowOutcome :is(b, .mention) {
   text-align: right;
   font-size: var(--text-small);
-  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
+}
+.rowOutcome b {
+  font-weight: var(--weight-semibold);
 }
 .inquiryStatus {
   color: var(--color-body);
-  font-weight: var(--weight-medium);
 }
 .mailFlag {
   font-size: var(--text-caption);
@@ -454,16 +450,11 @@ header:has(.deskSearch) .account {
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
 }
-.rowOutcome .mention small {
-  display: inline;
-}
+.offerNote,
 .mention small {
   font-weight: 400;
   font-size: var(--text-caption);
   color: var(--color-muted);
-}
-.rowOutcome .mention {
-  white-space: nowrap;
 }
 .mailFlag.warning {
   color: var(--color-danger);
@@ -672,23 +663,29 @@ header:has(.deskSearch) .account {
   border: var(--control-border);
   border-radius: 8px;
 }
-.unread strong,
-.unread .tableSubject {
-  font-weight: var(--weight-bold);
+.summary,
+.rowIdentity strong,
+.inquiryTable strong,
+.tableSubject {
+  font-weight: 400;
 }
-.unread time,
-.unread .rowSubject {
+.unread :is(strong, .tableSubject, time, .rowSubject) {
   color: var(--color-text);
-  font-weight: var(--weight-semibold);
+  font-weight: 600;
 }
 .item > .plain.starButton {
   position: absolute;
-  right: 7px;
-  top: 8px;
-  width: 36px;
-  height: 36px;
+  left: 4px;
+  top: 4px;
+  width: 44px;
+  height: 44px;
   justify-content: center;
+}
+.item > .starButton[aria-pressed="false"]:not(:hover, :focus-visible) {
   color: var(--color-muted);
+}
+.item > .starButton[aria-pressed="true"] svg {
+  fill: var(--color-star);
 }
 .tableQueue {
   width: 100%;
@@ -1604,8 +1601,8 @@ dialog.dealDetails > button {
 .frame .thread {
   --thread-pad: 22px;
 }
-.frame .rowIdentity {
-  padding-right: 0;
+.frame .conversation {
+  padding-left: 20px;
 }
 @media (max-width: 1439px) and (min-width: 1101px) {
   .workspace:not(.mini) .rail {

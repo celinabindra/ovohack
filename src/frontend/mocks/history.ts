@@ -201,7 +201,7 @@ export function applyEdit(previous: ConversationState, patch: Edit, ctx: Context
     if (state.junk === patch.junk) return previous;
     if (patch.junk) revoke();
     state.junk = patch.junk;
-    log(patch.junk ? "Moved to Junk" : "Returned from Junk");
+    log(patch.junk ? "Moved to Spam" : "Returned from Spam");
   } else if (state.junk) return previous;
   else if (action === "reopen" && handler && closed) {
     set("Open");

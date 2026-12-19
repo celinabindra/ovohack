@@ -25,7 +25,7 @@ const names = {
   agreement: "Agreement",
 };
 function canCorrect(m: Inquiry) {
-  return !!m.creatorId && m.canCorrectTerms && !m.flagged && !["Junk", "Closed"].includes(m.status);
+  return !!m.creatorId && m.canCorrectTerms && !m.flagged && !["Spam", "Closed"].includes(m.status);
 }
 export function canRecord(m: Inquiry) {
   return m.canHandle && canCorrect(m);

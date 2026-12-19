@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { inquiryStatus, replyStatus, inView, priority, workflow } from "../../src/frontend/inbox/model.ts";
+import { inquiryStatus, missingOfferLabel, replyStatus, inView, priority, tabs, workflow } from "../../src/frontend/inbox/model.ts";
 import inquiries from "../../src/frontend/mocks/data/conversations.json" with { type: "json" };
 import { getWorkspaceData, resetDemo, saveEdit, setInquiryLayout } from "../../src/frontend/mocks/session.ts";
-import { initialTerms, mentions } from "../../src/frontend/inbox/terms.ts";
+import { initialTerms, mentions, revise, suggestRevision } from "../../src/frontend/inbox/terms.ts";
 import { inbox } from "../../src/frontend/mocks/inbox.ts";
 import { applyEdit } from "../../src/frontend/mocks/history.ts";
 
@@ -72,6 +72,25 @@ test("custom types, display names and status stay independent of mail, risk and 
   resetDemo();
   assert.equal(read().kind, original.kind);
   assert.deepEqual(getWorkspaceData().layout, layout);
+});
+
+test("missing offer labels distinguish silence, unavailable analysis and unresolved proposals", () => {
+  resetDemo();
+  const list = inbox(getWorkspaceData());
+  const orbit = list.find((m) => m.brand === "Orbit Audio");
+  assert.equal(missingOfferLabel(orbit), "Not disclosed");
+  assert.equal(missingOfferLabel(list.find((m) => m.brand === "Orchard")), "Not assessed");
+  assert.equal(missingOfferLabel(list.find((m) => m.brand === "Reach Club")), "Not applicable");
+
+  const revised = suggestRevision(orbit.commercial, {
+    id: "followup",
+    message: "Our budget is $2,000–$3,000.",
+    sentAt: "2026-06-06T10:00:00Z",
+  });
+  assert.equal(missingOfferLabel({ ...orbit, commercial: revised }), "Unclear");
+  const option = (op, option) => revise(orbit.commercial, { op, option }, "Taylor", []);
+  assert.equal(missingOfferLabel({ ...orbit, commercial: option("alternative", "Video") }), "Multiple options");
+  assert.equal(missingOfferLabel({ ...orbit, commercial: option("withdraw", "Original") }), "Withdrawn");
 });
 
 test("email mentions distinguish publication and delivery without ranking unverified terms", () => {
@@ -166,7 +185,9 @@ test("warnings, missing assignments and failures take priority over ordinary rep
   assert.equal(risk.nextAction, "Verify sender");
   assert.equal(failed.nextAction, "Reply");
   assert.equal(unassigned.nextAction, "Assign creator");
-  assert.ok(inView(junk, "All") && inView(junk, "Junk"));
+  assert.deepEqual(tabs.filter((tab) => inView(junk, tab)), ["Spam"]);
+  assert.ok(inView(risk, "All"));
+  assert.ok(inView(view({ lifecycle: "Closed" }), "All"));
   assert.ok(!inView(risk, "Drafts") && !inView(junk, "Drafts"));
   for (const record of [risk, unassigned, failed]) {
     assert.ok(inView(record, "Action needed"));
@@ -174,6 +195,42 @@ test("warnings, missing assignments and failures take priority over ordinary rep
   }
   assert.ok(priority(view({ draft })) < priority(view({})));
   assert.ok(priority(view({})) < priority(junk));
+});
+
+test("Spam is separate from every inbox view and restoring preserves drafts and sender warnings", () => {
+  resetDemo();
+  const read = (brand) => inbox(getWorkspaceData()).find((m) => m.brand === brand);
+  const views = (m) => tabs.filter((tab) => inView(m, tab));
+  const spam = read("Reach Club");
+  assert.deepEqual(views(spam), ["Spam"]);
+  assert.equal(spam.canCompose, false);
+  saveEdit(spam.id, { junk: false }, false);
+  const recovered = read(spam.brand);
+  assert.deepEqual(views(recovered), ["Action needed", "All"]);
+  assert.equal(recovered.kind, "");
+  assert.equal(recovered.canCompose, true);
+
+  const northline = read("Northline");
+  saveEdit(northline.id, { draft }, false);
+  saveEdit(northline.id, { junk: true }, false);
+  assert.deepEqual(views(read(northline.brand)), ["Spam"]);
+  assert.equal(read(northline.brand).canCompose, false);
+  saveEdit(northline.id, { junk: false }, false);
+  assert.ok(inView(read(northline.brand), "Drafts"));
+  assert.equal(read(northline.brand).kind, northline.kind);
+  assert.equal(read(northline.brand).edit.draft.text, draft.text);
+  assert.equal(read(northline.brand).canCompose, true);
+
+  const flagged = read("Moss Supply");
+  assert.deepEqual(views(flagged), ["Action needed", "All"]);
+  saveEdit(flagged.id, { junk: true }, false);
+  assert.deepEqual(views(read(flagged.brand)), ["Spam"]);
+  saveEdit(flagged.id, { junk: false }, false);
+  const restored = read(flagged.brand);
+  assert.deepEqual(views(restored), ["Action needed", "All"]);
+  assert.equal(restored.flagged, true);
+  assert.equal(restored.canCompose, false);
+  resetDemo();
 });
 
 test("Northline #1042 routes approvals and revised offers to the right viewer", () => {

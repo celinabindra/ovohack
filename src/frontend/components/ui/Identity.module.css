@@ -41,12 +41,6 @@
   background: var(--color-avatar-warm-bg);
   color: var(--color-avatar-warm);
 }
-.square {
-  border-radius: var(--radius-md);
-  color: var(--color-inverse);
-  font-size: var(--text-lead);
-  font-weight: var(--weight-bold);
-}
 .badge {
   display: inline-block;
   border-radius: var(--radius-pill);

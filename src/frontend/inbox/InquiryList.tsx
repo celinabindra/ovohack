@@ -1,10 +1,9 @@
 import { Columns3 } from "lucide-react";
 import { MenuButton } from "./MenuButton";
 import { activeFields, agreement, proposal, termText } from "./terms";
-import { Avatar } from "../components/ui";
 import { StarButton } from "./StarButton";
 import { MailTime } from "./MailTime";
-import { inquiryStatus, replyStatus, type Edit, type Inquiry } from "./model";
+import { inquiryStatus, missingOfferLabel, replyStatus, type Edit, type Inquiry } from "./model";
 
 type Props = {
   list: Inquiry[];
@@ -80,36 +79,31 @@ export function ColumnChooser({
   );
 }
 
-function Mention({ value }: { value: string }) {
+function Mention({ value, showSource = true }: { value: string; showSource?: boolean }) {
   return (
     <span className="mention" title="Quoted from the email. Verify in Commercial terms.">
-      {value} <small>In email</small>
+      {value}
+      {showSource && <small> In email</small>}
     </span>
   );
 }
 
 function Offer({ m }: { m: Inquiry }) {
   if (m.verifiedOffer) return <b>{m.verifiedOffer}</b>;
-  if (m.mentionedOffer) return <Mention value={m.mentionedOffer} />;
-  if (m.commercial.multiple) return "Multiple options";
-  return null;
+  if (m.mentionedOffer) return <Mention value={m.mentionedOffer} showSource={false} />;
+  return <span className="offerNote">{missingOfferLabel(m)}</span>;
 }
 
 function cell(m: Inquiry, key: string) {
   switch (key) {
     case "Brand":
-      return (
-        <span className="tableBrand">
-          <Avatar name={m.brand} color={m.color} />
-          {m.brand}
-        </span>
-      );
+      return <strong>{m.brand}</strong>;
     case "Creator":
       return m.creator || "Unassigned";
     case "Status":
       return inquiryStatus(m);
     case "Offer":
-      return m.verifiedOffer || m.mentionedOffer || m.commercial.multiple ? <Offer m={m} /> : null;
+      return <Offer m={m} />;
     case "Assigned to":
       return m.handler;
     case "Type":
@@ -141,12 +135,7 @@ function cell(m: Inquiry, key: string) {
 }
 
 function Signals({ m }: { m: Inquiry }) {
-  return (
-    <>
-      {m.status === "Junk" && <span className="mailFlag">Junk</span>}
-      {m.flagged && <span className="mailFlag warning">Sender flagged</span>}
-    </>
-  );
+  return m.flagged && <span className="mailFlag warning">Sender flagged</span>;
 }
 
 export function InquiryList({ list, columns, extra, selected, showCreator, table, choose, save }: Props) {
@@ -197,8 +186,8 @@ export function InquiryList({ list, columns, extra, selected, showCreator, table
     );
   return list.map((m) => (
     <div className="item" key={m.id}>
+      {star(m)}
       <button className="conversation" aria-pressed={m.id === selected} onClick={() => choose(m)}>
-        <Avatar name={m.brand} color={m.color} />
         <span className={m.unread ? "summary unread" : "summary"}>
           <span className="rowIdentity">
             <strong aria-label={m.unread ? "Unread, " + m.brand : undefined}>{m.brand}</strong>
@@ -217,7 +206,7 @@ export function InquiryList({ list, columns, extra, selected, showCreator, table
             <span className="inquiryStatus">
               {inquiryStatus(m)}
               <Signals m={m} />
-              {!m.flagged && m.status !== "Junk" && replyStatus(m) && (
+              {!m.flagged && m.status !== "Spam" && replyStatus(m) && (
                 <span className="mailFlag">{replyStatus(m)}</span>
               )}
             </span>
@@ -225,7 +214,6 @@ export function InquiryList({ list, columns, extra, selected, showCreator, table
           </span>
         </span>
       </button>
-      {star(m)}
     </div>
   ));
 }

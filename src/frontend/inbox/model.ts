@@ -1,10 +1,10 @@
-import type { Commercial, TermsCommand } from "./terms";
+import { agreement, proposal, type Commercial, type TermsCommand } from "./terms.ts";
 export type InquiryLayout = {
   version: number;
   types: string[];
   summaries: Record<string, string[]>;
 };
-export const tabs = ["Action needed", "Waiting", "Drafts", "All", "Junk"] as const;
+export const tabs = ["Action needed", "Waiting", "Drafts", "All", "Spam"] as const;
 export type Tab = (typeof tabs)[number];
 export const tones = ["Creator default", "Friendly", "Professional", "Concise", "Formal"];
 export const stages = ["Proposed", "Negotiating", "Confirmed", "Delivered", "Paid", "Declined"] as const;
@@ -142,7 +142,7 @@ export type Changes = Record<string, ConversationState>;
 export const money = (value: number) => "$" + value.toLocaleString("en-US");
 
 export type Decision = {
-  status: "Action needed" | "Waiting" | "Junk" | "Closed";
+  status: "Action needed" | "Waiting" | "Spam" | "Closed";
   nextAction: string;
   actionId:
     | "reply"
@@ -276,10 +276,10 @@ export function workflow(
   if (edit.junk ?? kind === "Spam")
     return decision(
       "junk",
-      "Junk",
+      "Spam",
       "outcome",
-      "Replies are blocked in Junk.",
-      "Junk",
+      "Replies are blocked in Spam.",
+      "Spam",
       "None",
       linked ? [] : ["return"],
     );
@@ -404,7 +404,8 @@ export function workflow(
 }
 
 export function inView(m: Inquiry, tab: Tab) {
-  if (tab === "Drafts") return !!m.edit.draft && m.status !== "Junk" && m.status !== "Closed" && !m.flagged;
+  if (m.status === "Spam") return tab === "Spam";
+  if (tab === "Drafts") return !!m.edit.draft && m.status !== "Closed" && !m.flagged;
   return tab === "All" || m.status === tab;
 }
 
@@ -412,6 +413,17 @@ export function inView(m: Inquiry, tab: Tab) {
 export function inquiryStatus({ edit }: Inquiry) {
   if (edit.lifecycle === "Waiting" && edit.waitingFor) return "Waiting on " + edit.waitingFor;
   return edit.lifecycle ?? "New";
+}
+
+export function missingOfferLabel({ commercial, status, analysisState }: Inquiry) {
+  if (commercial.multiple) return "Multiple options";
+  const current = agreement(commercial) ?? proposal(commercial);
+  if (current.withdrawn) return "Withdrawn";
+  const { basis, base_fee } = current.entries;
+  if (status === "Spam" || basis?.state === "not_applicable" || base_fee?.state === "not_applicable")
+    return "Not applicable";
+  if (base_fee || commercial.pending) return "Unclear";
+  return analysisState === "ready" ? "Not disclosed" : "Not assessed";
 }
 
 export function replyStatus({ edit, delivery }: Inquiry) {
@@ -427,7 +439,7 @@ export function replyStatus({ edit, delivery }: Inquiry) {
 
 export function priority(m: Inquiry) {
   if (m.status === "Closed") return 5;
-  if (m.status === "Junk") return 4;
+  if (m.status === "Spam") return 4;
   if (m.status === "Waiting") return 3;
   if (m.flagged || !m.creatorId || m.analysisState !== "ready" || m.edit.approval?.status === "requested")
     return 0;
