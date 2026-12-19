@@ -22,22 +22,17 @@
   min-height: 49px;
 }
 .primary {
-  color: var(--color-inverse);
-  background: var(--color-primary);
   box-shadow: var(--shadow-action);
 }
-.primary:hover:not(:disabled),
-.primary[aria-pressed="true"] {
-  color: var(--color-inverse);
-  background: var(--color-primary-hover);
-}
+.primary,
 .contrast {
   color: var(--color-inverse);
-  background: var(--color-text);
+  background: var(--color-action);
 }
-.contrast:hover:not(:disabled) {
+:is(.primary, .contrast):hover:not(:disabled),
+.primary[aria-pressed="true"] {
   color: var(--color-inverse);
-  background: var(--color-contrast-hover);
+  background: var(--color-action-hover);
 }
 .secondary {
   composes: neutralControl from global;

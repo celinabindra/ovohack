@@ -23,19 +23,20 @@ The values below show the current palette. Reference the variable in new CSS.
 
 | Role | CSS variable | Value | Use |
 | --- | --- | --- | --- |
-| Primary text | `--color-text` | `#101328` | Headings, senders and key values |
-| Body | `--color-body` | `#414b60` | Email content |
-| Secondary text | `--color-muted` | `#58637a` | Metadata and supporting text |
-| Action | `--color-primary` | `#344fff` | Primary actions and active tabs |
+| Primary text | `--color-text` | `#171717` | Headings, senders and key values |
+| Body | `--color-body` | `#404040` | Email content |
+| Secondary text | `--color-muted` | `#737373` | Metadata and supporting text |
+| Brand | `--color-primary` | `#344fff` | Logo, homepage accents, selected sidebar destination and active tab underline |
+| Primary action | `--color-action` | `#171717` | Filled buttons with white text |
 | Surface | `--color-surface` | `#fff` | Reading and editing areas |
-| Subtle surface | `--color-subtle` | `#f6f8fd` | Lists and supporting panes |
-| Hover | `--color-hover` | `#eceff5` | Neutral control under the pointer |
-| Selected hover | `--color-selected-hover` | `#dce3ff` | Selected control under the pointer |
-| Pressed | `--color-pressed` | `#d3dcff` | While pressing a control |
-| Selection | `--color-selected` | `#e4e9ff` | Selected conversation or tab, hover on navigation and menu options |
-| Pressed navigation | `--color-primary-pressed` | `#1932cc` | Sidebar and menu options while pressing |
-| Border | `--color-border` | `#e3e6ef` | Dividers and control outlines |
-| Focus | `--color-focus` | `#5368ee` | Keyboard focus ring |
+| Subtle surface | `--color-subtle` | `#fafafa` | Lists and supporting panes |
+| Hover | `--color-hover` | `#f0f0f0` | Neutral control under the pointer |
+| Selected hover | `--color-selected-hover` | `#dddddd` | Selected control under the pointer |
+| Pressed | `--color-pressed` | `#d4d4d4` | While pressing a control |
+| Selection | `--color-selected` | `#e5e5e5` | Selected conversation and menu option |
+| Pressed navigation | `--color-primary-pressed` | `#1932cc` | Selected sidebar destination while pressing |
+| Border | `--color-border` | `#e5e5e5` | Dividers and control outlines |
+| Focus | `--color-focus` | `#404040` | Keyboard focus ring |
 
 Use `Badge` for neutral, informational, success, warning and danger states.
 The [identity styles](../src/frontend/components/ui/Identity.module.css) pair
@@ -115,9 +116,22 @@ export function ReviewActions({ draft, approve }: { draft: string; approve: () =
 
 ## 6. Interaction states
 
-Sidebar and dropdown selections use white text and icons on `--color-primary`.
-Hovering a selected item darkens it to `--color-primary-hover`. Keep the lighter
-selection and blue accent line for conversations and tabs.
+Use charcoal primary actions and neutral outlined secondary actions across the
+homepage and CRM. Keep button hover, press, focus and disabled states neutral.
+Preserve the homepage display type and waves in indigo.
+
+The selected sidebar destination uses white text and icons on indigo. Other
+navigation items hover in gray. Use a gray fill and charcoal edge for the
+selected conversation. Keep dropdowns, preview text and routine icons neutral.
+Tabs stay white. Only the indigo underline animates. Counts stay gray with
+dark text, with a darker gray background for the active count.
+
+Use green for approvals, amber for review and red for suspicious messages.
+Keep the status label visible.
+
+Avatars identify people and brands. Use purple on lavender for profiles,
+the warm variant for senders, and each brand’s own color in Inbox and Deals.
+Keep routine icons neutral unless they communicate status or active navigation.
 
 | State | Expected behavior |
 | --- | --- |

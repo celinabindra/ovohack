@@ -46,7 +46,7 @@ export function inbox({ messages, profiles, edits }: WorkspaceData): Mail[] {
       missing,
       time,
       received,
-      unread: edit.read ?? item.unread,
+      unread: edit.read === undefined ? item.unread : !edit.read,
       suggestedStrategy: low ? "Negotiate" : "Clarify",
       approvedReply:
         "Hi " + item.sender.split(" ")[0] + ",\n\n" + item.reply + "\n\nBest,\n" + item.creator,

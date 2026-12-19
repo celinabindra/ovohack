@@ -15,7 +15,6 @@ import {
   TriangleAlert,
   Paperclip,
   ArrowRight,
-  Wallet,
   CalendarDays,
   Film,
   Megaphone,
@@ -31,9 +30,33 @@ type Props = {
   back: () => void;
   defaultTone: string;
   notify: (message: string) => void;
-
   history: Mail[];
 };
+
+export function ConversationActions({ m, save }: Pick<Props, "m" | "save">) {
+  return (
+    <>
+      <button
+        className="plain"
+        aria-label={(m.edit.star ? "Unstar " : "Star ") + m.brand}
+        aria-pressed={!!m.edit.star}
+        onClick={() => save({ star: !m.edit.star })}
+      >
+        <Star />
+      </button>
+      <button
+        className="plain"
+        aria-label={(m.edit.archived ? "Restore " : "Archive ") + m.brand}
+        title={m.edit.archived ? "Restore" : "Archive"}
+        onClick={() =>
+          save({ archived: !m.edit.archived }, m.edit.archived ? "Restored" : "Archived", true)
+        }
+      >
+        {m.edit.archived ? <ArchiveRestore /> : <Archive />}
+      </button>
+    </>
+  );
+}
 
 function Composer({ m, save, defaultTone, notify }: Props) {
   const { edit } = m;
@@ -58,7 +81,7 @@ function Composer({ m, save, defaultTone, notify }: Props) {
         tone: t,
         draft: text,
         manual: false,
-        previous: edit.manual ? value : edit.previous,
+        previous: edit.manual ? { draft: value, strategy, tone } : edit.previous,
       },
       "Draft regenerated locally",
     );
@@ -67,13 +90,13 @@ function Composer({ m, save, defaultTone, notify }: Props) {
     return (
       <section className="reply">
         <h3>
-          <Check /> Approved locally
+          <Check /> Approved · Not sent
         </h3>
         <p className="prose">{value}</p>
         <Button
           size="sm"
           variant="secondary"
-          onClick={() => save({ status: "Priority" }, "Draft reopened", true)}
+          onClick={() => save({ status: "Priority", draft: value }, "Draft reopened", true)}
         >
           Reopen draft
         </Button>
@@ -83,10 +106,10 @@ function Composer({ m, save, defaultTone, notify }: Props) {
     <section className="reply">
       <div className="line">
         <h3>
-          <Sparkles /> Suggested reply
+          <Sparkles /> Reply draft
         </h3>
         <small role="status">
-          {edit.draft !== undefined ? "Draft saved ✓" : "Local suggestion"}
+          {edit.draft !== undefined ? "Saved this session" : "Auto-saves this session"}
         </small>
       </div>
       <div className="who">
@@ -115,12 +138,12 @@ function Composer({ m, save, defaultTone, notify }: Props) {
         aria-label="Reply draft"
         rows={8}
         value={value}
-        onChange={(e) => save({ draft: e.target.value, manual: true })}
+        onChange={(e) => save({ draft: e.target.value, manual: true, previous: undefined })}
       />
       {edit.previous !== undefined && (
         <button
           className="plain"
-          onClick={() => save({ draft: edit.previous, manual: true, previous: undefined })}
+          onClick={() => save({ ...edit.previous, manual: true, previous: undefined })}
         >
           Restore last edit
         </button>
@@ -142,21 +165,18 @@ function Composer({ m, save, defaultTone, notify }: Props) {
         >
           <Copy /> Copy
         </button>
-        <button className="plain" onClick={() => save({ draft: value }, "Draft saved locally")}>
-          Save draft
-        </button>
         <Button
           size="sm"
           disabled={!value.trim()}
           onClick={() =>
             save(
               { draft: value, status: "Approved", read: true },
-              "Approved locally · Nothing sent",
+              "Approved · Not sent · Nothing sent",
               true,
             )
           }
         >
-          Approve & next <ArrowRight />
+          Approve reply <ArrowRight />
         </Button>
       </div>
     </section>
@@ -166,10 +186,14 @@ export function Conversation(props: Props) {
   const { m, back, save, history } = props;
   const [highlight, setHighlight] = useState("");
   const [closed, setClosed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
   const source = useRef<HTMLParagraphElement>(null);
   const [pending, setPending] = useState(false);
-  const retry = useEffectEvent((result: Edit) => save(result, "Analysis ready", true));
+  const retry = useEffectEvent((result: Edit) => {
+    setPending(false);
+    save(result, "Analysis ready", true);
+  });
   useEffect(() => {
     if (pending) return retryAnalysis((result) => retry(result));
   }, [pending]);
@@ -200,24 +224,22 @@ export function Conversation(props: Props) {
     );
   }
   const spam = m.kind === "Spam" || (m.status === "Junk" && !m.risk);
+  const openTerms = m.missing.filter((term) => term !== "budget");
   const insight = (
     <>
-      <Badge variant={m.risk ? "danger" : "info"}>{m.kind}</Badge>
       {m.failed ? (
-        <p>Analysis failed. Retry from the conversation.</p>
+        <p>Deal terms unavailable until analysis succeeds.</p>
       ) : spam ? (
         <p>{m.recommendation}</p>
       ) : m.risk ? (
         <section>
-          <h3>Payment requested upfront</h3>
-          <p>
-            Check the request for a {evidence(m.risk)}. {m.recommendation}
-          </p>
+          <h3>Risk evidence</h3>
+          <p>The sender requests an upfront payment ({evidence(m.risk)}).</p>
         </section>
       ) : (
         <>
-          <div className="amount">{m.fee ? evidence(m.fee) : "Budget missing"}</div>
-          <small>Proposed compensation</small>
+          <div className="amount">{m.fee ? evidence(m.fee) : "Ask for budget"}</div>
+          {m.fee && <small>Proposed compensation</small>}
           {m.amount > 0 && (
             <p>
               <Badge variant={m.low ? "warning" : "success"}>
@@ -225,47 +247,33 @@ export function Conversation(props: Props) {
               </Badge>
             </p>
           )}
-          <section>
-            <h4>Deal terms</h4>
-            {terms.map(({ icon: Icon, name, value }) => (
-              <div className="term" key={name}>
-                <Icon />
-                <div>
-                  <small>{name}</small>
-                  {value ? evidence(value) : "Not specified"}
-                </div>
-              </div>
-            ))}
-          </section>
-          {m.missing.length > 0 && (
-            <section>
-              <h3 className="warn">
-                <TriangleAlert /> Needs clarification · {m.missing.length}
-              </h3>
-              <ul>
-                {m.missing.map((x) => (
-                  <li key={x}>Confirm {x}.</li>
-                ))}
-              </ul>
-            </section>
-          )}
-          <section>
-            <h3>
-              <Sparkles /> Recommendation
-            </h3>
+          <section className="advice">
+            <h4>Recommended next step</h4>
             <p>{m.recommendation}</p>
           </section>
+          <section>
+            <h4>Deal terms</h4>
+            {terms
+              .filter((term) => term.value)
+              .map(({ icon: Icon, name, value }) => (
+                <div className="term" key={name}>
+                  <Icon />
+                  <div>
+                    <small>{name}</small>
+                    {value && evidence(value)}
+                  </div>
+                </div>
+              ))}
+            {openTerms.length > 0 && (
+              <div className="openTerms">
+                <h4 className="warn">
+                  <TriangleAlert /> To confirm
+                </h4>
+                <p>{new Intl.ListFormat("en").format(openTerms)}.</p>
+              </div>
+            )}
+          </section>
         </>
-      )}
-      {history.length > 0 && (
-        <details>
-          <summary>Brand history ({history.length})</summary>
-          {history.map((x) => (
-            <p key={x.id}>
-              {x.subject} · {x.creator} · {x.status}
-            </p>
-          ))}
-        </details>
       )}
     </>
   );
@@ -274,27 +282,11 @@ export function Conversation(props: Props) {
     <>
       <article className="thread">
         <div className="tools">
-          <button className="plain mobileOnly" onClick={back}>
-            <ArrowLeft /> Back
+          <button className="plain mobileOnly" aria-label="Back to conversations" onClick={back}>
+            <ArrowLeft />
           </button>
-          <h2>{m.subject}</h2>
-          <button
-            className="plain"
-            aria-label="Star conversation"
-            aria-pressed={!!m.edit.star}
-            onClick={() => save({ star: !m.edit.star })}
-          >
-            <Star />
-          </button>
-          <button
-            className="plain"
-            title={m.edit.archived ? "Restore" : "Archive"}
-            onClick={() =>
-              save({ archived: !m.edit.archived }, m.edit.archived ? "Restored" : "Archived", true)
-            }
-          >
-            {m.edit.archived ? <ArchiveRestore /> : <Archive />}
-          </button>
+          <Badge variant={m.risk ? "danger" : "info"}>{m.kind}</Badge>
+          <ConversationActions m={m} save={save} />
           <MenuButton icon={<Ellipsis />} label="More actions">
             <button onClick={() => save({ read: m.unread })}>
               {m.unread ? "Mark read" : "Mark unread"}
@@ -315,14 +307,23 @@ export function Conversation(props: Props) {
           <button
             className="plain wideOnly"
             aria-label="Toggle deal intelligence"
+            aria-expanded={!closed}
             onClick={() => setClosed(!closed)}
           >
             <PanelRight />
           </button>
-          <button className="plain drawerOnly" onClick={() => drawer.current?.showModal()}>
-            <Sparkles /> Deal intelligence
+          <button
+            className="plain drawerOnly"
+            aria-label="Deal intelligence"
+            onClick={() => {
+              setDrawerOpen(true);
+              drawer.current?.showModal();
+            }}
+          >
+            <Sparkles /> <span>Deal intelligence</span>
           </button>
         </div>
+        <h2>{m.subject}</h2>
         <div className="byline">
           <Avatar warm name={m.sender} />
           <div>
@@ -364,11 +365,28 @@ export function Conversation(props: Props) {
             {m.attachment}
           </a>
         )}
-        {m.history && (
-          <details>
-            <summary>View previous messages ({m.history.length})</summary>
-            {m.history.map((x) => (
-              <p key={x}>{x}</p>
+        {(m.history?.length || history.length > 0) && (
+          <details className="history">
+            <summary>
+              Earlier messages with {m.brand} ({(m.history?.length ?? 0) + history.length})
+            </summary>
+            {m.history?.map((entry) => {
+              const [name, ...parts] = entry.split(" · ");
+              return (
+                <div key={entry}>
+                  <b>{name}</b>
+                  <p>{parts.join(" · ")}</p>
+                </div>
+              );
+            })}
+            {history.map((prior) => (
+              <div key={prior.id}>
+                <b>{prior.sender}</b>
+                <small>
+                  {prior.subject} · {prior.time}
+                </small>
+                <p>{prior.message}</p>
+              </div>
             ))}
           </details>
         )}
@@ -407,7 +425,7 @@ export function Conversation(props: Props) {
           <Composer {...props} />
         )}
       </article>
-      {!closed && (
+      {!closed && !drawerOpen && (
         <aside className="analysisPanel">
           <h3>
             <Sparkles /> Deal intelligence
@@ -415,12 +433,12 @@ export function Conversation(props: Props) {
           {insight}
         </aside>
       )}
-      <dialog ref={drawer} className="analysisPanel">
+      <dialog ref={drawer} className="analysisPanel" onClose={() => setDrawerOpen(false)}>
         <button className="plain" onClick={() => drawer.current?.close()}>
           Close
         </button>
         <h3>Deal intelligence</h3>
-        {insight}
+        {drawerOpen && insight}
       </dialog>
     </>
   );

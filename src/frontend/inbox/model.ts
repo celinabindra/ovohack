@@ -2,7 +2,17 @@ export const tabs = ["Priority", "All", "Needs review", "Approved", "Junk"] as c
 export type Tab = (typeof tabs)[number];
 export const tones = ["Creator default", "Friendly", "Professional", "Concise", "Formal"];
 export const strategies = ["Accept", "Negotiate", "Clarify", "Decline"];
+export const stages = [
+  "Proposed",
+  "Negotiating",
+  "Confirmed",
+  "Delivered",
+  "Paid",
+  "Declined",
+] as const;
+export type DealStage = (typeof stages)[number];
 export type Edit = {
+  stage?: DealStage;
   draft?: string;
   status?: string;
   star?: boolean;
@@ -12,7 +22,7 @@ export type Edit = {
   strategy?: string;
   tone?: string;
   manual?: boolean;
-  previous?: string;
+  previous?: { draft: string; strategy: string; tone: string };
 };
 export type Changes = Record<string, Edit>;
 export const money = (value: number) => "$" + value.toLocaleString("en-US");
