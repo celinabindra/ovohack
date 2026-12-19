@@ -3,7 +3,8 @@
 Deal Desk is the planned sponsorship inbox for OVO Hack 48, Track 1.
 Start with the [MVP roadmap](docs/mvp_roadmap.md) for scope, acceptance checks
 and milestones. The [product spec](docs/product_spec.md) covers the full
-workflow, interface and technical design.
+workflow, interface and technical design. See the [design system](docs/design_system.md)
+for shared React components, visual tokens and accessibility guidance.
 
 The React app lives in `src/frontend/` and the FastAPI service in
 `src/backend/`. See [Architecture](docs/architecture.md) for how they connect.
@@ -40,9 +41,13 @@ npm run dev
 ```
 
 Open the URL printed by Vite (usually [localhost:5173](http://localhost:5173)).
-The page shows “API connected” when
-Vite forwards `/api/health` to FastAPI on port 8000. Refresh after restarting
-the backend. Explore endpoints in [FastAPI docs](http://127.0.0.1:8000/docs).
+Choose **Explore demo** to open the sample inbox or **Get started** to
+choose a sample role and reply style. Sign-in is a local preview. The demo
+uses synthetic emails and prewritten replies, saves edits and approvals in
+this browser, and never sends mail. It works without FastAPI.
+
+To check the backend separately, open [the proxied health check](http://localhost:5173/api/health)
+on your Vite port or [FastAPI docs](http://127.0.0.1:8000/docs).
 
 ## Checks
 

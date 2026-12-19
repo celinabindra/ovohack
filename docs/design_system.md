@@ -1,0 +1,136 @@
+# Deal Desk design system
+
+Use this guide when building or reviewing a screen. The [product spec](product_spec.md)
+describes the intended experience. The [MVP roadmap](mvp_roadmap.md) sets delivery
+priorities. This guide covers the UI available in the React app today.
+
+## 1. Design principles
+
+- **Keep the offer easy to verify.** Place the original message, extracted terms
+  and editable reply together. Keep the creator’s identity visible while editing.
+- **Make the next action clear.** Use one primary action per decision. If a
+  message needs review, explain the issue before offering a resolution.
+- **Match density to the task.** Use generous space on the homepage and compact
+  rows in the inbox. Separate panes with fine borders. Reserve shadows for
+  elements that sit above the page.
+- **Name the outcome.** Use “Approved locally” for demo approvals. Never imply
+  that a message was sent.
+
+## 2. Color and emphasis
+
+Use the semantic variables in [tokens.css](../src/frontend/styles/tokens.css).
+The values below show the current palette. Reference the variable in new CSS.
+
+| Role | CSS variable | Value | Use |
+| --- | --- | --- | --- |
+| Primary text | `--color-text` | `#101328` | Headings, senders and key values |
+| Body | `--color-body` | `#414b60` | Email content |
+| Secondary text | `--color-muted` | `#58637a` | Metadata and supporting text |
+| Action | `--color-primary` | `#344fff` | Primary actions and active tabs |
+| Surface | `--color-surface` | `#fff` | Reading and editing areas |
+| Subtle surface | `--color-subtle` | `#f6f8fd` | Lists and supporting panes |
+| Selection | `--color-selected` | `#eef1ff` | Selected conversation or option |
+| Border | `--color-border` | `#e3e6ef` | Dividers and control outlines |
+| Focus | `--color-focus` | `#5368ee` | Keyboard focus ring |
+
+Use `Badge` for neutral, informational, success, warning and danger states.
+The [identity styles](../src/frontend/components/ui/Identity.module.css) pair
+foregrounds with backgrounds. Keep the meaning in the label as well as the color.
+
+## 3. Typography
+
+[Typography](../src/frontend/styles/typography.css) loads Inter Variable for
+the interface and Instrument Serif italic for short display accents.
+
+| Role | Tokens | Size |
+| --- | --- | --- |
+| Counts and metadata | `--text-micro`, `--text-caption` | 11, 12 px |
+| Compact controls and inbox rows | `--text-small`, `--text-ui` | 13, 14 px |
+| Reading text and emphasis | `--text-body`, `--text-lead` | 15, 17 px |
+| Titles | `--text-title`, `--text-heading` | 19, 21 px |
+| Homepage headings | `--text-section`, `--text-hero` | Fluid, with a mobile hero override |
+
+Use medium (550) for controls, semibold (630) for hierarchy and bold (700)
+for strong emphasis. Default body and heading line heights are 1.6 and 1.1.
+
+## 4. Spacing and layout
+
+- Spacing follows a 4 px scale. Available `--space-` suffixes are `1`, `2`,
+  `3`, `4`, `5`, `6`, `8` and `10`. For example, `--space-3` is 12 px.
+- Use `--control-border` for a 1 px outline. Radius tokens `--radius-sm`,
+  `--radius-md`, `--radius-lg` and `--radius-xl` are 6, 10, 16 and 24 px.
+  Use `--radius-pill` for fully rounded labels.
+- Use `--shadow-action` for the primary action and `--shadow-raised` for
+  elevated surfaces such as notifications.
+
+The [workspace layout](../src/frontend/workspace.css) adapts to viewport width.
+
+| Width | Behavior |
+| --- | --- |
+| Above 1020 px | Conversation list, reader with composer, and deal details sit side by side. |
+| 761–1020 px | The list stays visible. Deal details move below the message. |
+| 760 px and below | Show either the list or the reader. Provide a return action and keep tabs horizontally scrollable. |
+| 680 px and below | Also reduce homepage typography, brand size and button spacing. |
+
+## 5. React components
+
+Import from the [shared entry point](../src/frontend/components/ui/index.ts).
+This example uses a path relative to `src/frontend/App.tsx`.
+
+```tsx
+import { Badge, Button, ButtonLink, Input } from "./components/ui";
+
+export function ReviewActions({ draft, approve }: { draft: string; approve: () => void }) {
+  return (
+    <>
+      <Input label="Search inbox" type="search" placeholder="Search inbox" />
+      <Badge variant="info">Demo workspace</Badge>
+      <Button disabled={!draft.trim()} onClick={approve}>Approve locally</Button>
+      <ButtonLink href="/demo" variant="secondary">Explore demo</ButtonLink>
+    </>
+  );
+}
+```
+
+| Component | Usage |
+| --- | --- |
+| [Button and ButtonLink](../src/frontend/components/ui/Button.tsx) | Use a button for actions and a link with `href` for navigation. Both accept `primary`, `secondary`, `contrast`, `ghost` or `danger` and sizes `sm`, `md` or `lg`. Defaults are `primary` and `md`. Buttons default to `type="button"`. |
+| [Input and Select](../src/frontend/components/ui/Fields.tsx) | Provide a required accessible `label`, optional `icon` and native control props. Pass native `option` children to Select. |
+| [Tabs](../src/frontend/components/ui/Tabs.tsx) | Supply a `label`, unique string `items`, a selected `value` and `onChange`. Children render in the active panel. Use `count` for totals and `actions` for adjacent filters. |
+| [Badge](../src/frontend/components/ui/Identity.tsx) | Choose `neutral` (default), `info`, `success`, `warning` or `danger`. Map business states to variants in the feature. |
+| [Avatar](../src/frontend/components/ui/Identity.tsx) | Pass `name` for initials. Use `warm` for the alternate tint or `color` for a square, single-letter monogram. |
+| [Brand](../src/frontend/Brand.tsx) | Shared home link with the Deal Desk mark. Use `compact` in workspace headers. |
+
+## 6. Interaction states
+
+| State | Expected behavior |
+| --- | --- |
+| Hover and press | Use the component’s built-in feedback. Keep the action identifiable without hovering. |
+| Focus | Preserve the 3 px `--focus-ring`. Fields show focus around the wrapper. Tabs draw it inside the scrollable row. |
+| Selected | Use `aria-pressed` for toggle buttons. Tabs manage `aria-selected` and the active panel association. |
+| Disabled | Use native `disabled`. The shared styles reduce opacity to 55%. Explain any blocker near the action. |
+| Busy | Setting `aria-busy` on Button prevents repeat clicks. Supply visible progress text such as “Saving…”. |
+| Error | Set `aria-invalid` on the field and connect a visible explanation with `aria-describedby`. Preserve the entered value. |
+
+## 7. Accessibility checks
+
+- Navigate by keyboard. Left and Right wrap through tabs. Home and End select
+  the first and last tabs. Check that focus stays visible when the row scrolls.
+- Give icon-only controls an accessible name. Avatar is decorative, so include
+  the identity in nearby text or label its parent link.
+- Check text contrast against the actual background, especially for custom
+  monogram colors. Use a label or icon in addition to color for warnings.
+- Test long names, empty results, zoom and narrow screens. Keep save feedback
+  available to assistive technology.
+
+## 8. Development conventions
+
+1. Reuse an existing control and token before introducing a new one.
+2. Add a variant when a shared control needs another visual treatment with
+   the same behavior. Create a component for a recurring interaction.
+3. Keep control styling in its CSS Module. Keep layout, sample data, pricing
+   and approval rules in the feature. [Global styles](../src/frontend/styles/globals.css)
+   load once in [main.tsx](../src/frontend/main.tsx).
+4. Run `npm run build` and check the affected screens. The [homepage and profile
+   setup](../src/frontend/App.tsx) and [demo inbox](../src/frontend/Workspace.tsx)
+   provide working examples. Update this guide when shared props or tokens change.
