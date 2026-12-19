@@ -2,8 +2,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 
-from backend import db, gmail
-from backend.models import Approval, EditPatch, EmailIn, ScamCheckResult
+from datetime import datetime, timezone
+
+from backend import ai, db, gmail
+from backend.models import Approval, EditPatch, EmailIn, NewEmail, ScamCheckResult
 from backend.scam_rules import check_email
 
 
@@ -75,9 +77,53 @@ def gmail_status() -> dict:
 
 
 @app.post("/api/gmail/sync")
-def gmail_sync(max_results: int = 20) -> dict:
-    """Pull recent emails from the connected Gmail account into the inbox."""
+def gmail_sync(max_results: int = 20, analyze: bool = True) -> dict:
+    """Pull recent emails from the connected Gmail account into the inbox, then analyze the new ones."""
     try:
-        return gmail.sync(max_results=max_results)
+        result = gmail.sync(max_results=max_results)
     except gmail.GmailNotConnected as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
+    if analyze:
+        sources = [ai.analyze_and_save(message_id)["aiSource"] for message_id in result["ids"]]
+        result["analyzed"] = len(sources)
+        result["usedAI"] = sources.count("ai")
+    return result
+
+
+@app.get("/api/ai/status")
+def ai_status() -> dict:
+    """Which model is used and whether the Adaption API key is set."""
+    return ai.status()
+
+
+@app.post("/api/messages/{message_id}/analyze")
+def analyze(message_id: str) -> dict:
+    """Run the AI on one email: deal details, scam risk and a draft reply. Saves the result."""
+    updated = ai.analyze_and_save(message_id)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Message not found")
+    return updated
+
+
+@app.post("/api/emails")
+def add_email(email: NewEmail) -> dict:
+    """Add a pasted email to the inbox and analyze it."""
+    now = datetime.now(timezone.utc)
+    record = {
+        "id": f"manual-{now.strftime('%Y%m%d%H%M%S%f')}",
+        "source": "manual",
+        "brand": email.sender or email.address.split("@")[-1].split(".")[0].title() or "Unknown brand",
+        "sender": email.sender or email.address.split("@")[0],
+        "address": email.address.lower(),
+        "subject": email.subject or "(no subject)",
+        "message": email.message,
+        "creatorId": email.creatorId,
+        "received": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "unread": True,
+        "greeting": "Hi,",
+        "signature": f"Best,\n{email.sender or 'The team'}",
+    }
+    if email.creatorId == gmail.GMAIL_CREATOR["id"]:
+        db.upsert_creators([gmail.GMAIL_CREATOR])
+    db.upsert_messages([record])
+    return ai.analyze_and_save(record["id"])
