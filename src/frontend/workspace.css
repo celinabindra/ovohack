@@ -16,8 +16,7 @@
 .term,
 .listHead,
 .workspace h3,
-.quick,
-.record {
+.quick {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -130,7 +129,7 @@ header:has(.deskSearch) .account {
   padding: 6px;
 }
 .popup input,
-.workspace select {
+.workspace :is(.choices, .secondaryPage) select {
   padding: 8px;
   min-width: 0;
   background: white;
@@ -672,69 +671,116 @@ dialog::backdrop,
 .secondaryPage h3 {
   margin: 20px 0;
 }
-.record {
-  width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  padding: 16px;
-  border-bottom: var(--control-border);
+.recordList,
+.recordDetail {
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
 }
-.record button {
-  margin-left: auto;
-}
-.pipeline {
-  container-type: inline-size;
-  max-width: 1280px;
-}
-.dealRow {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) 1.3fr 1fr 1fr 145px;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 0;
-  border-bottom: var(--control-border);
-}
-.dealLabels {
+
+.recordHeader {
   position: sticky;
   top: 0;
+  z-index: 1;
   background: var(--color-surface);
-  color: var(--color-muted);
-  font-size: var(--text-small);
 }
-.dealRow .campaign {
+.recordHeader .listHead {
+  display: none;
+}
+.recordList > p {
+  margin: 24px var(--pad);
+  font-size: var(--text-small);
+  color: var(--color-muted);
+}
+.recordRow,
+.recordIdentity,
+.organic,
+.preference {
+  display: flex;
+  align-items: center;
   gap: 12px;
 }
-.campaign span:first-child {
-  flex: none;
+.recordName {
+  min-width: 0;
 }
-.campaign small {
+.recordName b,
+.recordName small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recordName b {
+  color: var(--color-text);
+}
+.recordName small {
   margin-top: 4px;
 }
-.dealRow strong {
-  font-variant-numeric: tabular-nums;
+.records .recordList {
+  flex: 0 0 clamp(300px, 22vw, 400px);
+  border-right: var(--control-border);
 }
-.dealRow select {
-  width: 100%;
+.records .recordDetail {
+  flex: 1;
+  padding: 28px clamp(20px, 2vw, 36px);
+}
+.profileEditor {
+  max-width: 720px;
+}
+.recordIdentity,
+.preference {
+  flex-wrap: wrap;
+}
+.recordIdentity button {
+  margin-left: auto;
+}
+.profileEditor section {
+  border-top: var(--control-border);
+  margin-block: 26px;
+  padding-top: 22px;
+}
+.preference {
+  margin-block: 18px;
+  justify-content: space-between;
+}
+.preference label {
+  width: min(224px, 100%);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.analysisPanel .preference label {
+  width: 160px;
+}
+.reply > p:not(.prose) {
+  margin: 10px 0 16px;
+  color: var(--color-body);
+  line-height: 1.5;
+}
+.organic {
+  gap: 8px;
   cursor: pointer;
 }
-@container (max-width: 800px) {
-  .dealLabels {
+.organic input {
+  margin: 0;
+  accent-color: var(--color-text);
+}
+@media (max-width: 760px) {
+  .records.inspecting .recordList,
+  .records:not(.inspecting) .recordDetail {
     display: none;
   }
-  .dealRow:not(.dealLabels) {
-    grid-template-columns: 1fr auto;
-    gap: 8px;
-    padding: 14px 0;
+  .records .recordList {
+    flex: 1;
+    border: none;
   }
-  .campaign {
-    grid-column: 1 / -1;
+  .records .recordDetail {
+    padding: 16px;
   }
-  .dealRow .publishDate::before {
-    content: "Publish by ";
+  .recordDetail .mobileOnly {
+    margin-bottom: 16px;
   }
-  .dealRow strong {
-    text-align: right;
+  .records .preference label {
+    width: 100%;
   }
 }
 .deskNotice {
@@ -791,6 +837,10 @@ dialog::backdrop,
   }
 }
 @media (max-width: 1100px) {
+  .recordHeader .listHead {
+    display: flex;
+    min-height: 56px;
+  }
   .workspace .rail {
     display: none;
   }
@@ -912,7 +962,7 @@ dialog::backdrop,
   color: inherit;
 }
 
-:is(.plain, .conversation, .popup :is(summary, button, a), .neutralControl, .workspace select) {
+:is(.plain, .conversation, .popup :is(summary, button, a), .neutralControl, .workspace :is(.choices, .secondaryPage) select) {
   background-color: transparent;
   color: var(--color-body);
 

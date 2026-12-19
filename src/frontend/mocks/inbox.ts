@@ -2,19 +2,21 @@ import type { WorkspaceData } from "./session";
 import type { Mail } from "../inbox/model";
 import { recommend } from "./ai";
 
-export function inbox({ messages, profiles, edits }: WorkspaceData): Mail[] {
-  return messages.map((item) => {
+export function inbox({ messages, profiles, edits, users }: WorkspaceData, solo = false): Mail[] {
+  return messages.flatMap((item) => {
     const edit = edits[item.id] ?? {};
-    const profile = profiles.find((p) => p.name === item.creator)!;
-    const minimum = profile.minimum;
-    const rightsConflict = profile.organicOnly && item.rights === "Paid ads";
+    const profile = profiles.find((p) => p.id === (edit.creatorId ?? item.creatorId));
+    if (solo && profile?.id !== users.creator.profileId) return [];
+    const creator = profile?.name ?? "";
+    const minimum = profile?.minimum;
+    const rightsConflict = !!profile?.organicOnly && item.rights === "Paid ads";
     const amount = Number(item.fee.replace(/[$,]/g, ""));
-    const low = amount > 0 && amount < minimum;
+    const low = minimum !== undefined && amount > 0 && amount < minimum;
     const failed = !!item.failed && !edit.retried;
     const status =
       edit.status === "Junk"
         ? "Junk"
-        : item.risk || failed
+        : item.risk || failed || !profile
           ? "Needs review"
           : (edit.status ?? item.status);
     const missing = [
@@ -35,10 +37,12 @@ export function inbox({ messages, profiles, edits }: WorkspaceData): Mail[] {
           : "Yesterday";
     return {
       ...item,
+      creatorId: profile?.id ?? null,
+      creator,
       edit,
       minimum,
       rightsConflict,
-      creatorTone: profile.tone,
+      creatorTone: profile?.tone ?? "",
       amount,
       low,
       failed,
@@ -48,9 +52,10 @@ export function inbox({ messages, profiles, edits }: WorkspaceData): Mail[] {
       received,
       unread: edit.read === undefined ? item.unread : !edit.read,
       suggestedStrategy: low ? "Negotiate" : "Clarify",
-      approvedReply:
-        "Hi " + item.sender.split(" ")[0] + ",\n\n" + item.reply + "\n\nBest,\n" + item.creator,
-      recommendation: recommend(item, low, missing, rightsConflict),
+      approvedReply: creator
+        ? "Hi " + item.sender.split(" ")[0] + ",\n\n" + item.reply + "\n\nBest,\n" + creator
+        : "",
+      recommendation: profile ? recommend(item, low, missing, rightsConflict) : "",
     };
   });
 }

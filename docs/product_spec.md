@@ -66,7 +66,7 @@ Deal Desk consolidates these responsibilities into a single workspace.
 
 ## 4.1 Creator
 
-An independent content creator managing their own sponsorships and brand relationships.
+A creator manages their own sponsorships, either independently or alongside a talent manager.
 
 **Capabilities**
 
@@ -89,6 +89,26 @@ An individual or agency representative responsible for managing multiple creator
 - Configure individual creator playbooks.
 - Review sponsorship opportunities across the roster.
 - Approve communications on behalf of authorized creators.
+
+### How creator access works
+
+A **creator profile** represents the person a brand wants to work with. An
+**account** lets someone sign in. Each profile has one **Playbook** with
+commercial preferences and a reply style. The same profile supplies the
+identity, minimum rate and preferences whether the creator or their manager
+reviews an inquiry.
+
+| Profile arrangement | Who can work on the profile |
+| --- | --- |
+| Independent | The creator signs in and manages their own profile. |
+| Managed without a login | An authorized manager handles the profile on their roster. The creator doesn't need an account. |
+| Managed with a linked account | The creator and their authorized manager work on the same profile, conversations, drafts, approvals and deal stages. The creator sees only their own records. |
+
+In production a manager can invite a creator to link a new or existing account.
+Acceptance grants access to the existing profile and keeps its history. Access
+to another creator's profile requires a separate authorization. The server must
+enforce these boundaries on every read and write. Mailbox authorization is
+separate from account linking.
 
 ## 4.3 Brand representative
 
@@ -154,7 +174,14 @@ The application opens to a branded welcome page introducing Deal Desk and provid
 
 ### Hackathon entry
 
-Open the synthetic inbox in one click. Use the roster filter for a single creator or all creators. Registration, role-based permissions and connected inbox onboarding belong to the production flow below.
+**Explore demo** opens Taylor Morgan's synthetic manager inbox. Taylor can
+work across the roster. **Switch to Ava Chen** in the account menu opens
+Ava's view of the same data. Ava can return to Taylor's view from that menu.
+The remaining roster members demonstrate profiles managed without a separate login.
+
+These are simulated roles in one browser tab. Switching changes the visible
+records and controls. Refreshing restores the original sample data. Real
+registration, invitations, access enforcement and synchronization are deferred.
 
 ## 6.2 Registration
 
@@ -190,12 +217,15 @@ flowchart TD
     B --> D[Choose Account Type]
     D --> E[Creator]
     D --> F[Talent Manager]
-    E --> G[Configure Creator Profile]
+    E --> L{Accepted an invitation?}
+    L -->|Yes| M[Link existing creator profile]
+    L -->|No| G[Configure Creator Profile]
+    M --> K[Inbox]
     F --> H[Configure Workspace and Roster]
     G --> I[Connect Mailbox]
     H --> I
-    I --> J[Configure Playbooks]
-    J --> K[Inbox]
+    I --> J[Set up Playbook]
+    J --> K
     C --> K
 ```
 
@@ -212,7 +242,7 @@ Users authorize Deal Desk to communicate with existing email providers through O
 | Provider | Integration | Priority |
 |---|---|---|
 | Mock provider | Starter kit and synthetic emails | P0 |
-| Gmail | Gmail API | P2 read-only demo if permitted, otherwise deferred |
+| Gmail | Gmail API | Deferred |
 | Outlook | Microsoft Graph | Deferred |
 
 Application authentication and mailbox authorization remain independent. A talent manager may authenticate with one account while managing several authorized mailboxes.
@@ -244,16 +274,20 @@ In the demo, approval saves the reviewed text locally. Show “Approved locally�
 
 # 8. Application navigation
 
-The application uses a compact navigation header with the inbox as its primary destination.
+Both roles use **Inbox**, **Playbook** and **Settings** in that order. The
+active role determines which records and actions are available.
 
-| Page | Responsibility | Priority |
-|---|---|---|
-| Welcome | One-click demo access | P0 entry, dedicated welcome page deferred |
-| Inbox | Email processing and response management | P0 |
-| Creators | Creator filter and basic profile | P0 in the inbox, dedicated page deferred |
-| Playbooks | Commercial and communication preferences | P1 drawer, dedicated page deferred |
-| Overview | Business and operational analytics | Deferred |
-| Settings | Workspace and mailbox configuration | Deferred |
+| Destination | Talent manager | Creator |
+| --- | --- | --- |
+| Inbox | Review the roster or filter by creator. Assign unidentified inquiries and reply for the selected creator. | Review and reply to their own inquiries. No roster picker. |
+| Playbook | Select a creator in the directory, edit preferences and open their inbox. | Edit their own preferences directly. |
+| Settings | View account details and manage workspace defaults and sample data. | View personal account and mailbox information. |
+
+Deal stage lives in **Inbox → Deal intelligence**. For an assigned, active
+offer with a stated amount, either role can choose Proposed, Negotiating,
+Confirmed, Delivered, Paid or Declined. Hide the control for spam, risk flags,
+failed analysis and archived inquiries. Approving a reply preserves the stage.
+A separate deal pipeline is deferred.
 
 ### Proposed routes
 
@@ -264,16 +298,13 @@ The application uses a compact navigation header with the inbox as its primary d
 ├── /onboarding
 ├── /inbox
 │   └── /inbox/:conversationId
-├── /creators
-│   └── /creators/:creatorId
-│       └── /playbook
-├── /overview
+├── /playbook
 └── /settings
     ├── /account
     └── /inboxes
 ```
 
-P0 opens the inbox directly. The route tree also shows planned production screens.
+The tree shows proposed production routes. Today the demo uses `/demo` or `/inbox?role=manager` and `/inbox?role=creator`. Playbook and Settings are views within the workspace.
 
 ---
 
@@ -283,23 +314,23 @@ The inbox is the primary product experience. Users should be able to review an o
 
 ## 9.1 Desktop layout
 
+The manager view below omits the shared sidebar for space.
+
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────────┐
-│ Deal Desk     Inbox   Creators   Overview       Search...          Settings  IC │
+│ Deal Desk                        Search...                           Alerts   TM │
 ├──────────────────────────────────────────────────────────────────────────────────┤
 │                                                                                  │
-│ Priority 12    All 48    Needs Review 6    Approved 18    Junk 4    All Creators ▾ │
+│ Priority 12    All 48    Needs review 6    Approved 18    Junk 4  All creators ▾ │
 │ ━━━━━━━━━━━                                                                      │
-├──────────────────────────────────────────────────────────────────────────────────┤
-│ Filters ▾    Sort by ▾                                         1 of 12    ‹   ›  │
 ├──────────────────────┬──────────────────────────────────┬────────────────────────┤
-│                      │                                  │                        │
+│ Conversations   ⇅  ▾ │                                  │                        │
 │ Logitech         2m  │ Spring Product Partnership       │ Deal Intelligence      │
 │ Spring Campaign      │                                  │                        │
 │ Sarah Chen           │ From: Logitech Partnerships      │ Sarah Chen             │
 │ $2,000               │ To: Sarah Chen                   │                        │
 │                      │                                  │ Offered      $2,000    │
-│ ──────────────────── │ Hi Sarah,                        │ Suggested    $2,850    │
+│ ──────────────────── │ Hi Sarah,                        │ Stage    Proposed ▾    │
 │                      │                                  │                        │
 │ Notion           4m  │ We're launching a new product    │ Deliverables           │
 │ Brand Collaboration  │ and would love to collaborate    │ 1 YouTube video        │
@@ -311,14 +342,14 @@ The inbox is the primary product experience. Users should be able to review an o
 │ Adobe            8m  │                                  │ 90 days                │
 │ Partnership Offer    │ Reply as Sarah Chen              │                        │
 │ Sarah Chen           │                                  │ ────────────────────── │
-│ Reply due today      │ Strategy: Counteroffer ▾         │                        │
+│ Reply due today      │ Strategy: Negotiate ▾            │                        │
 │                      │                                  │ Recommendations        │
 │ ──────────────────── │ Hi Alex,                         │                        │
 │                      │                                  │ ! Extended usage       │
 │ Nike            12m  │ Thank you for reaching out...    │ ! Payment terms missing│
 │ Summer Campaign      │                                  │                        │
-│ Alex Morgan          │                                  │ [View Playbook]        │
-│ Budget missing       │ [Regenerate]  [Approve & next]   │                        │
+│ Alex Morgan          │                                  │                        │
+│ Budget missing       │ [Regenerate]  [Approve reply]    │                        │
 └──────────────────────┴──────────────────────────────────┴────────────────────────┘
 ```
 
@@ -336,7 +367,7 @@ The inbox is the primary product experience. Users should be able to review an o
 
 Priority is the default tab. It includes only open inquiries with a ready draft and no blocking issue. All includes every other view, so tab counts overlap.
 
-Counts update according to active search criteria, creator selection, and filters.
+Search and the manager’s creator selection update the tab counts. Local filters and sorting affect only the current list. Archived conversations are outside the default counts.
 
 ## 9.3 Search and filtering
 
@@ -351,7 +382,7 @@ P0 supports creator filtering and search by brand, subject or creator. The full 
 - Risk status.
 - Received date.
 
-Active filters remain visible and individually removable.
+The filter icon shows an active count. Reopen the menu to uncheck a filter or clear all. Switching status tabs clears these local filters.
 
 ## 9.4 Three-pane workspace
 
@@ -359,7 +390,7 @@ Active filters remain visible and individually removable.
 |---|---|
 | Left | Conversation list and priority indicators |
 | Center | Original email, conversation history and reply composer |
-| Right | Deal intelligence, commercial recommendations and risk analysis |
+| Right | Deal intelligence, deal stage, commercial recommendations and risk analysis |
 
 The center pane receives the greatest available width.
 
@@ -448,7 +479,10 @@ Users can correct extracted values and distinguish manually confirmed informatio
 
 **P1**
 
-P1 covers tone, signature and one preference. The remaining settings are future options.
+The current demo lets both roles edit the same minimum rate, organic-only
+usage preference and reply tone. The manager can select one profile at a
+time. The creator opens their own Playbook directly. The profile supplies
+the signature. Custom signatures and the additional settings below are future options.
 
 Each creator maintains an editable profile defining their commercial preferences, pricing, and communication style.
 
@@ -475,7 +509,7 @@ Each creator maintains an editable profile defining their commercial preferences
 
 The AI pipeline uses the playbook associated with the receiving creator.
 
-Changes to preferences trigger a re-evaluation of affected open drafts while preserving manual edits.
+Saving a Playbook updates recommendations and new suggestions for that creator. Preserve saved drafts and approvals. Regeneration can apply changed preferences to a saved draft after the user confirms replacing any manual edits.
 
 ---
 
@@ -687,11 +721,17 @@ Priority indicators must explain why an opportunity requires attention. Publicat
 
 **P0**
 
-P0 uses synthetic creator profiles. Mailbox identity and playbook settings apply only when available.
+P0 uses synthetic creator profiles. If an inquiry has no matching profile,
+show it in the manager’s **Needs review** tab as **Unassigned**. Show the
+original email and available terms. Never assume the first creator on the roster.
+Require a deliberate selection and **Assign creator** before comparing a rate,
+generating a draft or approving a reply. Apply the selected Playbook to that
+inquiry and show it only to the manager and the matching creator. Existing
+risk and analysis blockers still apply.
 
 Talent managers can process communications across multiple creators from a unified inbox.
 
-Every conversation identifies:
+Each assigned conversation identifies the following information when available.
 
 - Associated creator.
 - Receiving mailbox.
@@ -762,19 +802,20 @@ The system uses a structured pipeline combining language models with conventiona
 flowchart TD
     A[Incoming Email] --> B[Normalize Message]
     B --> C[Identify Creator]
-    C --> D[Load Creator Playbook]
-
-    D --> E[AI Classification and Extraction]
-    D --> F[Deterministic Risk Checks]
+    C --> E[AI Classification and Extraction]
+    C --> F[Deterministic Risk Checks]
 
     E --> G[Validate Structured Output]
     F --> H[Risk Assessment]
     G --> H
 
-    H --> I{Requires Review?}
-
+    H --> I{Risk or analysis blocker?}
     I -->|Yes| J[Needs Review]
-    I -->|No| K[Commercial Evaluation]
+    I -->|No| S{Creator identified?}
+    S -->|No| T[Needs review - manager assigns creator]
+    S -->|Yes| D[Load Creator Playbook]
+    T --> D
+    D --> K[Commercial Evaluation]
 
     K --> L[Identify Missing Terms]
     L --> M[Determine Reply Strategy]
@@ -907,8 +948,9 @@ Directories should be introduced as their corresponding functionality is impleme
 |---|---|
 | User | Authenticated application identity |
 | Workspace | Organization or individual account boundary |
-| Creator | Creator identity and profile |
-| Playbook | Commercial and communication preferences |
+| Creator | Profile with a stable identifier, optionally linked to a creator account |
+| Profile access | Production relationship authorizing an account to work on a specific profile |
+| Playbook | One shared set of commercial and communication preferences per creator profile |
 | Mailbox | Authorized email account |
 | Conversation | Related email messages |
 | Email | Individual incoming or outgoing message |
@@ -1057,7 +1099,8 @@ The hackathon MVP is complete when the following conditions are satisfied.
 ### Application
 
 - [ ] Users can enter a functional demonstration workspace.
-- [ ] Users can switch between creators.
+- [ ] The manager can select any roster profile and assign an unidentified inquiry.
+- [ ] Switching to the creator demo shows only that creator’s inbox and Playbook, including the manager’s saved changes.
 - [ ] Starter kit emails load and persist.
 - [ ] Horizontal inbox tabs and filters function correctly.
 - [ ] Selected conversations display the correct creator identity.
@@ -1076,7 +1119,7 @@ The hackathon MVP is complete when the following conditions are satisfied.
 
 ### Reliability
 
-- [ ] Manual edits survive navigation and refresh.
+- [ ] Manual edits survive role changes and navigation. In the integrated build they also survive refresh. The in-memory preview resets on reload.
 - [ ] Switching creators preserves data isolation.
 - [ ] Failed analysis can be retried.
 - [ ] Approval saves the exact reviewed response.

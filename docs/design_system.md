@@ -76,13 +76,56 @@ for strong emphasis. Default body and heading line heights are 1.6 and 1.1.
 - Use `--shadow-action` for the primary action and `--shadow-raised` for
   elevated surfaces such as notifications.
 
+### Shared workspace layout
+
+Use the full space between the sidebar and the right edge. Keep the same
+**Inbox**, **Playbook**, **Settings** labels, icons and order for both roles.
+Use one set of components. The role changes the available records and actions.
+
+| View | Talent manager | Creator |
+| --- | --- | --- |
+| Inbox | Roster-wide conversations, creator filter and assignment for unknown inquiries | Only the creator’s conversations. Hide the roster picker and assignment controls. |
+| Playbook | Directory with avatar, name and specialty on the left and one editor on the right | Open the same editor directly, without directory, search or picker. |
+| Settings | Identity, workspace defaults and sample inbox controls | Identity and mailbox information only. |
+
+Keep search in the header where a list can be searched. The account menu
+identifies the current role and provides the demo switch. Clear role-specific
+filters, selection and open forms when switching. Keep saved changes in the
+shared session. Role-specific visibility is a demo convention, not access control.
+
+In Inbox, reserve horizontal tabs for status. Search and manager creator
+selection affect counts. Filter and sort controls in Conversations act on
+the current list. Mark an unidentified inquiry **Unassigned** and show the
+roster picker and **Assign creator** in place of the reply composer. Never
+preselect a creator. Show a single stage control in Deal intelligence for
+eligible offers. Keep stage separate from approval and out of list rows.
+
+In Playbook, start the directory at the first profile. At 1100 px and below,
+show a compact title without a count when the sidebar is hidden. Place one
+**View inbox** action beside the identity and **Save preferences** after the
+commercial and communication fields. Keep the existing thin dividers and
+independent pane scrolling. Bound the length of text and forms inside the pane.
+
+Use [RecordWorkspace](../src/frontend/components/layout/RecordWorkspace.tsx)
+for two-pane views. Pass the visible items with stable IDs, a row renderer
+and a detail renderer. Use `single` for a creator’s own profile. Keep the selection neutral with a
+dark leading edge and expose it through `aria-pressed`. Show the first visible
+item by default on desktop. When no items match, clear the detail pane and
+show a small status message in the list.
+
+Keep editing controls in the selected detail pane. A list row can summarize
+the same value without repeating its editor. Reuse
+[DealTerms](../src/frontend/inbox/DealTerms.tsx) for confirmed terms and open
+questions. Only make values interactive when the source email is available
+to highlight. Use the same fields and section order when the panel opens as a drawer.
+
 The [workspace layout](../src/frontend/workspace.css) adapts to viewport width.
 
 | Width | Behavior |
 | --- | --- |
-| Above 1020 px | Conversation list, reader with composer, and deal details sit side by side. |
-| 761–1020 px | The list stays visible. Deal details move below the message. |
-| 760 px and below | Show either the list or the reader. Provide a return action and keep tabs horizontally scrollable. |
+| 1300 px and above | Inbox shows all three panes. Manager Playbook uses two panes. |
+| 761–1299 px | Keep list and detail side by side. Inbox intelligence opens in a drawer. Manager Playbook retains its directory. |
+| 760 px and below | Show the list first, then the selected detail with a Back action. Keep Inbox tabs horizontally scrollable. |
 | 680 px and below | Also reduce homepage typography, brand size and button spacing. |
 
 ## 5. React components
@@ -130,7 +173,7 @@ Use green for approvals, amber for review and red for suspicious messages.
 Keep the status label visible.
 
 Avatars identify people and brands. Use purple on lavender for profiles,
-the warm variant for senders, and each brand’s own color in Inbox and Deals.
+the warm variant for senders, and each brand’s own color in Inbox.
 Keep routine icons neutral unless they communicate status or active navigation.
 
 | State | Expected behavior |

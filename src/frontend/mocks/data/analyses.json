@@ -349,5 +349,15 @@
     "kind": "Sponsorship",
     "payment": "Payment within 30 days",
     "exclusive": "No exclusivity"
+  },
+  {
+    "id": "Waypoint",
+    "fee": "$4,200",
+    "work": "2 Instagram Reels",
+    "date": "June 18",
+    "rights": "Paid ads",
+    "status": "Priority",
+    "reply": "Could you share the brief and clarify how long the ads would run?",
+    "kind": "Sponsorship"
   }
 ]

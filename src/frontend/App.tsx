@@ -120,7 +120,7 @@ function Entry({ login = false, onboarding = false }: { login?: boolean; onboard
   const [tone, setTone] = useState("Friendly");
   const start = () => {
     const path = "/inbox?role=" + (creator ? "creator" : "manager");
-    saveProfile(path, tone);
+    saveProfile(path, tone, creator);
     navigate(path);
   };
   const data = useWorkspaceData();

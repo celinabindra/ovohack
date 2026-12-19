@@ -20,10 +20,33 @@ Build one complete workflow first. Keep demo access to one click, use the suppli
 | Classification and extraction | A validated result contains the required classification and deal terms. Unknown values stay unknown. One failed record does not stop the batch. |
 | Personalized drafts | A reply uses the correct creator and inquiry, asks for essential missing information and avoids inventing prices or availability. Failed analysis goes to review. |
 | Inbox | The three panes show conversations, original email with editable reply, and deal details. Horizontal tabs show Priority, All, Needs review, Approved and Junk. Creator and search filters update the results and counts. |
-| Creator identity | The active creator is visible beside the reply. Switching inquiries never carries over another creator's text or signature. Use a basic profile, with manual selection if the creator is unknown. |
-| Review and approval | Saved edits survive navigation and refresh. Approval preserves the exact reviewed text and shows “Approved locally” without sending. Route suspicious classifications and failed records to Needs review. Allow retries after failures. |
+| Creator identity | Show the active creator beside the draft. Managers assign unknown inquiries in Needs review before drafting. Never carry another creator's text, pricing or signature across inquiries. |
+| Review and approval | Approval preserves the exact reviewed text and shows “Approved locally” without sending. Route suspicious classifications and failed records to Needs review. Allow retries after failures. The integrated build must retain saved edits after reload. |
 | Arena export | A repeatable command produces `arena/answers.json` from model results in the required format. Check IDs, record coverage and schema against the kit. Exclude manual demo edits. |
 | Evaluation | Record a baseline, inspect errors and rerun after changes. Report accuracy only where labels exist. Keep manual checks separate from official Arena scores. |
+
+### Frontend checkpoint · shared demo session
+
+Keep **Inbox**, **Playbook** and **Settings** as the only sidebar destinations.
+The manager can filter the roster and edit one creator at a time. A creator sees
+only their own inbox and opens their Playbook directly. Manage the stage of a
+priced offer in Deal intelligence. Approval does not change the stage.
+
+Use this synthetic example to check the UI before connecting the starter data.
+
+1. Open **Explore demo** as Taylor. In **Playbook**, select Ava Chen, set a
+   $6,000 minimum and Formal tone, then save.
+2. In **Inbox → Needs review**, open Waypoint. Confirm the original inquiry
+   is visible and no reply is available. Assign Ava.
+3. Check the $4,200 offer against Ava's minimum. Verify the draft asks for
+   $6,000, uses a formal greeting and signs as Ava. Set the stage to Negotiating.
+4. Edit the draft and approve it. In the account menu select **Switch to Ava Chen**.
+5. Open **Approved** and verify the exact text and stage. Check Ava's Playbook
+   and confirm another creator's inquiries are absent.
+6. Refresh to restore the seed data. Stop frontend expansion here and move to integration.
+
+These controls simulate both roles within one tab. They do not authenticate
+users, authorize mailbox access or synchronize separate sessions.
 
 ### First integration checkpoint
 
@@ -39,15 +62,18 @@ Start these only after P0 works on the starter kit. Deliver them in order and st
 | --- | --- | --- |
 | 1 | Evidence highlighting | Select an amount or deliverable to highlight its exact source phrase. Show “Unverified” if the quote cannot be matched. |
 | 2 | Missing information | Mark missing budget or usage terms. **Ask in reply** inserts one relevant question without replacing edits or duplicating an existing question. |
-| 3 | Creator playbook | A drawer saves tone, signature and one commercial preference per creator. Generate a fresh draft to demonstrate the difference. Preserve existing edits. |
+| 3 | Playbook integration | Apply the existing minimum rate, organic-only preference and reply tone to fresh suggestions for the selected profile. Preserve edits and approved text. |
 
 ## P2 · Stretch only
 
 If P0 and P1 pass with time remaining, choose **at most one** improvement. Prefer a single commitment check that flags an unconfirmed publication date. Alternatives are a negotiation strategy selector, an explainable scam warning, or a synthetic inbox simulator.
 
-A read-only Gmail demo is the last stretch option. Consider it only with organizer confirmation and isolated synthetic accounts. Keep the starter kit workflow fully functional without mailbox credentials. Skip Gmail if setup competes with testing or recording.
+Use the supplied synthetic inbox for the entire demo. Keep the starter kit workflow fully functional without mailbox credentials.
 
-**Deferred** — Production sign-in and registration, Outlook, live synchronization, real email delivery, workspace permissions, advanced pricing, analytics and a full deal pipeline.
+**Deferred** — Production accounts and sign-in, invitations, account linking,
+adding and removing roster members, server-enforced permissions, multi-user
+synchronization, live inbox connections, delivery, advanced pricing, analytics
+and a separate Deals pipeline.
 
 ## Milestones
 
@@ -65,7 +91,7 @@ All times are Eastern. Only the event start and deadline are fixed by the organi
 | Saturday 10 PM–Sunday 2 AM | Record and publish the demo. Verify the video and repository links while signed out. |
 | Sunday 2–5 AM | Submit, verify the recorded submission and confirm team attribution. Keep 5–7 AM for submission problems only. |
 
-**If behind schedule** — Drop all stretch work first. Cut the playbook editor next, then the missing-term action, then highlighting. If P0 is incomplete at 2 PM Saturday, use the remaining build time for P0. Protect the export, clean-install check and demo recording.
+**If behind schedule** — Drop all stretch work first. Cut advanced Playbook integration next, then the missing-term action, then highlighting. If P0 is incomplete at 2 PM Saturday, use the remaining build time for P0. Protect the export, clean-install check and demo recording.
 
 ## Release checklist
 

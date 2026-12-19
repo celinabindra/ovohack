@@ -50,9 +50,10 @@ export function draft(m: Mail, strategy: string, tone: string, alternate = false
       "I’m interested in moving forward" +
       (terms ? " with " + terms : "") +
       ". Please send the agreement for review before I confirm.",
-    Negotiate: m.low
-      ? "My starting rate is " + money(m.minimum) + ". Would that work for your budget?"
-      : "Could we discuss a revised fee based on the scope and usage rights?",
+    Negotiate:
+      m.low && m.minimum !== undefined
+        ? "My starting rate is " + money(m.minimum) + ". Would that work for your budget?"
+        : "Could we discuss a revised fee based on the scope and usage rights?",
     Clarify: m.missing.length
       ? "Could you confirm the " + new Intl.ListFormat("en").format(m.missing) + "?"
       : m.reply,

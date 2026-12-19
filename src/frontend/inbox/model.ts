@@ -12,6 +12,7 @@ export const stages = [
 ] as const;
 export type DealStage = (typeof stages)[number];
 export type Edit = {
+  creatorId?: string;
   stage?: DealStage;
   draft?: string;
   status?: string;
@@ -32,6 +33,7 @@ export type Mail = {
   brand: string;
   sender: string;
   address: string;
+  creatorId: string | null;
   creator: string;
   color: string;
   subject: string;
@@ -56,7 +58,7 @@ export type Mail = {
   exclusive?: string;
   risk?: string;
   failed: boolean;
-  minimum: number;
+  minimum?: number;
   rightsConflict: boolean;
   creatorTone: string;
   amount: number;

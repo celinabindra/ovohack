@@ -14,7 +14,7 @@ import {
   Users,
   Inbox,
   Settings,
-  BriefcaseBusiness,
+  BookOpen,
   Bell,
   PanelLeft,
   Menu,
@@ -22,24 +22,20 @@ import {
   ArrowUpDown,
   ListFilter,
   CheckCircle2,
-  UserRound,
 } from "lucide-react";
 import { HeaderActions } from "./components/layout/AppHeader";
-import { Button, Avatar, Badge, Input, Tabs } from "./components/ui";
+import { Button, Avatar, Badge, Input, Select, Tabs } from "./components/ui";
+import { RecordWorkspace } from "./components/layout/RecordWorkspace";
 import { MenuButton } from "./inbox/MenuButton";
 import { Conversation, ConversationActions } from "./inbox/Conversation";
-import {
-  stages,
-  type DealStage,
-  money,
-  tabs,
-  tones,
-  type Edit,
-  type Mail,
-  type Tab,
-} from "./inbox/model";
+import { tabs, tones, type Edit, type Mail, type Tab } from "./inbox/model";
 
 const all = "All creators";
+const pages = [
+  ["Inbox", Inbox],
+  ["Playbook", BookOpen],
+  ["Settings", Settings],
+] as const;
 const filterGroups = {
   "Conversation type": ["Sponsorship", "Follow-up", "Product launch", "Ambassador", "Spam"],
   Budget: ["Budget missing", "Budget stated"],
@@ -68,6 +64,25 @@ function matches(m: Mail, f: string) {
 export default function Workspace({ preview = false }: { preview?: boolean }) {
   const [params] = useSearchParams();
   const solo = !preview && params.get("role") === "creator";
+  return (
+    <WorkspaceView
+      key={solo ? "creator" : "manager"}
+      solo={solo}
+      preview={preview}
+      defaultTone={params.get("tone") === "Formal" ? "Formal" : "Friendly"}
+    />
+  );
+}
+
+function WorkspaceView({
+  solo,
+  preview,
+  defaultTone,
+}: {
+  solo: boolean;
+  preview: boolean;
+  defaultTone: string;
+}) {
   const data = useWorkspaceData(preview);
   const { identity, people } = workspaceUser(data, solo);
   const { enabled } = data;
@@ -98,13 +113,13 @@ export default function Workspace({ preview = false }: { preview?: boolean }) {
   const [page, setPage] = useState("Inbox");
 
   const [setting, setSetting] = useState("My account");
-  const tone = data.tone || (params.get("tone") === "Formal" ? "Formal" : "Friendly");
+  const tone = data.tone || defaultTone;
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => notify(""), 2600);
     return () => clearTimeout(timer);
   }, [notice]);
-  const records = enabled ? inbox(data).filter((m) => !solo || m.creator === identity) : [];
+  const records = enabled ? inbox(data, solo) : [];
   const visible = records.filter((m) => !m.edit.archived);
   const priority = visible.filter((m) => m.status === "Priority");
   const review = visible.filter((m) => m.status === "Needs review");
@@ -178,28 +193,12 @@ export default function Workspace({ preview = false }: { preview?: boolean }) {
       if (patch.status === "Approved" && !target) changeTab("Priority");
     }
   }
-  const profile = solo ? "My profile" : "Creators";
-  const pages = [
-    ["Inbox", Inbox],
-    ["Deals", BriefcaseBusiness],
-    [profile, solo ? UserRound : Users],
-    ["Settings", Settings],
-  ] as const;
   function go(name: string) {
     setSetting("My account");
     setPage(name);
     setSearch("");
     setMenu(false);
   }
-  const deals = visible.filter(
-    (m) =>
-      !m.risk &&
-      !m.failed &&
-      m.status !== "Junk" &&
-      m.kind !== "Spam" &&
-      m.amount &&
-      found([m.subject, m.brand, m.creator].join(" ")),
-  );
   const archived = records.length - visible.length;
   const active = !!(search || hasFilters || creator !== all);
   const empty = !records.length
@@ -239,19 +238,13 @@ export default function Workspace({ preview = false }: { preview?: boolean }) {
             <Menu />
           </button>
         )}
-        {page !== "Settings" && (
+        {page !== "Settings" && !(solo && page === "Playbook") && (
           <Input
             className="deskSearch"
             label="Search workspace"
             type="search"
             icon={<Search />}
-            placeholder={
-              page === "Deals"
-                ? "Search brands, campaigns or creators"
-                : page === profile
-                  ? "Search creators"
-                  : "Search conversations, brands…"
-            }
+            placeholder={page === "Playbook" ? "Search creators" : "Search conversations, brands…"}
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -281,6 +274,9 @@ export default function Workspace({ preview = false }: { preview?: boolean }) {
             <b>{identity}</b>
             <small>{solo ? "Creator" : "Talent manager"} · Local demo</small>
             <hr />
+            <Link to={solo ? "/inbox?role=manager" : "/inbox?role=creator"}>
+              Switch to {workspaceUser(data, !solo).identity}
+            </Link>
             <Link to="/login">Sign out</Link>
           </MenuButton>
         </div>
@@ -328,180 +324,141 @@ export default function Workspace({ preview = false }: { preview?: boolean }) {
           </>
         )}
         <main className="work">
-          {page !== "Inbox" ? (
+          {page === "Settings" ? (
             <section className="secondaryPage">
               <h2>{page}</h2>
-              {page === "Settings" ? (
-                <>
-                  <div className="tools">
-                    {["My account", "Workspace settings", "Connected inboxes"].map((section) => (
-                      <button
-                        className="plain"
-                        key={section}
-                        aria-pressed={setting === section}
-                        onClick={() => setSetting(section)}
-                      >
-                        {section}
-                      </button>
-                    ))}
-                  </div>
-                  <h3>{setting}</h3>
-                  {setting === "My account" ? (
-                    <p>
-                      {identity} · {solo ? "Creator" : "Talent manager"}
-                    </p>
-                  ) : setting === "Workspace settings" ? (
-                    <label>
-                      Default reply tone{" "}
-                      <select value={tone} onChange={(e) => setTone(e.target.value)}>
-                        <option>Friendly</option>
-                        <option>Formal</option>
-                      </select>
-                    </label>
-                  ) : (
-                    <>
-                      <p>Local demo · No mailbox connected. Approval never sends email.</p>
-                      <Button
-                        variant="secondary"
-                        onClick={() => {
-                          if (
-                            enabled &&
-                            !window.confirm(
-                              "Unload sample conversations? Saved drafts will remain.",
-                            )
-                          )
-                            return;
-                          setEnabled(!enabled);
-                          reset();
-                        }}
-                      >
-                        {enabled ? "Unload sample inbox" : "Load sample inbox"}
-                      </Button>
-                    </>
-                  )}
-                </>
-              ) : page === profile ? (
-                <>
-                  {people
-                    .filter((p) => found(p.name + " " + p.focus))
-                    .map((p) => (
-                      <div className="record" key={p.name}>
-                        <Avatar name={p.name} />
-                        <div>
-                          <b>{p.name}</b>
-                          <small>
-                            {p.focus} · {money(p.minimum)} minimum
-                          </small>
-                        </div>
-                        <details key={JSON.stringify(p)}>
-                          <summary>Preferences</summary>
-                          <form
-                            className="tools"
-                            onSubmit={(event) => {
-                              event.preventDefault();
-                              const values = new FormData(event.currentTarget);
-                              saveCreator({
-                                ...p,
-                                minimum: Number(values.get("minimum")),
-                                tone: String(values.get("tone")),
-                                organicOnly: values.has("organic"),
-                              });
-                              notify("Preferences updated for this session");
-                            }}
-                          >
-                            <label>
-                              Minimum rate ($){" "}
-                              <input
-                                type="number"
-                                name="minimum"
-                                min="0"
-                                required
-                                defaultValue={p.minimum}
-                              />
-                            </label>
-                            <label>
-                              Reply tone{" "}
-                              <select name="tone" defaultValue={p.tone}>
-                                <option value="">Workspace default</option>
-                                {tones.slice(1).map((t) => (
-                                  <option key={t}>{t}</option>
-                                ))}
-                              </select>
-                            </label>
-                            <label>
-                              <input
-                                type="checkbox"
-                                name="organic"
-                                defaultChecked={p.organicOnly}
-                              />{" "}
-                              Organic usage only
-                            </label>
-                            <Button size="sm" type="submit">
-                              Save preferences
-                            </Button>
-                          </form>
-                        </details>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => {
-                            reset();
-                            setCreator(p.name);
-                          }}
-                        >
-                          View inbox
-                        </Button>
-                      </div>
-                    ))}
-                  {!people.some((p) => found(p.name + " " + p.focus)) && "No matching profiles"}
-                </>
+              <div className="tools">
+                {(solo
+                  ? ["My account", "Connected inboxes"]
+                  : ["My account", "Workspace settings", "Connected inboxes"]
+                ).map((section) => (
+                  <button
+                    className="plain"
+                    key={section}
+                    aria-pressed={setting === section}
+                    onClick={() => setSetting(section)}
+                  >
+                    {section}
+                  </button>
+                ))}
+              </div>
+              {setting === "My account" ? (
+                <p>
+                  {identity} · {solo ? "Creator" : "Talent manager"}
+                </p>
+              ) : setting === "Workspace settings" ? (
+                <label>
+                  Default reply tone{" "}
+                  <select value={tone} onChange={(e) => setTone(e.target.value)}>
+                    <option>Friendly</option>
+                    <option>Formal</option>
+                  </select>
+                </label>
               ) : (
                 <>
-                  {deals.length ? (
-                    <div className="pipeline">
-                      <div className="dealRow dealLabels" aria-hidden="true">
-                        <span>Campaign</span>
-                        <span>Creator</span>
-                        <span>Offer</span>
-                        <span>Deadline</span>
-                        <span>Stage</span>
-                      </div>
-                      {deals.map((m) => (
-                        <div className="dealRow" key={m.id}>
-                          <button
-                            className="plain campaign"
-                            onClick={() => open(m)}
-                            title="Open conversation"
-                          >
-                            <Avatar name={m.brand} color={m.color} />
-                            <span>
-                              <b>{m.brand}</b>
-                              <small>{m.subject}</small>
-                            </span>
-                          </button>
-                          <span>{m.creator}</span>
-                          <strong>{m.fee}</strong>
-                          <span className={m.date ? "publishDate" : undefined}>
-                            {m.date || "Date pending"}
-                          </span>
-                          <select
-                            aria-label={`Stage for ${m.brand} · ${m.subject}`}
-                            value={m.edit.stage ?? stages[0]}
-                            onChange={(e) => save(m, { stage: e.target.value as DealStage })}
-                          >
-                            {stages.map((stage) => (
-                              <option key={stage}>{stage}</option>
-                            ))}
-                          </select>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p>{search ? "No matching deals" : "No active offers with a stated budget."}</p>
+                  <p>Local demo · No mailbox connected. Approval never sends email.</p>
+                  {!solo && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => {
+                        if (
+                          enabled &&
+                          !window.confirm("Unload sample conversations? Saved drafts will remain.")
+                        )
+                          return;
+                        setEnabled(!enabled);
+                        reset();
+                      }}
+                    >
+                      {enabled ? "Unload sample inbox" : "Load sample inbox"}
+                    </Button>
                   )}
                 </>
               )}
             </section>
+          ) : page === "Playbook" ? (
+            <RecordWorkspace
+              title="Playbook"
+              single={solo}
+              items={people.filter((p) => found(p.name + " " + p.focus))}
+              empty="No matching creators"
+              row={(p) => (
+                <>
+                  <Avatar name={p.name} />
+                  <span className="recordName">
+                    <b>{p.name}</b>
+                    <small>{p.focus}</small>
+                  </span>
+                </>
+              )}
+              detail={(p) => (
+                <form
+                  className="profileEditor"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const values = new FormData(event.currentTarget);
+                    saveCreator({
+                      ...p,
+                      minimum: Number(values.get("minimum")),
+                      tone: String(values.get("tone")),
+                      organicOnly: values.has("organic"),
+                    });
+                    notify("Preferences updated for this session");
+                  }}
+                >
+                  <div className="recordIdentity">
+                    <Avatar name={p.name} />
+                    <div>
+                      <h2>{p.name}</h2>
+                      <small>{p.focus}</small>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        reset();
+                        if (!solo) setCreator(p.name);
+                      }}
+                    >
+                      View inbox
+                    </Button>
+                  </div>
+                  <section>
+                    <h3>Commercial preferences</h3>
+                    <div className="preference">
+                      <span>Minimum rate ($)</span>
+                      <Input
+                        type="number"
+                        name="minimum"
+                        label="Minimum rate ($)"
+                        min="0"
+                        required
+                        defaultValue={p.minimum}
+                      />
+                    </div>
+                    <label className="organic">
+                      <input type="checkbox" name="organic" defaultChecked={p.organicOnly} />{" "}
+                      Organic usage only
+                    </label>
+                  </section>
+                  <section>
+                    <h3>Communication preferences</h3>
+                    <div className="preference">
+                      <span>Reply tone</span>
+                      <Select label="Reply tone" name="tone" defaultValue={p.tone}>
+                        <option value="">Default ({tone})</option>
+                        {tones.slice(1).map((t) => (
+                          <option key={t}>{t}</option>
+                        ))}
+                      </Select>
+                    </div>
+                  </section>
+                  <Button size="sm" type="submit">
+                    Save preferences
+                  </Button>
+                </form>
+              )}
+            />
           ) : (
             <Tabs
               label="Inbox views"
@@ -625,14 +582,16 @@ export default function Workspace({ preview = false }: { preview?: boolean }) {
                       <CheckCircle2 />
                       <p role="status">{empty}</p>
                       {!records.length ? (
-                        <Button
-                          onClick={() => {
-                            setEnabled(true);
-                            reset("All");
-                          }}
-                        >
-                          Load sample inbox
-                        </Button>
+                        !solo && (
+                          <Button
+                            onClick={() => {
+                              setEnabled(true);
+                              reset("All");
+                            }}
+                          >
+                            Load sample inbox
+                          </Button>
+                        )
                       ) : active ? (
                         <Button onClick={() => (hasFilters ? clearFilters() : reset(tab))}>
                           {hasFilters
@@ -692,7 +651,12 @@ export default function Workspace({ preview = false }: { preview?: boolean }) {
                           <span>{m.subject}</span>
                           <small>{m.message}</small>
                           <span className="meta">
-                            {!solo && <span>{m.creator}</span>}
+                            {!solo &&
+                              (m.creatorId ? (
+                                <span>{m.creator}</span>
+                              ) : (
+                                <Badge variant="warning">Unassigned</Badge>
+                              ))}
                             {m.risk ? (
                               <Badge variant="danger">Suspicious</Badge>
                             ) : m.failed ? (
@@ -724,12 +688,24 @@ export default function Workspace({ preview = false }: { preview?: boolean }) {
                     m={mail}
                     save={(...args) => save(mail, ...args)}
                     notify={notify}
+                    assignment={
+                      !solo && !mail.creatorId
+                        ? {
+                            people,
+                            assign: (id) => {
+                              save(mail, { creatorId: id }, "Creator assigned");
+                              if (!mail.edit.archived) open(mail);
+                            },
+                          }
+                        : undefined
+                    }
                     defaultTone={mail.creatorTone || tone}
                     back={() => setReading(false)}
                     history={records.filter(
                       (x) =>
+                        !!mail.creatorId &&
                         x.brand === mail.brand &&
-                        x.creator === mail.creator &&
+                        x.creatorId === mail.creatorId &&
                         x.minutes > mail.minutes,
                     )}
                   />

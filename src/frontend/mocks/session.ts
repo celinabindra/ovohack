@@ -57,6 +57,14 @@ export function setEnabled(enabled: boolean) {
 export function setTone(tone: string) {
   update({ tone });
 }
-export function saveProfile(profile: string, tone: string) {
-  update({ profile, tone });
+export function saveProfile(profile: string, tone: string, solo: boolean) {
+  if (solo) {
+    const {
+      people: [creator],
+    } = workspaceUser(current, true);
+    saveCreator({ ...creator, tone });
+    update({ profile });
+  } else {
+    update({ profile, tone });
+  }
 }

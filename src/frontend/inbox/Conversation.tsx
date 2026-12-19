@@ -1,3 +1,4 @@
+import { DealTerms } from "./DealTerms";
 import { draft, retryAnalysis } from "../services/workspace";
 import { MenuButton } from "./MenuButton";
 import { useState, useRef, useEffect, useEffectEvent } from "react";
@@ -15,14 +16,9 @@ import {
   TriangleAlert,
   Paperclip,
   ArrowRight,
-  CalendarDays,
-  Film,
-  Megaphone,
-  Lock,
-  Clock,
 } from "lucide-react";
-import { Avatar, Badge, Button } from "../components/ui";
-import { type Mail, type Edit, tones, strategies, money } from "./model";
+import { Avatar, Badge, Button, Select } from "../components/ui";
+import { type Mail, type Edit, type DealStage, stages, tones, strategies, money } from "./model";
 
 type Props = {
   m: Mail;
@@ -31,6 +27,10 @@ type Props = {
   defaultTone: string;
   notify: (message: string) => void;
   history: Mail[];
+  assignment?: {
+    people: { id: string; name: string }[];
+    assign: (id: string) => void;
+  };
 };
 
 export function ConversationActions({ m, save }: Pick<Props, "m" | "save">) {
@@ -90,7 +90,7 @@ function Composer({ m, save, defaultTone, notify }: Props) {
     return (
       <section className="reply">
         <h3>
-          <Check /> Approved · Not sent
+          <Check /> Approved locally · Not sent
         </h3>
         <p className="prose">{value}</p>
         <Button
@@ -171,7 +171,7 @@ function Composer({ m, save, defaultTone, notify }: Props) {
           onClick={() =>
             save(
               { draft: value, status: "Approved", read: true },
-              "Approved · Not sent · Nothing sent",
+              "Approved locally · Not sent",
               true,
             )
           }
@@ -183,7 +183,7 @@ function Composer({ m, save, defaultTone, notify }: Props) {
   );
 }
 export function Conversation(props: Props) {
-  const { m, back, save, history } = props;
+  const { m, back, save, history, assignment } = props;
   const [highlight, setHighlight] = useState("");
   const [closed, setClosed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -202,13 +202,6 @@ export function Conversation(props: Props) {
     drawer.current?.close();
     source.current?.scrollIntoView({ block: "center" });
   }
-  const terms = [
-    { icon: Film, name: "Deliverables", value: m.work },
-    { icon: CalendarDays, name: "Publish by", value: m.date },
-    { icon: Megaphone, name: "Usage rights", value: m.rights },
-    { icon: Lock, name: "Exclusivity", value: m.exclusive },
-    { icon: Clock, name: "Payment terms", value: m.payment },
-  ];
   function evidence(value: string) {
     const index = m.message.toLowerCase().indexOf(value.toLowerCase());
     return index < 0 ? (
@@ -224,7 +217,6 @@ export function Conversation(props: Props) {
     );
   }
   const spam = m.kind === "Spam" || (m.status === "Junk" && !m.risk);
-  const openTerms = m.missing.filter((term) => term !== "budget");
   const insight = (
     <>
       {m.failed ? (
@@ -240,39 +232,34 @@ export function Conversation(props: Props) {
         <>
           <div className="amount">{m.fee ? evidence(m.fee) : "Ask for budget"}</div>
           {m.fee && <small>Proposed compensation</small>}
-          {m.amount > 0 && (
+          {m.amount > 0 && m.minimum !== undefined && (
             <p>
               <Badge variant={m.low ? "warning" : "success"}>
                 {m.low ? "Below" : "Meets"} {money(m.minimum)} creator minimum
               </Badge>
             </p>
           )}
-          <section className="advice">
-            <h4>Recommended next step</h4>
-            <p>{m.recommendation}</p>
-          </section>
-          <section>
-            <h4>Deal terms</h4>
-            {terms
-              .filter((term) => term.value)
-              .map(({ icon: Icon, name, value }) => (
-                <div className="term" key={name}>
-                  <Icon />
-                  <div>
-                    <small>{name}</small>
-                    {value && evidence(value)}
-                  </div>
-                </div>
-              ))}
-            {openTerms.length > 0 && (
-              <div className="openTerms">
-                <h4 className="warn">
-                  <TriangleAlert /> To confirm
-                </h4>
-                <p>{new Intl.ListFormat("en").format(openTerms)}.</p>
-              </div>
-            )}
-          </section>
+          {m.creatorId && m.amount > 0 && !m.edit.archived && (
+            <div className="preference">
+              <span>Deal stage</span>
+              <Select
+                label="Deal stage"
+                value={m.edit.stage ?? stages[0]}
+                onChange={(e) => save({ stage: e.target.value as DealStage })}
+              >
+                {stages.map((stage) => (
+                  <option key={stage}>{stage}</option>
+                ))}
+              </Select>
+            </div>
+          )}
+          {m.recommendation && (
+            <section className="advice">
+              <h4>Recommended next step</h4>
+              <p>{m.recommendation}</p>
+            </section>
+          )}
+          <DealTerms m={m} evidence={evidence} />
         </>
       )}
     </>
@@ -329,7 +316,7 @@ export function Conversation(props: Props) {
           <div>
             <b>{m.sender}</b> · {m.brand}
             <small>{m.address}</small>
-            <small>To {m.creator}</small>
+            <small>{m.creatorId ? "To " + m.creator : "No creator assigned"}</small>
           </div>
           <small>
             {m.received.toLocaleString("en-US", {
@@ -421,6 +408,35 @@ export function Conversation(props: Props) {
           </div>
         ) : spam ? (
           <p>Classified as junk. Replies disabled.</p>
+        ) : !m.creatorId ? (
+          assignment && (
+            <form
+              className="reply"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const id = new FormData(event.currentTarget).get("creator");
+                if (typeof id === "string" && id) assignment.assign(id);
+              }}
+            >
+              <h3>Who should reply?</h3>
+              <p>Choose a creator to apply their playbook and prepare a draft.</p>
+              <div className="tools">
+                <Select label="Creator for this inquiry" name="creator" required defaultValue="">
+                  <option value="" disabled>
+                    Select creator
+                  </option>
+                  {assignment.people.map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.name}
+                    </option>
+                  ))}
+                </Select>
+                <Button size="sm" type="submit">
+                  Assign creator
+                </Button>
+              </div>
+            </form>
+          )
         ) : (
           <Composer {...props} />
         )}
