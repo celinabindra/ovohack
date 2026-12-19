@@ -8,7 +8,7 @@
 
 **Goal** — A talent manager opens a starter kit inquiry, sees what the brand is offering, reviews a reply written for the right creator, and approves it without leaving the inbox. The same analysis produces the Arena submission.
 
-Use this roadmap to decide what ships this weekend. The [product spec](product_spec.md) describes the intended experience. Where its “Build first” list differs, the priorities below govern the hackathon build. The starter kit README governs the exact labels, fields and export format.
+This roadmap defines the weekend scope and deadlines. The [product spec](product_spec.md) describes the full design. The starter kit README governs exact labels, fields and export format.
 
 ## P0 · Required for the demo
 
@@ -21,7 +21,7 @@ Build one complete workflow first. Keep demo access to one click, use the suppli
 | Personalized drafts | A reply uses the correct creator and inquiry, asks for essential missing information and avoids inventing prices or availability. Failed analysis goes to review. |
 | Inbox | The three panes show conversations, original email with editable reply, and deal details. Horizontal tabs show Priority, All, Needs review, Approved and Junk. Creator and search filters update the results and counts. |
 | Creator identity | The active creator is visible beside the reply. Switching inquiries never carries over another creator's text or signature. Use a basic profile, with manual selection if the creator is unknown. |
-| Review and approval | Users can edit, save and approve a draft. The exact approved text survives refresh. The UI says “Approved locally” and sends nothing. Failed records remain readable and can be retried. |
+| Review and approval | Saved edits survive navigation and refresh. Approval preserves the exact reviewed text and shows “Approved locally” without sending. Route suspicious classifications and failed records to Needs review. Allow retries after failures. |
 | Arena export | A repeatable command produces `arena/answers.json` from model results in the required format. Check IDs, record coverage and schema against the kit. Exclude manual demo edits. |
 | Evaluation | Record a baseline, inspect errors and rerun after changes. Report accuracy only where labels exist. Keep manual checks separate from official Arena scores. |
 
@@ -45,7 +45,7 @@ Start these only after P0 works on the starter kit. Deliver them in order and st
 
 If P0 and P1 pass with time remaining, choose **at most one** improvement. Prefer a single commitment check that flags an unconfirmed publication date. Alternatives are a negotiation strategy selector, an explainable scam warning, or a synthetic inbox simulator.
 
-Gmail is the last stretch option. Consider it only with organizer confirmation and isolated synthetic accounts. Keep the starter kit workflow fully functional without credentials. Skip Gmail if setup competes with testing or recording.
+A read-only Gmail demo is the last stretch option. Consider it only with organizer confirmation and isolated synthetic accounts. Keep the starter kit workflow fully functional without mailbox credentials. Skip Gmail if setup competes with testing or recording.
 
 **Deferred** — Production sign-in and registration, Outlook, live synchronization, real email delivery, workspace permissions, advanced pricing, analytics and a full deal pipeline.
 

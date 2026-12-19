@@ -3,15 +3,18 @@
 | | |
 |---|---|
 | **Version** | 1.0 |
-| **Status** | Finalized product scope |
+| **Status** | Product design · See the [MVP roadmap](mvp_roadmap.md) for delivery scope |
 | **Competition** | [OVO Hack 48](https://ovo-hack-48.devpost.com/) |
 | **Track** | Track 1 — Reply in 5 Minutes |
 | **Product type** | AI-powered sponsorship management platform |
 | **Platform** | Desktop-first web application |
-| **Team** | Imad, Celina, Uzair |
 | **Development window** | 36 hours |
 
 ---
+
+**Start here** — The weekend demo uses synthetic inquiries. Open the inbox, classify an email, check extracted terms, edit a creator-specific reply and approve it locally. No account, live mailbox or delivery is required.
+
+The [MVP roadmap](mvp_roadmap.md) defines P0 (required), P1 (optional), P2 (at most one stretch feature) and deferred work. The diagrams and designs below describe the full product. See [current architecture](architecture.md) for what runs today.
 
 # 1. Executive summary
 
@@ -149,11 +152,9 @@ The application opens to a branded welcome page introducing Deal Desk and provid
 - Create an account.
 - Access an existing workspace.
 
-### Hackathon entry options
+### Hackathon entry
 
-- Explore as a talent manager.
-- Explore as a creator.
-- Connect a demonstration mailbox, if implemented and permitted.
+Open the synthetic inbox in one click. Use the roster filter for a single creator or all creators. Registration, role-based permissions and connected inbox onboarding belong to the production flow below.
 
 ## 6.2 Registration
 
@@ -195,8 +196,7 @@ flowchart TD
     H --> I
     I --> J[Configure Playbooks]
     J --> K[Inbox]
-    C --> L[Select Demo Role]
-    L --> K
+    C --> K
 ```
 
 Returning users enter their existing workspace directly.
@@ -212,8 +212,8 @@ Users authorize Deal Desk to communicate with existing email providers through O
 | Provider | Integration | Priority |
 |---|---|---|
 | Mock provider | Starter kit and synthetic emails | P0 |
-| Gmail | Gmail API | P1 |
-| Outlook | Microsoft Graph | P2 |
+| Gmail | Gmail API | P2 read-only demo if permitted, otherwise deferred |
+| Outlook | Microsoft Graph | Deferred |
 
 Application authentication and mailbox authorization remain independent. A talent manager may authenticate with one account while managing several authorized mailboxes.
 
@@ -238,7 +238,7 @@ Application authentication and mailbox authorization remain independent. A talen
 
 Every reply retains its originating mailbox and conversation identity.
 
-In demonstration mode, approval and delivery are simulated and clearly labeled. No external messages are transmitted.
+In the demo, approval saves the reviewed text locally. Show “Approved locally” and never transmit a message. Only the optional simulator may show a separately labeled simulated delivery.
 
 ---
 
@@ -248,12 +248,12 @@ The application uses a compact navigation header with the inbox as its primary d
 
 | Page | Responsibility | Priority |
 |---|---|---|
-| Welcome | Entry and demonstration access | P0 |
+| Welcome | One-click demo access | P0 entry, dedicated welcome page deferred |
 | Inbox | Email processing and response management | P0 |
-| Creators | Creator roster and profiles | P0 |
-| Playbooks | Commercial and communication preferences | P0 |
-| Overview | Business and operational analytics | P1 |
-| Settings | Workspace and mailbox configuration | P1 |
+| Creators | Creator filter and basic profile | P0 in the inbox, dedicated page deferred |
+| Playbooks | Commercial and communication preferences | P1 drawer, dedicated page deferred |
+| Overview | Business and operational analytics | Deferred |
+| Settings | Workspace and mailbox configuration | Deferred |
 
 ### Proposed routes
 
@@ -273,7 +273,7 @@ The application uses a compact navigation header with the inbox as its primary d
     └── /inboxes
 ```
 
-Authentication-related routes belong to the production specification and can be deferred during the hackathon.
+P0 opens the inbox directly. The route tree also shows planned production screens.
 
 ---
 
@@ -311,7 +311,7 @@ The inbox is the primary product experience. Users should be able to review an o
 │ Adobe            8m  │                                  │ 90 days                │
 │ Partnership Offer    │ Reply as Sarah Chen              │                        │
 │ Sarah Chen           │                                  │ ────────────────────── │
-│ Needs review         │ Strategy: Counteroffer ▾         │                        │
+│ Reply due today      │ Strategy: Counteroffer ▾         │                        │
 │                      │                                  │ Recommendations        │
 │ ──────────────────── │ Hi Alex,                         │                        │
 │                      │                                  │ ! Extended usage       │
@@ -322,7 +322,7 @@ The inbox is the primary product experience. Users should be able to review an o
 └──────────────────────┴──────────────────────────────────┴────────────────────────┘
 ```
 
-*Illustrative interface using synthetic data.*
+*Full product preview with synthetic data. P0 keeps the three panes, horizontal tabs, creator filter, original terms and editable reply. Hide unavailable actions, pricing suggestions and future pages.*
 
 ## 9.2 Horizontal inbox tabs
 
@@ -334,13 +334,13 @@ The inbox is the primary product experience. Users should be able to review an o
 | **Approved** | Responses explicitly approved by the user |
 | **Junk** | Spam and dismissed inquiries |
 
-Priority is the default visible tab.
+Priority is the default tab. It includes only open inquiries with a ready draft and no blocking issue. All includes every other view, so tab counts overlap.
 
 Counts update according to active search criteria, creator selection, and filters.
 
 ## 9.3 Search and filtering
 
-Users can search and filter by:
+P0 supports creator filtering and search by brand, subject or creator. The full product supports the following filters.
 
 - Creator.
 - Brand.
@@ -369,7 +369,7 @@ The center pane receives the greatest available width.
 
 ## F01 — Intelligent email classification
 
-**Priority: P0**
+**P0**
 
 Automatically categorize incoming messages based on their commercial intent.
 
@@ -393,7 +393,7 @@ Classification remains independent of inbox workflow status.
 
 ## F02 — Structured deal extraction
 
-**Priority: P0**
+**P0**
 
 Extract relevant commercial information from unstructured email content.
 
@@ -419,7 +419,7 @@ The system preserves currencies, compensation ranges, conditional terms, and dis
 
 ## F03 — Evidence-linked intelligence
 
-**Priority: P0 · Signature feature**
+**P1**
 
 Every extracted commercial term should be traceable to its source.
 
@@ -446,7 +446,9 @@ Users can correct extracted values and distinguish manually confirmed informatio
 
 ## F04 — Creator Playbook
 
-**Priority: P0 · Signature feature**
+**P1**
+
+P1 covers tone, signature and one preference. The remaining settings are future options.
 
 Each creator maintains an editable profile defining their commercial preferences, pricing, and communication style.
 
@@ -479,7 +481,7 @@ Changes to preferences trigger a re-evaluation of affected open drafts while pre
 
 ## F05 — Commercial deal evaluation
 
-**Priority: P0 · Signature feature**
+**Deferred**
 
 Evaluate sponsorship offers against the creator's configured pricing rules and commercial boundaries.
 
@@ -513,7 +515,9 @@ Commercial restrictions remain independently enforced. A pricing premium does no
 
 ## F06 — Missing information detection
 
-**Priority: P0**
+**P1**
+
+P0 preserves unknown values and asks for essential details in the generated draft. P1 adds interactive prompts.
 
 Identify important terms that the brand has omitted.
 
@@ -534,7 +538,9 @@ The system should allow users to request clarification without having to regener
 
 ## F07 — Scam and risk detection
 
-**Priority: P0**
+**P2**
+
+P0 routes suspicious classifications to review. P2 adds an explanation. Broader verification checks are future work.
 
 Identify suspicious communication using deterministic checks and contextual AI analysis.
 
@@ -569,7 +575,9 @@ A cleared warning records a human decision without claiming independent verifica
 
 ## F08 — AI reply generation
 
-**Priority: P0**
+**P0**
+
+P0 requires generation from the basic creator profile, editing, saving and local approval. The full editor below also supports optional and future capabilities.
 
 Generate professional responses informed by:
 
@@ -598,9 +606,9 @@ Regeneration must preserve existing manual edits until the user accepts the repl
 
 ## F09 — Negotiation Copilot
 
-**Priority: P1 · Signature feature**
+**P2**
 
-Provide multiple response strategies for the same commercial opportunity.
+The stretch version adds a strategy selector. The full product supports multiple response strategies for the same commercial opportunity.
 
 | Strategy | Intended behavior |
 |---|---|
@@ -618,7 +626,9 @@ The strategy selector updates the proposed response while preserving the origina
 
 ## F10 — Commitment verification
 
-**Priority: P0 · Signature feature**
+**P2**
+
+The stretch version checks unconfirmed publication dates only. The full design covers the additional checks below.
 
 Validate the generated or manually edited response before approval.
 
@@ -661,17 +671,11 @@ All changes to a draft invalidate its previous validation result.
 
 ## F11 — Priority ranking
 
-**Priority: P0**
+**P0**
 
 Rank conversations according to their urgency and readiness for action.
 
-The initial ranking considers:
-
-1. Explicit response deadlines.
-2. Time since receipt.
-3. Whether a response is ready.
-4. Unresolved commercial questions.
-5. Outstanding risk or verification issues.
+Sort actionable drafts by earliest explicit reply deadline, with missing deadlines last. Break ties by oldest receipt time. Missing commercial terms can be addressed in a clarification draft.
 
 Messages with blocking issues are routed to Needs Review.
 
@@ -681,7 +685,9 @@ Priority indicators must explain why an opportunity requires attention. Publicat
 
 ## F12 — Multi-creator workspace
 
-**Priority: P0**
+**P0**
+
+P0 uses synthetic creator profiles. Mailbox identity and playbook settings apply only when available.
 
 Talent managers can process communications across multiple creators from a unified inbox.
 
@@ -701,7 +707,7 @@ Switching conversations must never transfer another creator's pricing, personal 
 
 ## F13 — Inbox simulator
 
-**Priority: P1 · Demonstration feature**
+**P2**
 
 Allow synthetic brand emails to be introduced into the workspace during a live demonstration.
 
@@ -729,7 +735,7 @@ The simulator must clearly identify demonstration data and simulated delivery.
 
 ## F14 — Business overview
 
-**Priority: P1**
+**Deferred**
 
 Provide a compact dashboard summarizing business activity.
 
@@ -783,7 +789,9 @@ flowchart TD
     Q --> R[Human Approval]
 ```
 
-## 11.1 Responsibility allocation
+For P0, load the basic profile, validate classification and extracted terms, and draft for actionable inquiries. Route unknown creators, suspicious classifications and processing failures to review. Keep generated results separate from edits and approvals so Arena export can run without human intervention. The full pipeline above adds optional checks and commercial analysis.
+
+## 11.1 Implementation by operation
 
 | Operation | Implementation |
 |---|---|
@@ -877,12 +885,9 @@ ovohack/
 │   └── fixtures/
 ├── scripts/
 ├── docs/
-│   ├── product-spec.md
-│   ├── ux-design.md
+│   ├── product_spec.md
 │   ├── architecture.md
-│   ├── api-contract.md
-│   ├── data-model.md
-│   └── roadmap.md
+│   └── mvp_roadmap.md
 ├── .env.example
 ├── .gitignore
 ├── README.md
@@ -918,6 +923,8 @@ Every analysis, draft and approval must be associated with the correct creator a
 ---
 
 # 14. Proposed API surface
+
+These are design targets. The current server exposes `GET /api/health`. Approval stores a draft locally in P0. Sending and live mailbox management are deferred. Playbook and simulator routes follow their feature priorities.
 
 ## Workspace and creators
 
@@ -1002,122 +1009,15 @@ The following are internal engineering targets.
 
 # 16. Hackathon delivery scope
 
-## P0 — Required for our submission
-
-| Feature | Owner |
-|---|---|
-| Starter kit ingestion | Celina |
-| Mock email provider | Celina |
-| Structured AI classification | Uzair |
-| Commercial term extraction | Uzair |
-| Evidence extraction | Uzair |
-| Unified inbox | Imad |
-| Horizontal inbox tabs and filters | Imad |
-| Three-pane workspace | Imad |
-| Creator profiles and playbooks | Imad + Celina |
-| Evidence highlighting | Imad |
-| Commercial evaluation | Celina |
-| Scam detection | Celina + Uzair |
-| Personalized response generation | Uzair |
-| Basic commitment verification | Celina + Uzair |
-| Reply editing and approval | Imad + Celina |
-| Evaluation harness | Uzair |
-| Arena export | Celina + Uzair |
-| Demo workspace | Imad |
-
-## P1 — Competitive enhancements
-
-- Gmail OAuth integration with synthetic test accounts, subject to competition approval.
-- Interactive negotiation strategies.
-- Advanced commitment verification.
-- Inbox simulator.
-- Business overview.
-- Keyboard shortcuts.
-- Interactive pricing recalculation.
-
-## P2 — Post-hackathon development
-
-- Microsoft Outlook integration.
-- Production authentication and registration.
-- Workspace invitations and permissions.
-- Real-time mailbox notifications.
-- Production email delivery infrastructure.
-- Historical negotiation intelligence.
-- Advanced business analytics.
-- Campaign lifecycle management.
+Use the [MVP roadmap](mvp_roadmap.md) for the exact scope, cut order, schedule and submission checklist. The starter kit README defines the Arena labels, required fields and output schema.
 
 ---
 
-# 17. Team ownership
+# 17. Evaluation and success criteria
 
-## Imad — Frontend and product engineering
+## 17.1 AI evaluation
 
-- UX and interaction design.
-- Application navigation.
-- Design system.
-- React and TypeScript implementation.
-- Inbox and email workspace.
-- Creator profiles and preferences.
-- Deal intelligence visualization.
-- Reply composer.
-- Evidence highlighting.
-- Frontend integration and testing.
-- Demo recording and editing.
-
-## Celina — Backend and application infrastructure
-
-- FastAPI endpoints.
-- Database and persistence.
-- Email provider abstraction.
-- Starter kit ingestion.
-- Commercial business rules.
-- Deterministic risk analysis.
-- Approval and conversation state.
-- Arena export.
-- Backend integration testing.
-
-## Uzair — AI engineering and evaluation
-
-- Model selection.
-- Prompt engineering.
-- Structured output schemas.
-- Classification and extraction.
-- Contextual risk detection.
-- Evidence extraction.
-- Personalized response generation.
-- AI commitment verification.
-- Evaluation and benchmark optimization.
-- Model latency and cost management.
-
-API contracts, integration testing, product decisions, documentation and submission responsibilities are shared across the team.
-
----
-
-# 18. Development roadmap
-
-All times are Eastern.
-
-| Phase | Time | Milestone |
-|---|---|---|
-| Discovery | Friday 4:30–7 PM | Review starter kit, finalize schemas and divide responsibilities |
-| Foundation | Friday 7–9 PM | Establish ingestion, AI baseline and frontend workspace |
-| First integration | Friday 9 PM–midnight | Complete first working workflow and valid Arena export |
-| Intelligence | Saturday midnight–9 AM | Improve extraction, evaluation, commercial rules and validation |
-| Core product | Saturday 9 AM–2 PM | Complete P0 functionality |
-| Differentiation | Saturday 2–6 PM | Implement highest-value P1 features |
-| Feature freeze | Saturday 6 PM | Stop introducing new functionality |
-| Validation | Saturday 6–10 PM | Test, evaluate, document and resolve defects |
-| Demo production | Saturday 10 PM–Sunday 2 AM | Record, edit and publish demonstration |
-| Submission | Sunday 2–5 AM | Complete submission and verify all deliverables |
-| Contingency | Sunday 5–7 AM | Resolve submission problems |
-
-The official build window begins Friday at 7 PM and closes Sunday at 7 AM. The organizers currently list the detailed rules as draft. Existing pre-event scaffolding should be clarified with the organizers and disclosed if retained. [Official schedule and requirements](https://ovo-hack-48.devpost.com/) · [Competition rules](https://ovo-hack-48.devpost.com/rules)
-
----
-
-# 19. Evaluation and success criteria
-
-## 19.1 AI evaluation
+Measure optional capabilities only when implemented. Time the five-minute product target from opening an actionable inquiry to local approval. Report generation latency separately.
 
 | Metric | Purpose |
 |---|---|
@@ -1134,14 +1034,14 @@ The official build window begins Friday at 7 PM and closes Sunday at 7 AM. The o
 
 Evaluation should use available ground truth. Internally labeled examples must be reported separately from official Arena results.
 
-## 19.2 Official judging alignment
+## 17.2 Official judging alignment
 
 | Category | Points | Product evidence |
 |---|---:|---|
-| Solves the real problem | 25 | Creator-specific commercial intelligence and actionable inbox |
+| Solves the real problem | 25 | Prioritized inbox and creator-specific replies |
 | Works end to end | 15 | Starter kit workflow and Arena accuracy |
 | Code and AI use | 15 | Structured processing, validation and maintainable architecture |
-| Demo | 10 | Complete sponsorship negotiation workflow |
+| Demo | 10 | Starter inquiry through local approval |
 | Speed and ownership | 5 | Incremental contributions and documented engineering decisions |
 | **Team total** | **70** | |
 | Individual Spotlight | 30 | Individual competition participation |
@@ -1150,7 +1050,7 @@ Arena accuracy contributes up to 10 of the 15 end-to-end points. Individual rank
 
 ---
 
-# 20. Definition of done
+# 18. Definition of done
 
 The hackathon MVP is complete when the following conditions are satisfied.
 
@@ -1167,11 +1067,11 @@ The hackathon MVP is complete when the following conditions are satisfied.
 
 - [ ] Emails are classified using the required taxonomy.
 - [ ] Commercial terms are extracted into validated structures.
-- [ ] Extracted information links to supporting evidence.
+- [ ] Extracted terms appear beside the original message. Unknown values remain missing.
 - [ ] Missing information is identified.
 - [ ] Suspicious emails are routed to human review.
-- [ ] Creator preferences influence generated responses.
-- [ ] Unsupported commercial commitments are detected.
+- [ ] Drafts use the selected creator’s basic profile.
+- [ ] Sample drafts avoid inventing rates, rights and availability.
 - [ ] Users can edit and approve responses.
 
 ### Reliability
@@ -1180,7 +1080,7 @@ The hackathon MVP is complete when the following conditions are satisfied.
 - [ ] Switching creators preserves data isolation.
 - [ ] Failed analysis can be retried.
 - [ ] Approval saves the exact reviewed response.
-- [ ] Demonstration delivery is clearly simulated.
+- [ ] Approval is labeled as local and sends no email.
 - [ ] Evaluation results can be reproduced.
 - [ ] Arena output validates against the starter kit specification.
 
@@ -1190,14 +1090,14 @@ The hackathon MVP is complete when the following conditions are satisfied.
 - [ ] Verified clean-install instructions.
 - [ ] Architecture and engineering decisions documented.
 - [ ] AI tools and reused code disclosed.
-- [ ] Valid agent-generated \`arena/answers.json\`.
+- [ ] Valid agent-generated `arena/answers.json` without manual edits.
 - [ ] Public 2–3 minute demonstration video.
 - [ ] Completed Devpost submission.
 - [ ] Individual contributions properly attributed.
 
 ---
 
-# 21. Product differentiation
+# 19. Product differentiation
 
 Deal Desk's competitive advantage centers on four capabilities.
 
@@ -1212,10 +1112,6 @@ Together, these capabilities demonstrate an understanding of the actual responsi
 
 ---
 
-# 22. Final product vision
+# 20. Final product vision
 
 > Deal Desk is an AI-powered sponsorship management platform that connects creators and talent managers to their existing inboxes, understands their commercial preferences, evaluates incoming opportunities, identifies hidden risks, and prepares personalized responses while keeping every business decision under human control.
-
-**The product scope is finalized.** The remaining implementation decisions depend on the starter kit's actual schema, evaluation format, available AI resources, and permitted integrations.
-
-This specification is ready to serve as the team's `docs/product-spec.md`. No repository files have been modified.
