@@ -117,3 +117,11 @@ def save_edit(message_id: str, patch: dict) -> dict:
             (message_id, json.dumps(merged)),
         )
     return merged
+
+
+def clear_inbox() -> None:
+    """Remove all messages, creators and edits before loading a new dataset."""
+    with connect() as conn:
+        conn.execute("DELETE FROM edits")
+        conn.execute("DELETE FROM messages")
+        conn.execute("DELETE FROM creators")
