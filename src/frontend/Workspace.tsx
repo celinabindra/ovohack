@@ -7,7 +7,7 @@ import {
   setTone,
   setEnabled,
 } from "./services/workspace";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
   Search,
@@ -42,6 +42,12 @@ const filterGroups = {
   Risk: ["Risk flagged", "No flags"],
   "Message state": ["Unread", "Starred"],
 };
+function inView(m: Mail, tab: Tab) {
+  if (tab === "Drafts")
+    return !!m.edit.draft && m.status !== "Approved" && m.status !== "Needs review";
+  return tab === "All" || m.status === tab;
+}
+const priorityOrder = ["Priority", "Needs review", "Approved", "Sent", "Junk"];
 const sorts = ["Priority", "Newest", "Oldest", "Highest offer", "Upcoming deadline"];
 function matches(m: Mail, f: string) {
   switch (f) {
@@ -86,6 +92,7 @@ function WorkspaceView({
   const data = useWorkspaceData(preview);
   const { identity, people } = workspaceUser(data, solo);
   const { enabled } = data;
+  const work = useRef<HTMLElement>(null);
   const [tab, setTab] = useState<Tab>("Priority");
   const [creator, setCreator] = useState(all);
   const [query, setQuery] = useState("");
@@ -131,14 +138,15 @@ function WorkspaceView({
   const results = records.filter(
     (m) =>
       (creator === all || m.creator === creator) &&
-      found([m.creator, m.subject, m.brand, m.sender, m.message, m.address].join(" ")),
+      (found([m.creator, m.subject, m.brand, m.sender, m.message, m.address].join(" ")) ||
+        m.history?.some((message) => found(message.message)) ||
+        m.edit.sent?.some((reply) => found(reply.text))),
   );
-  const count = (t: Tab) =>
-    results.filter((m) => !m.edit.archived && (t === "All" || m.status === t)).length;
+  const count = (t: Tab) => results.filter((m) => !m.edit.archived && inView(m, t)).length;
   const list = results
     .filter(
       (m) =>
-        (tab === "All" || m.status === tab) &&
+        inView(m, tab) &&
         !!m.edit.archived === showArchived &&
         groups.every(({ name, selected }) =>
           name === "Message state"
@@ -153,7 +161,7 @@ function WorkspaceView({
         return (parseInt(a.date.split(" ")[1]) || 99) - (parseInt(b.date.split(" ")[1]) || 99);
       if (sort === "Priority")
         return (
-          tabs.indexOf(a.status as Tab) - tabs.indexOf(b.status as Tab) ||
+          priorityOrder.indexOf(a.status) - priorityOrder.indexOf(b.status) ||
           Number(!!b.edit.star) - Number(!!a.edit.star) ||
           a.minutes - b.minutes
         );
@@ -184,13 +192,32 @@ function WorkspaceView({
     if (preview) return;
     saveEdit(m.id, patch);
     if (message) notify(message);
-    if (advance) {
+    if ("draft" in patch && (patch.status || (tab === "Drafts" && !patch.draft))) {
+      // Keep the same thread open when a reply leaves its current view.
+      if (tab !== "All") {
+        setTab(
+          patch.status === "Approved"
+            ? "Approved"
+            : patch.status === "Needs review"
+              ? "Needs review"
+              : "All",
+        );
+        setFilters([]);
+      } else if (filters.includes("Unread") && patch.read) {
+        setFilters(filters.filter((f) => f !== "Unread"));
+      }
+      select(m.id);
+      requestAnimationFrame(() => {
+        work.current
+          ?.querySelector('[role="tab"][aria-selected="true"]')
+          ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+        work.current
+          ?.querySelector('.conversation[aria-pressed="true"]')
+          ?.scrollIntoView({ block: "nearest" });
+      });
+    } else if (advance) {
       const i = list.indexOf(m);
-      const rest = [...list.slice(i + 1), ...list.slice(0, i)];
-      const target =
-        patch.status === "Approved" ? rest.find((x) => x.status === "Priority") : rest[0];
-      select(target?.id ?? "");
-      if (patch.status === "Approved" && !target) changeTab("Priority");
+      select(list.length > 1 ? list[(i + 1) % list.length].id : "");
     }
   }
   function go(name: string) {
@@ -253,6 +280,14 @@ function WorkspaceView({
           />
         )}
         <div className="account">
+          {!preview && (
+            <span
+              className="simulationNotice"
+              title="Sending is simulated. No email leaves this tab."
+            >
+              Demo<span> · Sending simulated</span>
+            </span>
+          )}
           <MenuButton label="Notifications" icon={<Bell />}>
             <b>Notifications</b>
             {review.map((m) => (
@@ -323,7 +358,7 @@ function WorkspaceView({
             </nav>
           </>
         )}
-        <main className="work">
+        <main className="work" ref={work}>
           {page === "Settings" ? (
             <section className="secondaryPage">
               <h2>{page}</h2>
@@ -356,7 +391,7 @@ function WorkspaceView({
                 </label>
               ) : (
                 <>
-                  <p>Local demo · No mailbox connected. Approval never sends email.</p>
+                  <p>Local demo · No mailbox connected. Sending is simulated in this tab.</p>
                   {!solo && (
                     <Button
                       variant="secondary"
@@ -402,6 +437,7 @@ function WorkspaceView({
                       minimum: Number(values.get("minimum")),
                       tone: String(values.get("tone")),
                       organicOnly: values.has("organic"),
+                      approvalRequired: solo ? values.has("approval") : p.approvalRequired,
                     });
                     notify("Preferences updated for this session");
                   }}
@@ -443,6 +479,16 @@ function WorkspaceView({
                   </section>
                   <section>
                     <h3>Communication preferences</h3>
+                    {solo && (
+                      <label className="organic">
+                        <input
+                          type="checkbox"
+                          name="approval"
+                          defaultChecked={p.approvalRequired}
+                        />
+                        Require my approval before my manager sends replies
+                      </label>
+                    )}
                     <div className="preference">
                       <span>Reply tone</span>
                       <Select label="Reply tone" name="tone" defaultValue={p.tone}>
@@ -608,7 +654,7 @@ function WorkspaceView({
                           </p>
                           {review.length > 0 && tab !== "Needs review" && (
                             <Button onClick={() => changeTab("Needs review")}>
-                              Review flagged emails
+                              View items needing review
                             </Button>
                           )}
                           <button className="plain" onClick={() => reset()}>
@@ -649,7 +695,19 @@ function WorkspaceView({
                             {m.brand} {m.edit.star && "★"}
                           </strong>
                           <span>{m.subject}</span>
-                          <small>{m.message}</small>
+                          <small>
+                            {m.status === "Approved" ? (
+                              tab !== "Approved" && <b className="approvedCue">Approved · </b>
+                            ) : m.edit.draft ? (
+                              <b>
+                                {m.status === "Needs review" ? "Approval requested" : "Draft"}{" "}
+                                ·{" "}
+                              </b>
+                            ) : m.edit.sent?.length ? (
+                              <b>Sent · </b>
+                            ) : null}
+                            {m.edit.draft?.text || m.edit.sent?.at(-1)?.text || m.message}
+                          </small>
                           <span className="meta">
                             {!solo &&
                               (m.creatorId ? (
@@ -701,13 +759,6 @@ function WorkspaceView({
                     }
                     defaultTone={mail.creatorTone || tone}
                     back={() => setReading(false)}
-                    history={records.filter(
-                      (x) =>
-                        !!mail.creatorId &&
-                        x.brand === mail.brand &&
-                        x.creatorId === mail.creatorId &&
-                        x.minutes > mail.minutes,
-                    )}
                   />
                 ) : (
                   <>

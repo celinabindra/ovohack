@@ -1,7 +1,6 @@
-export const tabs = ["Priority", "All", "Needs review", "Approved", "Junk"] as const;
+export const tabs = ["Priority", "All", "Drafts", "Needs review", "Approved", "Junk"] as const;
 export type Tab = (typeof tabs)[number];
 export const tones = ["Creator default", "Friendly", "Professional", "Concise", "Formal"];
-export const strategies = ["Accept", "Negotiate", "Clarify", "Decline"];
 export const stages = [
   "Proposed",
   "Negotiating",
@@ -11,19 +10,24 @@ export const stages = [
   "Declined",
 ] as const;
 export type DealStage = (typeof stages)[number];
+export type ReplyData = {
+  text: string;
+  html?: string;
+  to: string;
+  cc?: string;
+  bcc?: string;
+  files?: File[];
+};
 export type Edit = {
   creatorId?: string;
   stage?: DealStage;
-  draft?: string;
+  draft?: ReplyData;
+  sent?: (ReplyData & { from: string; sentAt: string })[];
   status?: string;
   star?: boolean;
   read?: boolean;
   archived?: boolean;
   retried?: boolean;
-  strategy?: string;
-  tone?: string;
-  manual?: boolean;
-  previous?: { draft: string; strategy: string; tone: string };
 };
 export type Changes = Record<string, Edit>;
 export const money = (value: number) => "$" + value.toLocaleString("en-US");
@@ -44,7 +48,20 @@ export type Mail = {
   time: string;
   minutes: number;
   unread: boolean;
-  history?: string[];
+  recipient: string;
+  creatorAddress: string;
+  approvalRequired: boolean;
+  history?: {
+    id: string;
+    outgoing: boolean;
+    sender: string;
+    address: string;
+    recipient: string;
+    sentAt: string;
+    message: string;
+    attachment?: string;
+    brief?: string;
+  }[];
   attachment?: string;
   brief?: string;
   edit: Edit;
@@ -66,6 +83,4 @@ export type Mail = {
   missing: string[];
   reply: string;
   recommendation: string;
-  suggestedStrategy: string;
-  approvedReply: string;
 };

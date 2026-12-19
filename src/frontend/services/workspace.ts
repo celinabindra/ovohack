@@ -8,4 +8,4 @@ export {
   setEnabled,
 } from "../mocks/session";
 export { inbox } from "../mocks/inbox";
-export { draft, retryAnalysis } from "../mocks/ai";
+export { suggestReply, retryAnalysis } from "../mocks/ai";

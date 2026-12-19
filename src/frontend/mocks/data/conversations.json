@@ -9,8 +9,24 @@
     "id": "Northline",
     "minutes": 2,
     "history": [
-      "Mia Ellis · Could we discuss a summer travel campaign?",
-      "Ava Chen · Please send the scope and paid usage details."
+      {
+        "id": "Northline-1",
+        "outgoing": false,
+        "sender": "Mia Ellis",
+        "address": "mia@northline.example",
+        "recipient": "Ava Chen <ava.chen@creators.example>",
+        "sentAt": "2026-06-03T10:42:00Z",
+        "message": "Could we discuss a summer travel campaign?"
+      },
+      {
+        "id": "Northline-2",
+        "outgoing": true,
+        "sender": "Ava Chen",
+        "address": "ava.chen@creators.example",
+        "recipient": "Mia Ellis <mia@northline.example>",
+        "sentAt": "2026-06-04T10:07:00Z",
+        "message": "Please send the scope and paid usage details."
+      }
     ],
     "attachment": "Summer brief.txt",
     "brief": "Travel series • 2 Instagram Reels • First publication June 12",
@@ -75,8 +91,24 @@
     "id": "Paperwave",
     "minutes": 120,
     "history": [
-      "Sam Dean · Would you be available in June?",
-      "Leo Park · Could you confirm your budget?"
+      {
+        "id": "Paperwave-1",
+        "outgoing": false,
+        "sender": "Sam Dean",
+        "address": "sam@paperwave.example",
+        "recipient": "Leo Park <leo.park@creators.example>",
+        "sentAt": "2026-06-03T08:44:00Z",
+        "message": "Would you be available in June?"
+      },
+      {
+        "id": "Paperwave-2",
+        "outgoing": true,
+        "sender": "Leo Park",
+        "address": "leo.park@creators.example",
+        "recipient": "Sam Dean <sam@paperwave.example>",
+        "sentAt": "2026-06-04T08:09:00Z",
+        "message": "Could you confirm your budget?"
+      }
     ],
     "address": "sam@paperwave.example",
     "received": "2026-06-05T08:44:00Z",
@@ -169,8 +201,24 @@
     "color": "#1e6cba",
     "message": "Following up on our conversation about a coastal hotel opening. Could you deliver 1 travel Reel by June 11? Our offer is $5,100. Paid ads. Payment within 30 days. No exclusivity.",
     "history": [
-      "Liv Ray · Are you open to a partnership around a coastal hotel opening?",
-      "Ava Chen · Please send the proposed deliverables and timeline."
+      {
+        "id": "Tidal-4-1",
+        "outgoing": false,
+        "sender": "Liv Ray",
+        "address": "liv@tidal.example",
+        "recipient": "Ava Chen <ava.chen@creators.example>",
+        "sentAt": "2026-06-03T03:01:00Z",
+        "message": "Are you open to a partnership around a coastal hotel opening?"
+      },
+      {
+        "id": "Tidal-4-2",
+        "outgoing": true,
+        "sender": "Ava Chen",
+        "address": "ava.chen@creators.example",
+        "recipient": "Liv Ray <liv@tidal.example>",
+        "sentAt": "2026-06-04T02:26:00Z",
+        "message": "Please send the proposed deliverables and timeline."
+      }
     ],
     "address": "liv@tidal.example",
     "received": "2026-06-05T03:01:00Z",
@@ -248,8 +296,24 @@
     "color": "#98642c",
     "message": "Following up on our conversation about our adjustable desk. Could you deliver 1 YouTube integration by June 16? Our offer is $2,400. Organic only. Payment within 30 days. No exclusivity.",
     "history": [
-      "Alex Jay · Are you open to a partnership around our adjustable desk?",
-      "Leo Park · Please send the proposed deliverables and timeline."
+      {
+        "id": "Studio Six-9-1",
+        "outgoing": false,
+        "sender": "Alex Jay",
+        "address": "alex@studiosix.example",
+        "recipient": "Leo Park <leo.park@creators.example>",
+        "sentAt": "2026-06-02T21:26:00Z",
+        "message": "Are you open to a partnership around our adjustable desk?"
+      },
+      {
+        "id": "Studio Six-9-2",
+        "outgoing": true,
+        "sender": "Leo Park",
+        "address": "leo.park@creators.example",
+        "recipient": "Alex Jay <alex@studiosix.example>",
+        "sentAt": "2026-06-03T20:51:00Z",
+        "message": "Please send the proposed deliverables and timeline."
+      }
     ],
     "address": "alex@studiosix.example",
     "received": "2026-06-04T21:26:00Z",
@@ -312,8 +376,24 @@
     "color": "#f26839",
     "message": "Following up on our conversation about our photo editor. Could you deliver 1 YouTube integration by June 20? Our offer is $2,900. Paid ads. Payment within 30 days. No exclusivity.",
     "history": [
-      "Luke Kent · Are you open to a partnership around our photo editor?",
-      "Leo Park · Please send the proposed deliverables and timeline."
+      {
+        "id": "Mono-13-1",
+        "outgoing": false,
+        "sender": "Luke Kent",
+        "address": "luke@mono.example",
+        "recipient": "Leo Park <leo.park@creators.example>",
+        "sentAt": "2026-06-02T16:58:00Z",
+        "message": "Are you open to a partnership around our photo editor?"
+      },
+      {
+        "id": "Mono-13-2",
+        "outgoing": true,
+        "sender": "Leo Park",
+        "address": "leo.park@creators.example",
+        "recipient": "Luke Kent <luke@mono.example>",
+        "sentAt": "2026-06-03T16:23:00Z",
+        "message": "Please send the proposed deliverables and timeline."
+      }
     ],
     "address": "luke@mono.example",
     "received": "2026-06-04T16:58:00Z",
@@ -376,8 +456,24 @@
     "color": "#696e81",
     "message": "Following up on our conversation about our workspace series. Could you deliver 1 YouTube integration by June 24? Our offer is $1,200. Organic only. Payment within 30 days. No exclusivity.",
     "history": [
-      "Theo Lin · Are you open to a partnership around our workspace series?",
-      "Leo Park · Please send the proposed deliverables and timeline."
+      {
+        "id": "Forma-17-1",
+        "outgoing": false,
+        "sender": "Theo Lin",
+        "address": "theo@forma.example",
+        "recipient": "Leo Park <leo.park@creators.example>",
+        "sentAt": "2026-06-02T12:30:00Z",
+        "message": "Are you open to a partnership around our workspace series?"
+      },
+      {
+        "id": "Forma-17-2",
+        "outgoing": true,
+        "sender": "Leo Park",
+        "address": "leo.park@creators.example",
+        "recipient": "Theo Lin <theo@forma.example>",
+        "sentAt": "2026-06-03T11:55:00Z",
+        "message": "Please send the proposed deliverables and timeline."
+      }
     ],
     "address": "theo@forma.example",
     "received": "2026-06-04T12:30:00Z",
@@ -440,8 +536,24 @@
     "color": "#98642c",
     "message": "Following up on our conversation about our brush packs. Could you deliver 1 YouTube integration by June 28? Our offer is $3,800. Organic only. Payment within 30 days. No exclusivity.",
     "history": [
-      "Ben Walsh · Are you open to a partnership around our brush packs?",
-      "Leo Park · Please send the proposed deliverables and timeline."
+      {
+        "id": "Canvas-21-1",
+        "outgoing": false,
+        "sender": "Ben Walsh",
+        "address": "ben@canvas.example",
+        "recipient": "Leo Park <leo.park@creators.example>",
+        "sentAt": "2026-06-02T08:02:00Z",
+        "message": "Are you open to a partnership around our brush packs?"
+      },
+      {
+        "id": "Canvas-21-2",
+        "outgoing": true,
+        "sender": "Leo Park",
+        "address": "leo.park@creators.example",
+        "recipient": "Ben Walsh <ben@canvas.example>",
+        "sentAt": "2026-06-03T07:27:00Z",
+        "message": "Please send the proposed deliverables and timeline."
+      }
     ],
     "address": "ben@canvas.example",
     "received": "2026-06-04T08:02:00Z",
@@ -492,6 +604,7 @@
     "received": "2026-06-05T10:06:00Z",
     "unread": true,
     "greeting": "Hi team,",
-    "signature": "Best,\nNora Diaz"
+    "signature": "Best,\nNora Diaz",
+    "recipient": "Taylor Morgan <team@dealdesk.example>"
   }
 ]

@@ -1,5 +1,7 @@
 import { DealTerms } from "./DealTerms";
-import { draft, retryAnalysis } from "../services/workspace";
+import { EmailMessage, threadMessages } from "./EmailMessage";
+import { ReplyComposer } from "./ReplyComposer";
+import { retryAnalysis } from "../services/workspace";
 import { MenuButton } from "./MenuButton";
 import { useState, useRef, useEffect, useEffectEvent } from "react";
 import {
@@ -10,15 +12,10 @@ import {
   Sparkles,
   ArrowLeft,
   PanelRight,
-  Check,
-  RefreshCw,
-  Copy,
   TriangleAlert,
-  Paperclip,
-  ArrowRight,
 } from "lucide-react";
-import { Avatar, Badge, Button, Select } from "../components/ui";
-import { type Mail, type Edit, type DealStage, stages, tones, strategies, money } from "./model";
+import { Badge, Button, Select } from "../components/ui";
+import { type Mail, type Edit, type DealStage, stages, money } from "./model";
 
 type Props = {
   m: Mail;
@@ -26,7 +23,6 @@ type Props = {
   back: () => void;
   defaultTone: string;
   notify: (message: string) => void;
-  history: Mail[];
   assignment?: {
     people: { id: string; name: string }[];
     assign: (id: string) => void;
@@ -58,137 +54,13 @@ export function ConversationActions({ m, save }: Pick<Props, "m" | "save">) {
   );
 }
 
-function Composer({ m, save, defaultTone, notify }: Props) {
-  const { edit } = m;
-  const strategy = edit.strategy ?? m.suggestedStrategy;
-  const tone = edit.tone ?? "Creator default";
-  const generate = (s: string, t: string, alt = false) =>
-    draft(m, s, t === "Creator default" ? defaultTone : t, alt);
-  const value =
-    edit.draft ?? (m.status === "Approved" ? m.approvedReply : generate(strategy, tone));
-  function regenerate(s: string, t: string) {
-    const next = generate(s, t);
-    const text = next === value ? generate(s, t, true) : next;
-    if (
-      edit.manual &&
-      value !== text &&
-      !window.confirm("Replace your edits with a new suggestion? You can restore your last edit.")
-    )
-      return;
-    save(
-      {
-        strategy: s,
-        tone: t,
-        draft: text,
-        manual: false,
-        previous: edit.manual ? { draft: value, strategy, tone } : edit.previous,
-      },
-      "Draft regenerated locally",
-    );
-  }
-  if (m.status === "Approved")
-    return (
-      <section className="reply">
-        <h3>
-          <Check /> Approved locally · Not sent
-        </h3>
-        <p className="prose">{value}</p>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => save({ status: "Priority", draft: value }, "Draft reopened", true)}
-        >
-          Reopen draft
-        </Button>
-      </section>
-    );
-  return (
-    <section className="reply">
-      <div className="line">
-        <h3>
-          <Sparkles /> Reply draft
-        </h3>
-        <small role="status">
-          {edit.draft !== undefined ? "Saved this session" : "Auto-saves this session"}
-        </small>
-      </div>
-      <div className="who">
-        Reply as <Avatar name={m.creator} />
-        <b>{m.creator}</b>
-      </div>
-      <div className="choices">
-        <label>
-          Strategy{" "}
-          <select value={strategy} onChange={(e) => regenerate(e.target.value, tone)}>
-            {strategies.map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Tone{" "}
-          <select value={tone} onChange={(e) => regenerate(strategy, e.target.value)}>
-            {tones.map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <textarea
-        aria-label="Reply draft"
-        rows={8}
-        value={value}
-        onChange={(e) => save({ draft: e.target.value, manual: true, previous: undefined })}
-      />
-      {edit.previous !== undefined && (
-        <button
-          className="plain"
-          onClick={() => save({ ...edit.previous, manual: true, previous: undefined })}
-        >
-          Restore last edit
-        </button>
-      )}
-      <div className="tools">
-        <button className="plain" onClick={() => regenerate(strategy, tone)}>
-          <RefreshCw /> Regenerate
-        </button>
-        <button
-          className="plain"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(value);
-              notify("Copied");
-            } catch {
-              notify("Copy unavailable. Select the draft and copy manually.");
-            }
-          }}
-        >
-          <Copy /> Copy
-        </button>
-        <Button
-          size="sm"
-          disabled={!value.trim()}
-          onClick={() =>
-            save(
-              { draft: value, status: "Approved", read: true },
-              "Approved locally · Not sent",
-              true,
-            )
-          }
-        >
-          Approve reply <ArrowRight />
-        </Button>
-      </div>
-    </section>
-  );
-}
 export function Conversation(props: Props) {
-  const { m, back, save, history, assignment } = props;
+  const { m, back, save, assignment } = props;
   const [highlight, setHighlight] = useState("");
   const [closed, setClosed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
-  const source = useRef<HTMLParagraphElement>(null);
+  const source = useRef<HTMLLIElement>(null);
   const [pending, setPending] = useState(false);
   const retry = useEffectEvent((result: Edit) => {
     setPending(false);
@@ -200,7 +72,9 @@ export function Conversation(props: Props) {
   function reveal(value: string) {
     setHighlight(value);
     drawer.current?.close();
-    source.current?.scrollIntoView({ block: "center" });
+    requestAnimationFrame(() =>
+      source.current?.querySelector("mark")?.scrollIntoView({ block: "center" }),
+    );
   }
   function evidence(value: string) {
     const index = m.message.toLowerCase().indexOf(value.toLowerCase());
@@ -264,7 +138,7 @@ export function Conversation(props: Props) {
       )}
     </>
   );
-  const offset = m.message.indexOf(highlight);
+  const messages = threadMessages(m);
   return (
     <>
       <article className="thread">
@@ -311,72 +185,17 @@ export function Conversation(props: Props) {
           </button>
         </div>
         <h2>{m.subject}</h2>
-        <div className="byline">
-          <Avatar warm name={m.sender} />
-          <div>
-            <b>{m.sender}</b> · {m.brand}
-            <small>{m.address}</small>
-            <small>{m.creatorId ? "To " + m.creator : "No creator assigned"}</small>
-          </div>
-          <small>
-            {m.received.toLocaleString("en-US", {
-              dateStyle: "medium",
-              timeStyle: "short",
-              timeZone: "UTC",
-            })}{" "}
-            UTC
-          </small>
-        </div>
-        <div className="prose">
-          {m.greeting}
-          <p ref={source}>
-            {highlight && offset >= 0 ? (
-              <>
-                {m.message.slice(0, offset)}
-                <mark>{highlight}</mark>
-                {m.message.slice(offset + highlight.length)}
-              </>
-            ) : (
-              m.message
-            )}
-          </p>
-          {m.signature}
-        </div>
-        {m.attachment && (
-          <a
-            className="plain"
-            download={m.attachment}
-            href={"data:text/plain;charset=utf-8," + encodeURIComponent(m.brief!)}
-          >
-            <Paperclip />
-            {m.attachment}
-          </a>
-        )}
-        {(m.history?.length || history.length > 0) && (
-          <details className="history">
-            <summary>
-              Earlier messages with {m.brand} ({(m.history?.length ?? 0) + history.length})
-            </summary>
-            {m.history?.map((entry) => {
-              const [name, ...parts] = entry.split(" · ");
-              return (
-                <div key={entry}>
-                  <b>{name}</b>
-                  <p>{parts.join(" · ")}</p>
-                </div>
-              );
-            })}
-            {history.map((prior) => (
-              <div key={prior.id}>
-                <b>{prior.sender}</b>
-                <small>
-                  {prior.subject} · {prior.time}
-                </small>
-                <p>{prior.message}</p>
-              </div>
-            ))}
-          </details>
-        )}
+        <ol className="threadMessages" aria-label="Conversation messages">
+          {messages.map((message) => (
+            <EmailMessage
+              key={message.id}
+              message={message}
+              subject={m.subject}
+              source={message.id === m.id ? source : undefined}
+              highlight={message.id === m.id ? highlight : undefined}
+            />
+          ))}
+        </ol>
         {m.risk ? (
           <div className="risk">
             <h3>
@@ -419,7 +238,7 @@ export function Conversation(props: Props) {
               }}
             >
               <h3>Who should reply?</h3>
-              <p>Choose a creator to apply their playbook and prepare a draft.</p>
+              <p>Assign a creator to use their Playbook and reply from their address.</p>
               <div className="tools">
                 <Select label="Creator for this inquiry" name="creator" required defaultValue="">
                   <option value="" disabled>
@@ -438,7 +257,7 @@ export function Conversation(props: Props) {
             </form>
           )
         ) : (
-          <Composer {...props} />
+          <ReplyComposer m={m} save={save} defaultTone={props.defaultTone} />
         )}
       </article>
       {!closed && !drawerOpen && (

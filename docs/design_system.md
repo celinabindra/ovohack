@@ -7,7 +7,7 @@ priorities. This guide covers the UI available in the React app today.
 ## 1. Design principles
 
 - **Keep the offer easy to verify.** Place the original message, extracted terms
-  and editable reply together. Keep the creator’s identity visible while editing.
+  and reply actions together. Open the editor on demand and keep the creator’s identity visible while editing.
 - **Make the next action clear.** Use one primary action per decision. If a
   message needs review, explain the issue before offering a resolution.
 - **Match density to the task.** Use generous space on the homepage and compact
@@ -15,6 +15,27 @@ priorities. This guide covers the UI available in the React app today.
   elements that sit above the page.
 - **Name the outcome.** Use “Approved locally” for demo approvals. Never imply
   that a message was sent.
+
+### Closed-loop UX
+
+Apply the [product rule](product_spec.md#closed-loop-ux) to each control,
+including icon buttons, menu items and automatic actions such as draft saving.
+
+- **Before acting**, show the target and consequence. In a reply, keep the
+  sending creator and recipients visible. Label a simulated send clearly.
+- **After acting**, show the result where the user is looking. Use a brief
+  confirmation for copying. Keep ongoing states such as “Awaiting creator
+  approval” visible after the confirmation disappears.
+- **When the view changes**, keep the user oriented. If approval moves a
+  reply out of Drafts, keep the conversation open and identify its new state.
+  If a filter empties the list, explain the empty result and offer a way to
+  clear the filter. Clear any unrelated message from the reader.
+- **When something goes wrong**, explain what happened and give a specific
+  next action. Keep edits intact. Let users cancel a discard confirmation
+  without losing the draft or dismiss a suggestion without changing it.
+
+Check the loop with a keyboard and on a narrow screen. Users should be able
+to find the result after a notice disappears, without relying on hover or color.
 
 ## 2. Color and emphasis
 
@@ -128,6 +149,37 @@ The [workspace layout](../src/frontend/workspace.css) adapts to viewport width.
 | 760 px and below | Show the list first, then the selected detail with a Back action. Keep Inbox tabs horizontally scrollable. |
 | 680 px and below | Also reduce homepage typography, brand size and button spacing. |
 
+### Conversation reader and reply states
+
+Use the same `EmailMessage` layout for incoming mail, earlier replies and new sends.
+Show every message in full, oldest first, including newly sent replies.
+Message headers are static.
+
+Show names in message headers. Use local time for today's messages and a
+short date otherwise, including the year only for other years. Keep full
+addresses and the complete UTC timestamp in the recipient popover.
+Reserve the chevron for recipient details. Open them in a popover so the body
+and attachments stay aligned under the sender without moving.
+
+Separate attachments from the message body with a gap. Use the same compact,
+bordered tile for incoming mail, drafts and sent replies. Show a file icon,
+filename, size and download action. Only editable drafts offer
+a separate remove button.
+
+| State | Primary action | Other behavior |
+| --- | --- | --- |
+| Reading | Reply | Offer **Writing assistant** only inside the composer. Hide writing controls for blocked inquiries. |
+| Draft | Send or Request approval | Show the assigned From identity, editable To and optional Cc/Bcc. Keep formatting and attachments above Send. Show Draft saved only with content. Disable empty submissions. Confirm discard for nonempty drafts. |
+| Drafts tab | Resume editing | Count threads with unsent work. Clearing the last text and attachment removes the draft without closing the editor. |
+| Writing assistant | Generate suggestion, then Insert into draft or Append to draft | Keep intent unselected until chosen. Preview in a separate dialog. Regenerate, copy, dismiss and Escape leave the draft untouched. |
+| Review | Approve reply | Display the exact text and addresses with a way back to editing. |
+| Approved | Send | Show **Approved locally · Not sent** and allow copying. Editing removes the approval. |
+| Sent | Reply | Label simulated replies **Sent · Demo** and indicate simulated sending in the workspace header. |
+
+Keep the same conversation in view when approval changes its tab. Preserve
+the user's text and line breaks. Do not render a draft or approval as sent
+mail. The demo labels Send as simulated. Keep optional review in the menu beside Send. Never require a separate Save draft action.
+
 ## 5. React components
 
 Import from the [shared entry point](../src/frontend/components/ui/index.ts).
@@ -141,7 +193,7 @@ export function ReviewActions({ draft, approve }: { draft: string; approve: () =
     <>
       <Input label="Search inbox" type="search" placeholder="Search inbox" />
       <Badge variant="info">Demo workspace</Badge>
-      <Button disabled={!draft.trim()} onClick={approve}>Approve locally</Button>
+      <Button disabled={!draft.trim()} onClick={approve}>Approve reply</Button>
       <ButtonLink href="/demo" variant="secondary">Explore demo</ButtonLink>
     </>
   );

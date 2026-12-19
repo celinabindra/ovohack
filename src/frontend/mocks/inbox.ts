@@ -29,8 +29,13 @@ export function inbox({ messages, profiles, edits, users }: WorkspaceData, solo 
       !item.exclusive && "exclusivity",
     ].filter(Boolean) as string[];
     const received = new Date(item.received);
-    const time =
-      item.minutes < 60
+    const lastSent = edit.sent?.at(-1);
+    const time = lastSent
+      ? new Date(lastSent.sentAt).toLocaleTimeString("en-US", {
+          hour: "numeric",
+          minute: "2-digit",
+        })
+      : item.minutes < 60
         ? item.minutes + "m"
         : item.minutes < 1440
           ? Math.floor(item.minutes / 60) + "h"
@@ -39,6 +44,10 @@ export function inbox({ messages, profiles, edits, users }: WorkspaceData, solo 
       ...item,
       creatorId: profile?.id ?? null,
       creator,
+      approvalRequired: !solo && !!profile?.approvalRequired,
+      creatorAddress: profile?.address ?? "",
+      recipient:
+        item.recipient ?? (profile ? creator + " <" + profile.address + ">" : "Unknown recipient"),
       edit,
       minimum,
       rightsConflict,
@@ -50,11 +59,8 @@ export function inbox({ messages, profiles, edits, users }: WorkspaceData, solo 
       missing,
       time,
       received,
+      minutes: lastSent ? (Date.now() - Date.parse(lastSent.sentAt)) / 60000 : item.minutes,
       unread: edit.read === undefined ? item.unread : !edit.read,
-      suggestedStrategy: low ? "Negotiate" : "Clarify",
-      approvedReply: creator
-        ? "Hi " + item.sender.split(" ")[0] + ",\n\n" + item.reply + "\n\nBest,\n" + creator
-        : "",
       recommendation: profile ? recommend(item, low, missing, rightsConflict) : "",
     };
   });

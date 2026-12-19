@@ -3,14 +3,20 @@ import users from "./data/users.json";
 import profiles from "./data/creators.json";
 import conversations from "./data/conversations.json";
 import analyses from "./data/analyses.json";
+import replies from "./data/replies.json";
 import type { Changes, Edit } from "../inbox/model";
 
 const byId = new Map(analyses.map((analysis) => [analysis.id, analysis]));
 const seed = {
   users,
-  profiles: profiles.map((profile) => ({ ...profile, tone: "", organicOnly: false })),
+  profiles: profiles.map((profile) => ({
+    ...profile,
+    tone: "",
+    organicOnly: false,
+    approvalRequired: false,
+  })),
   messages: conversations.map((message) => ({ ...message, ...byId.get(message.id)! })),
-  edits: {} as Changes,
+  edits: replies as Changes,
   enabled: true,
   tone: "",
   profile: null as string | null,

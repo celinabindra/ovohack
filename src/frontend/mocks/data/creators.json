@@ -3,24 +3,28 @@
     "id": "ava-chen",
     "name": "Ava Chen",
     "focus": "Lifestyle & travel",
-    "minimum": 3500
+    "minimum": 3500,
+    "address": "ava.chen@creators.example"
   },
   {
     "id": "leo-park",
     "name": "Leo Park",
     "focus": "Design & technology",
-    "minimum": 2500
+    "minimum": 2500,
+    "address": "leo.park@creators.example"
   },
   {
     "id": "mia-rivera",
     "name": "Mia Rivera",
     "focus": "Food & cooking",
-    "minimum": 2000
+    "minimum": 2000,
+    "address": "mia.rivera@creators.example"
   },
   {
     "id": "james-wu",
     "name": "James Wu",
     "focus": "Fitness & sport",
-    "minimum": 1500
+    "minimum": 1500,
+    "address": "james.wu@creators.example"
   }
 ]

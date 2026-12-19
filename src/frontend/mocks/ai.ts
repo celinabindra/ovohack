@@ -28,7 +28,13 @@ export function recommend(
     .filter(Boolean)
     .join(" ");
 }
-export function draft(m: Mail, strategy: string, tone: string, alternate = false) {
+export function suggestReply(
+  m: Mail,
+  intent: string,
+  tone: string,
+  alternate: boolean,
+  rate?: number,
+) {
   const first = m.sender.split(" ")[0];
   const greeting =
     tone === "Formal"
@@ -46,13 +52,13 @@ export function draft(m: Mail, strategy: string, tone: string, alternate = false
           : "Best";
   const terms = [m.work, m.fee].filter(Boolean).join(" for ");
   const body: Record<string, string> = {
-    Accept:
+    Interest:
       "I’m interested in moving forward" +
       (terms ? " with " + terms : "") +
       ". Please send the agreement for review before I confirm.",
     Negotiate:
-      m.low && m.minimum !== undefined
-        ? "My starting rate is " + money(m.minimum) + ". Would that work for your budget?"
+      rate !== undefined
+        ? "My starting rate is " + money(rate) + ". Would that work for your budget?"
         : "Could we discuss a revised fee based on the scope and usage rights?",
     Clarify: m.missing.length
       ? "Could you confirm the " + new Intl.ListFormat("en").format(m.missing) + "?"
@@ -69,7 +75,8 @@ export function draft(m: Mail, strategy: string, tone: string, alternate = false
         : tone === "Friendly"
           ? "Thanks for reaching out! "
           : "Thank you for the proposal. ";
-  if (m.rightsConflict && strategy !== "Decline")
-    body[strategy] += " Could we limit usage to organic posts only?";
-  return greeting + ",\n\n" + intro + body[strategy] + "\n\n" + closing + ",\n" + m.creator;
+  if (m.rightsConflict && intent !== "Decline")
+    body[intent] += " Could we limit usage to organic posts only?";
+  if (m.edit.draft?.text.trim()) return intro + body[intent];
+  return greeting + ",\n\n" + intro + body[intent] + "\n\n" + closing + ",\n" + m.creator;
 }

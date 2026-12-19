@@ -12,7 +12,7 @@
 
 ---
 
-**Start here** — The weekend demo uses synthetic inquiries. Open the inbox, classify an email, check extracted terms, edit a creator-specific reply and approve it locally. No account, live mailbox or delivery is required.
+**Start here** — The weekend demo uses synthetic inquiries. Open the inbox, classify an email, check extracted terms, write or review a creator-specific reply and approve it locally. No account, live mailbox or delivery is required.
 
 The [MVP roadmap](mvp_roadmap.md) defines P0 (required), P1 (optional), P2 (at most one stretch feature) and deferred work. The diagrams and designs below describe the full product. See [current architecture](architecture.md) for what runs today.
 
@@ -22,7 +22,7 @@ Deal Desk is an AI-powered sponsorship management platform that connects to exis
 
 The platform combines a familiar email interface with specialized business intelligence that understands creator preferences, sponsorship terms, negotiation boundaries, and communication styles.
 
-Incoming emails are automatically classified, analyzed, prioritized, and accompanied by personalized draft responses. Users retain control over every commercial commitment and outgoing communication.
+Deal Desk classifies, analyzes and prioritizes incoming messages. The user can write a reply from scratch or request a personalized suggestion. Users retain control over every commercial commitment and outgoing communication.
 
 ### Product pitch
 
@@ -59,6 +59,33 @@ Deal Desk consolidates these responsibilities into a single workspace.
 | Enable personalization | Adapt commercial recommendations and communication to each creator |
 | Improve AI reliability | Verify generated responses before approval |
 | Support talent managers | Manage multiple creators through a unified workspace |
+
+## Closed-loop UX
+
+**Action → Feedback → Find the result → Continue or recover**
+
+Every control needs a complete user journey. Before adding one, identify who
+acts, what changes, how they can tell it worked and where they can pick up
+later. If another person takes over, describe both sides of the handoff.
+If the team cannot support the full journey, simplify the feature or leave
+the control out of the release.
+
+| Action | Immediate feedback | Where to find the result | Next step or recovery |
+| --- | --- | --- | --- |
+| Type a reply or attach a file | Draft saved | Drafts → same conversation | Resume editing or confirm discard |
+| Request a creator’s approval | Awaiting creator approval | The assigned creator’s Needs review tab | Review the exact reply and approve it, or edit before another review |
+| Approve a reply | Approved locally · Not sent | Approved → same conversation | Send explicitly or edit to clear approval |
+| Simulate sending | Sent · Demo appears and the draft clears | All → original conversation | Inspect the outgoing message or write a follow-up |
+| Save a creator’s minimum rate | Saved preferences and updated offer guidance | That creator’s Playbook and priced inquiries | Revise the rate and save again |
+
+The outcome depends on the action. Copying an address ends with success
+feedback or a way to copy manually. A saved draft must still be findable
+after the user leaves the conversation. A simulated send ends with a visible
+record in the thread. A follow-up is a new message.
+
+See [interaction guidance](design_system.md#closed-loop-ux),
+[session behavior](architecture.md#closed-loop-ux) and
+[release checks](mvp_roadmap.md#closed-loop-ux).
 
 ---
 
@@ -255,20 +282,17 @@ Application authentication and mailbox authorization remain independent. A talen
 4. The system identifies the corresponding creator and conversation.
 5. The AI pipeline processes the email.
 6. The business rules engine evaluates the opportunity.
-7. The inbox displays the analysis and recommended response.
+7. The inbox displays the thread and analysis. Opening a message leaves the reply area closed unless there is saved work.
 
 ## 7.3 Outbound email workflow
 
-1. The user reviews the generated response.
-2. The user edits or confirms the commercial terms.
-3. Deal Desk validates the final response.
-4. The user explicitly authorizes delivery.
-5. The corresponding provider sends the reply from the authorized mailbox.
-6. Deal Desk updates the conversation history and delivery status.
+1. **Reply** opens an empty inline editor below the thread. The assigned creator supplies the From address. Check To and expand Cc or Bcc as needed.
+2. Type or attach a file to create a draft. **Drafts** collects unfinished replies across conversations. Remove all text and attachments to clear the draft, or use Discard. Opening an editor or previewing a suggestion alone creates no draft.
+3. Authorized users can choose **Send** directly. The adjacent menu offers **Review reply** for a final read and optional local approval. **Approved** holds reviewed, unsent replies. Editing returns the reply to a draft and invalidates approval.
+4. A linked creator can require approval in their Playbook. Their manager sees **Request approval**. The creator reviews the exact version in **Needs review**. The manager can send the approved version or edit and request approval again.
+5. The demo appends a **Sent · Demo** message to this thread and clears the draft. Nothing leaves the browser. In production only a confirmed provider send should add an outgoing message. A failed send must retain the draft.
 
-Every reply retains its originating mailbox and conversation identity.
-
-In the demo, approval saves the reviewed text locally. Show “Approved locally” and never transmit a message. Only the optional simulator may show a separately labeled simulated delivery.
+Attachments, rich text and approval requests share the current tab’s mock session and reset on refresh. The subject comes from the original conversation.
 
 ---
 
@@ -286,7 +310,7 @@ active role determines which records and actions are available.
 Deal stage lives in **Inbox → Deal intelligence**. For an assigned, active
 offer with a stated amount, either role can choose Proposed, Negotiating,
 Confirmed, Delivered, Paid or Declined. Hide the control for spam, risk flags,
-failed analysis and archived inquiries. Approving a reply preserves the stage.
+and failed analysis. Approving a reply preserves the stage.
 A separate deal pipeline is deferred.
 
 ### Proposed routes
@@ -321,7 +345,7 @@ The manager view below omits the shared sidebar for space.
 │ Deal Desk                        Search...                           Alerts   TM │
 ├──────────────────────────────────────────────────────────────────────────────────┤
 │                                                                                  │
-│ Priority 12    All 48    Needs review 6    Approved 18    Junk 4  All creators ▾ │
+│ Priority 12  All 48  Drafts 3  Needs review 6  Approved 9  Junk 4  All creators ▾│
 │ ━━━━━━━━━━━                                                                      │
 ├──────────────────────┬──────────────────────────────────┬────────────────────────┤
 │ Conversations   ⇅  ▾ │                                  │                        │
@@ -340,16 +364,16 @@ The manager view below omits the shared sidebar for space.
 │ ──────────────────── │                                  │                        │
 │                      │ ──────────────────────────────── │ Exclusivity            │
 │ Adobe            8m  │                                  │ 90 days                │
-│ Partnership Offer    │ Reply as Sarah Chen              │                        │
+│ Partnership Offer    │ From    Sarah Chen               │                        │
 │ Sarah Chen           │                                  │ ────────────────────── │
-│ Reply due today      │ Strategy: Negotiate ▾            │                        │
+│ Reply due today      │ To      Alex at Logitech         │                        │
 │                      │                                  │ Recommendations        │
 │ ──────────────────── │ Hi Alex,                         │                        │
 │                      │                                  │ ! Extended usage       │
 │ Nike            12m  │ Thank you for reaching out...    │ ! Payment terms missing│
 │ Summer Campaign      │                                  │                        │
 │ Alex Morgan          │                                  │                        │
-│ Budget missing       │ [Regenerate]  [Approve reply]    │                        │
+│ Budget missing       │ [Send ▾]  [Writing assistant]    │                        │
 └──────────────────────┴──────────────────────────────────┴────────────────────────┘
 ```
 
@@ -361,13 +385,14 @@ The manager view below omits the shared sidebar for space.
 |---|---|
 | **Priority** | Actionable opportunities ready for attention |
 | **All** | Complete collection of imported emails |
-| **Needs Review** | Suspicious, ambiguous, failed, or blocked inquiries |
+| **Drafts** | Unfinished replies with text or attachments |
+| **Needs Review** | Approval requests and suspicious, ambiguous, failed or blocked inquiries |
 | **Approved** | Responses explicitly approved by the user |
 | **Junk** | Spam and dismissed inquiries |
 
-Priority is the default tab. It includes only open inquiries with a ready draft and no blocking issue. All includes every other view, so tab counts overlap.
+Priority is the default tab. It includes actionable inquiries with no blocking issue, whether or not the user has started a reply. All includes every other view, so tab counts overlap.
 
-Search and the manager’s creator selection update the tab counts. Local filters and sorting affect only the current list. Archived conversations are outside the default counts.
+Search and the manager’s creator selection update the tab counts. Local filters and sorting affect only the current list.
 
 ## 9.3 Search and filtering
 
@@ -393,6 +418,17 @@ The filter icon shows an active count. Reopen the menu to uncheck a filter or cl
 | Right | Deal intelligence, deal stage, commercial recommendations and risk analysis |
 
 The center pane receives the greatest available width.
+
+### Reading a conversation
+
+Each inbox row represents one thread. Use the conversation ID and its own
+ordered messages. A different campaign with the same brand and creator stays
+in a separate thread. Show every message in full, oldest first, including
+newly sent replies. Show names and a short local date or, for
+today's messages, the local time. Show addresses and the full UTC timestamp
+in the recipient popover. Keep attachments with their messages. Distinguish sent messages from incoming mail and the
+unsent draft. Preserve the original recipient even when a manager assigns a
+shared-mailbox inquiry to a creator.
 
 ---
 
@@ -509,7 +545,7 @@ Each creator maintains an editable profile defining their commercial preferences
 
 The AI pipeline uses the playbook associated with the receiving creator.
 
-Saving a Playbook updates recommendations and new suggestions for that creator. Preserve saved drafts and approvals. Regeneration can apply changed preferences to a saved draft after the user confirms replacing any manual edits.
+Saving a Playbook updates recommendations and new suggestions for that creator. Preserve saved drafts and approvals. Regenerating a suggestion changes only the preview.
 
 ---
 
@@ -607,34 +643,18 @@ A cleared warning records a human decision without claiming independent verifica
 
 ---
 
-## F08 — AI reply generation
+## F08 — Manual replies and optional writing assistance
 
 **P0**
 
-P0 requires generation from the basic creator profile, editing, saving and local approval. The full editor below also supports optional and future capabilities.
+- Start with a blank inline reply. Show the creator's sending identity, the brand recipient and the reply subject. Allow manual writing, autosave, discard, review, approval, copying and further edits.
+- Keep intent and tone inside the writing assistant. Require the user to choose an intent, such as requesting clarification or negotiating compensation. The Playbook supplies a default tone. Recommendations never select an intent for the user.
+- Use the current thread, known terms, missing details and creator preferences to suggest wording. Preview it separately. Users can regenerate, copy or dismiss it without changing their draft.
+- **Insert into draft** fills an empty editor. With existing text, **Append to draft** keeps the original wording and adds only the suggested paragraph below it. Allow the user to undo that insertion.
+- Keep unsent work with the conversation and creator across navigation and role changes. Approval applies only to the reviewed version. See [outbound email workflow](#73-outbound-email-workflow).
 
-Generate professional responses informed by:
-
-- Original email content.
-- Available conversation history.
-- Extracted commercial terms.
-- Creator preferences.
-- Identified risks.
-- Missing information.
-- Selected negotiation strategy.
-
-Drafts must be editable and personalized to the selected creator.
-
-The editor supports:
-
-- Editing.
-- Regeneration.
-- Automatic draft saving.
-- Suggested corrections.
-- Approval.
-- Reopening approved responses.
-
-Regeneration must preserve existing manual edits until the user accepts the replacement.
+The local demo uses deterministic examples. Production model output and Arena
+answers remain separate from the user's draft and approval.
 
 ---
 
@@ -642,7 +662,7 @@ Regeneration must preserve existing manual edits until the user accepts the repl
 
 **P2**
 
-The stretch version adds a strategy selector. The full product supports multiple response strategies for the same commercial opportunity.
+Beyond the basic writing assistant, the stretch version can compare alternatives and model a smaller scope for the same commercial opportunity.
 
 | Strategy | Intended behavior |
 |---|---|
@@ -709,7 +729,7 @@ All changes to a draft invalidate its previous validation result.
 
 Rank conversations according to their urgency and readiness for action.
 
-Sort actionable drafts by earliest explicit reply deadline, with missing deadlines last. Break ties by oldest receipt time. Missing commercial terms can be addressed in a clarification draft.
+Sort actionable inquiries by earliest explicit reply deadline, with missing deadlines last. Break ties by oldest receipt time. Missing commercial terms can be addressed in a clarification draft.
 
 Messages with blocking issues are routed to Needs Review.
 
@@ -725,7 +745,7 @@ P0 uses synthetic creator profiles. If an inquiry has no matching profile,
 show it in the manager’s **Needs review** tab as **Unassigned**. Show the
 original email and available terms. Never assume the first creator on the roster.
 Require a deliberate selection and **Assign creator** before comparing a rate,
-generating a draft or approving a reply. Apply the selected Playbook to that
+writing a draft, generating a suggestion or approving a reply. Apply the selected Playbook to that
 inquiry and show it only to the manager and the matching creator. Existing
 risk and analysis blockers still apply.
 
@@ -762,9 +782,11 @@ AI classification
            ↓
 Commercial evaluation
            ↓
-Personalized reply generated
+Manual reply or optional suggestion
            ↓
-Human approval
+Human review and approval
+           ↓
+Explicit simulated send
            ↓
 Simulated delivery
 ```
@@ -818,9 +840,12 @@ flowchart TD
     D --> K[Commercial Evaluation]
 
     K --> L[Identify Missing Terms]
-    L --> M[Determine Reply Strategy]
-    M --> N[Generate Personalized Reply]
-    N --> O[Commitment Verification]
+    L --> U{Request writing assistance?}
+    U -->|No| V[Write or resume draft]
+    U -->|Yes| M[User chooses reply intent]
+    M --> N[Preview personalized suggestion]
+    N -->|Insert or dismiss| V
+    V --> O[Commitment Verification]
 
     O --> P{Valid Draft?}
 
@@ -828,9 +853,10 @@ flowchart TD
     P -->|Yes| Q[Ready for Approval]
 
     Q --> R[Human Approval]
+    R -->|Edit and clear approval| V
 ```
 
-For P0, load the basic profile, validate classification and extracted terms, and draft for actionable inquiries. Route unknown creators, suspicious classifications and processing failures to review. Keep generated results separate from edits and approvals so Arena export can run without human intervention. The full pipeline above adds optional checks and commercial analysis.
+For P0, load the basic profile, validate classification and extracted terms, and offer optional suggestions on actionable inquiries. Route unknown creators, suspicious classifications and processing failures to review. Keep generated results separate from edits and approvals so Arena export can run without human intervention. The full pipeline above adds optional checks and commercial analysis.
 
 ## 11.1 Implementation by operation
 
@@ -952,12 +978,13 @@ Directories should be introduced as their corresponding functionality is impleme
 | Profile access | Production relationship authorizing an account to work on a specific profile |
 | Playbook | One shared set of commercial and communication preferences per creator profile |
 | Mailbox | Authorized email account |
-| Conversation | Related email messages |
-| Email | Individual incoming or outgoing message |
+| Conversation | One mailbox thread with a stable ID, creator assignment and ordered messages |
+| Email | Individual message with sender, recipient, timestamp, body and attachments |
 | Deal | Extracted commercial opportunity |
 | Analysis | Classification, extracted terms and recommendations |
 | RiskFinding | Individual risk indicators and evidence |
-| Draft | Generated or manually edited response |
+| Suggestion | Generated wording outside the draft until explicitly inserted |
+| Draft | Unsent response authored or accepted by the user |
 | Approval | Confirmed response and approval history |
 
 Every analysis, draft and approval must be associated with the correct creator and source conversation.
@@ -966,7 +993,7 @@ Every analysis, draft and approval must be associated with the correct creator a
 
 # 14. Proposed API surface
 
-These are design targets. The current server exposes `GET /api/health`. Approval stores a draft locally in P0. Sending and live mailbox management are deferred. Playbook and simulator routes follow their feature priorities.
+These are design targets. The current server exposes `GET /api/health`. Approval stores a draft locally in P0. Real sending and live mailbox management are deferred. Playbook and simulator routes follow their feature priorities.
 
 ## Workspace and creators
 
@@ -991,8 +1018,9 @@ These are design targets. The current server exposes `GET /api/health`. Approval
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| POST | `/api/emails/{id}/draft` | Generate a draft |
-| PATCH | `/api/drafts/{id}` | Save an edited draft |
+| POST | `/api/emails/{id}/suggestions` | Preview wording without modifying the user’s draft |
+| POST | `/api/emails/{id}/draft` | Start an unsent reply in this thread |
+| PATCH | `/api/drafts/{id}` | Save the new text and clear any prior approval |
 | POST | `/api/drafts/{id}/validate` | Verify commitments |
 | POST | `/api/drafts/{id}/approve` | Approve the reviewed draft |
 | POST | `/api/drafts/{id}/send` | Deliver an explicitly authorized reply |
@@ -1098,6 +1126,7 @@ The hackathon MVP is complete when the following conditions are satisfied.
 
 ### Application
 
+- [ ] Every visible control passes the [closed-loop UX checks](mvp_roadmap.md#closed-loop-ux) for each role that can use it.
 - [ ] Users can enter a functional demonstration workspace.
 - [ ] The manager can select any roster profile and assign an unidentified inquiry.
 - [ ] Switching to the creator demo shows only that creator’s inbox and Playbook, including the manager’s saved changes.
@@ -1115,7 +1144,9 @@ The hackathon MVP is complete when the following conditions are satisfied.
 - [ ] Suspicious emails are routed to human review.
 - [ ] Drafts use the selected creator’s basic profile.
 - [ ] Sample drafts avoid inventing rates, rights and availability.
-- [ ] Users can edit and approve responses.
+- [ ] Users can write a reply from scratch, review it and approve it without requesting AI help.
+- [ ] Suggestions never replace manual edits. Revising an approved reply clears approval.
+- [ ] The reader shows only messages in the current thread, including when a brand has multiple campaigns.
 
 ### Reliability
 
