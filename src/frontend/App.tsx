@@ -1,3 +1,4 @@
+import { useWorkspaceData, workspaceUser, saveProfile } from "./services/workspace";
 import { useState } from "react";
 import { createBrowserRouter, Link, RouterProvider, useNavigate } from "react-router";
 import {
@@ -118,11 +119,13 @@ function Entry({ login = false, onboarding = false }: { login?: boolean; onboard
   const [creator, setCreator] = useState(false);
   const [tone, setTone] = useState("Friendly");
   const start = () => {
-    const path = "/inbox?role=" + (creator ? "creator" : "manager") + "&tone=" + tone;
-    localStorage.setItem("dealdesk.profile", path);
+    const path = "/inbox?role=" + (creator ? "creator" : "manager");
+    saveProfile(path, tone, creator);
     navigate(path);
   };
-  const saved = localStorage.getItem("dealdesk.profile");
+  const data = useWorkspaceData();
+  const saved = data.profile;
+  const { identity: creatorName } = workspaceUser(data, true);
   return (
     <div className="entry">
       <HeaderActions>
@@ -141,7 +144,7 @@ function Entry({ login = false, onboarding = false }: { login?: boolean; onboard
         {login ? (
           <>
             <h2>Welcome back</h2>
-            <p>Sign in to the preview with a sample profile. Your work stays in this browser.</p>
+            <p>Sign in to the preview with a sample profile. Refreshing resets the demo.</p>
             {saved?.startsWith("/inbox?") && (
               <ButtonLink href={saved}>
                 Resume workspace <ArrowRight />
@@ -151,7 +154,7 @@ function Entry({ login = false, onboarding = false }: { login?: boolean; onboard
               <Users /> Talent manager <ChevronRight />
             </ButtonLink>
             <ButtonLink variant="secondary" href="/inbox?role=creator">
-              <UserRound /> Creator · Ava Chen <ChevronRight />
+              <UserRound /> Creator · {creatorName} <ChevronRight />
             </ButtonLink>
           </>
         ) : (
@@ -170,7 +173,7 @@ function Entry({ login = false, onboarding = false }: { login?: boolean; onboard
                     setStep(1);
                   }}
                 >
-                  <UserRound /> Creator · Ava Chen <ChevronRight />
+                  <UserRound /> Creator · {creatorName} <ChevronRight />
                 </Button>
                 <Button
                   variant="secondary"
@@ -187,7 +190,7 @@ function Entry({ login = false, onboarding = false }: { login?: boolean; onboard
               <>
                 <h2>Choose an inbox</h2>
                 <p>
-                  Preview brand inquiries for {creator ? "Ava Chen" : "your roster"}. Gmail and
+                  Preview brand inquiries for {creator ? creatorName : "your roster"}. Gmail and
                   Outlook connections are planned for a future release.
                 </p>
                 <Button onClick={() => setStep(2)}>
