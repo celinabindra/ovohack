@@ -1,3 +1,4 @@
+import { ApiSession, ConnectionStatus } from "./ApiSession";
 import {
   inbox,
   workspaceUser,
@@ -8,8 +9,12 @@ import {
   setPreferenceDraft,
   setTone,
   setEnabled,
+  resetDemo,
+  demoDuplicate,
+  setReviewer,
+  setAssistant,
 } from "./services/workspace";
-import { useState, useEffect, useRef } from "react";
+import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
   Search,
@@ -23,14 +28,29 @@ import {
   ChevronDown,
   ArrowUpDown,
   ListFilter,
+  Table2,
+  Columns2,
   CheckCircle2,
 } from "lucide-react";
 import { HeaderActions } from "./components/layout/AppHeader";
 import { Button, Avatar, Badge, Input, Select, Tabs } from "./components/ui";
 import { RecordWorkspace } from "./components/layout/RecordWorkspace";
 import { MenuButton } from "./inbox/MenuButton";
-import { Conversation, StarButton } from "./inbox/Conversation";
-import { tabs, tones, type Edit, type Mail, type ReplyData, type Tab } from "./inbox/model";
+import { InboxClock } from "./inbox/MailTime";
+import { ColumnChooser, defaultColumns, extraColumns, InquiryList } from "./inbox/InquiryList";
+import {
+  tabs,
+  tones,
+  inView,
+  priority,
+  type Edit,
+  type Inquiry,
+  type ReplyData,
+  type Tab,
+} from "./inbox/model";
+
+const TemplateSettings = lazy(() => import("./TemplateSettings"));
+const Conversation = lazy(() => import("./inbox/Conversation").then((m) => ({ default: m.Conversation })));
 
 const all = "All creators";
 const pages = [
@@ -38,29 +58,37 @@ const pages = [
   ["Playbook", BookOpen],
   ["Settings", Settings],
 ] as const;
-const filterGroups = {
-  "Conversation type": ["Sponsorship", "Follow-up", "Product launch", "Ambassador", "Spam"],
+const coreFilters = {
+  "Inquiry lifecycle": ["New", "Open", "Waiting", "Closed"],
   Budget: ["Budget missing", "Budget stated"],
+  Reply: ["Awaiting approval", "Approved"],
   Risk: ["Risk flagged", "No flags"],
   "Message state": ["Unread", "Starred", "Sent"],
 };
-function inView(m: Mail, tab: Tab) {
-  if (tab === "Drafts")
-    return !!m.edit.draft && !m.flagged && m.status !== "Approved" && m.status !== "Needs review";
-  return tab === "All" || m.status === tab;
+const sorts = ["Newest first", "Priority", "Oldest first", "Highest offer", "Earliest publish date"];
+function deadline(m: Inquiry) {
+  // Demo deadlines contain a month and day only.
+  return m.date ? Date.parse(m.date) : Infinity;
 }
-const priorityOrder = ["Priority", "Needs review", "Approved", "Sent", "Junk"];
-const sorts = ["Priority", "Newest", "Oldest", "Highest offer", "Upcoming deadline"];
-function matches(m: Mail, f: string) {
+function matches(m: Inquiry, f: string) {
   switch (f) {
+    case "New":
+    case "Open":
+    case "Waiting":
+    case "Closed":
+      return (m.edit.lifecycle ?? "New") === f;
     case "Budget missing":
-      return !m.fee;
+      return m.analysisState === "ready" && !m.verifiedOffer && !m.mentionedOffer && !m.commercial.multiple;
     case "Budget stated":
-      return !!m.fee;
+      return !!(m.verifiedOffer || m.mentionedOffer || m.commercial.multiple);
     case "Risk flagged":
       return m.flagged;
     case "No flags":
-      return !m.flagged;
+      return m.analysisState === "ready" && !m.flagged;
+    case "Awaiting approval":
+      return m.edit.approval?.status === "requested";
+    case "Approved":
+      return m.edit.approval?.status === "approved";
     case "Unread":
       return m.unread;
     case "Sent":
@@ -68,34 +96,33 @@ function matches(m: Mail, f: string) {
     case "Starred":
       return !!m.edit.star;
     default:
-      return m.kind === f;
+      return "type:" + m.kind === f;
   }
 }
-function reviewReason(m: Mail) {
-  if (m.flagged) return "Suspicious payment request";
-  if (m.failed) return m.edit.retry === "pending" ? "Analyzing…" : "Analysis failed";
-  if (!m.creatorId) return "Assign a creator";
-  return m.edit.draft ? "Approval requested" : "Needs review";
-}
-
-function previewText(m: Mail) {
-  const reply = m.edit.draft ?? m.edit.sent?.at(-1);
-  if (!reply) return m.message;
-  if (reply.text.trim() || !reply.files?.length) return reply.text.trim();
-  const [first, ...rest] = reply.files;
-  return "Attachment · " + first.name + (rest.length ? " +" + rest.length : "");
-}
-
 export default function Workspace({ preview = false }: { preview?: boolean }) {
   const [params] = useSearchParams();
-  const solo = !preview && params.get("role") === "creator";
+  return !preview && params.get("source") === "api" ? (
+    <ApiSession>
+      <WorkspaceMode preview={false} />
+    </ApiSession>
+  ) : (
+    <WorkspaceMode preview={preview} />
+  );
+}
+function WorkspaceMode({ preview }: { preview: boolean }) {
+  const [params] = useSearchParams();
+  const session = useWorkspaceData(preview);
+  const solo =
+    !preview && (session.remote?.solo ?? (session.independent || params.get("role") === "creator"));
   return (
-    <WorkspaceView
-      key={solo ? "creator" : "manager"}
-      solo={solo}
-      preview={preview}
-      defaultTone={params.get("tone") === "Formal" ? "Formal" : "Friendly"}
-    />
+    <InboxClock>
+      <WorkspaceView
+        key={solo ? "creator" : "manager"}
+        solo={solo}
+        preview={preview}
+        defaultTone={params.get("tone") === "Formal" ? "Formal" : "Friendly"}
+      />
+    </InboxClock>
   );
 }
 
@@ -113,7 +140,15 @@ function WorkspaceView({
   const { enabled, preferenceDrafts } = data;
   const preferenceKey = (id: string) => (solo ? "creator:" : "manager:") + id;
   const work = useRef<HTMLElement>(null);
-  const [tab, setTab] = useState<Tab>("Priority");
+  const records = enabled ? inbox(data, solo) : [];
+  const [tab, setTab] = useState<Tab>("Action needed");
+  const [table, setTable] = useState(false);
+  const [columns, setColumns] = useState(defaultColumns);
+  const extra = table ? extraColumns(records) : new Map<string, string>();
+  const filterGroups = {
+    "Inquiry type": data.layout.types.map((name) => "type:" + name),
+    ...coreFilters,
+  };
   const [creator, setCreator] = useState(all);
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<string[]>([]);
@@ -126,6 +161,7 @@ function WorkspaceView({
   const [sort, setSort] = useState(sorts[0]);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState("");
+  const [readerVersion, refreshReader] = useState(0);
   const [reading, setReading] = useState(false);
   function select(id: string) {
     setSelected(id);
@@ -144,27 +180,34 @@ function WorkspaceView({
     const timer = setTimeout(() => notify(""), 2600);
     return () => clearTimeout(timer);
   }, [notice]);
-  const records = enabled ? inbox(data, solo) : [];
-  const priority = records.filter((m) => m.status === "Priority");
-  const review = records.filter((m) => m.status === "Needs review");
+  const actionable = records.filter((m) => m.status === "Action needed");
+  const review = actionable.filter(
+    (m) =>
+      m.flagged ||
+      !m.creatorId ||
+      m.analysisState !== "ready" ||
+      m.edit.approval?.status === "requested" ||
+      m.edit.approval?.by === "creator",
+  );
   const found = (text: string) => text.toLowerCase().includes(search.trim().toLowerCase());
   const groups = Object.entries(filterGroups).map(([name, options]) => ({
     name,
     selected: options.filter((option) => filters.includes(option)),
   }));
-  function matchesSearch(m: Mail, edit = m.edit) {
+  function matchesSearch(m: Inquiry, edit = m.edit) {
     const matchesReply = (reply: ReplyData) =>
       found(reply.text) || reply.files?.some((file) => found(file.name));
     return (
-      found([m.creator, m.subject, m.brand, m.sender, m.message, m.address].join(" ")) ||
+      found(
+        ["#" + m.number, m.creator, m.subject, m.brand, m.contact, m.sender, m.message, m.address].join(" "),
+      ) ||
       m.history?.some((message) => found(message.message)) ||
+      edit.inbound?.some((entry) => found(entry.message)) ||
       edit.sent?.some(matchesReply) ||
       (edit.draft && matchesReply(edit.draft))
     );
   }
-  const results = records.filter(
-    (m) => (creator === all || m.creator === creator) && matchesSearch(m),
-  );
+  const results = records.filter((m) => (creator === all || m.creator === creator) && matchesSearch(m));
   const count = (t: Tab) => results.filter((m) => inView(m, t)).length;
   const list = results
     .filter(
@@ -177,19 +220,26 @@ function WorkspaceView({
         ),
     )
     .sort((a, b) => {
-      if (sort === "Oldest") return b.minutes - a.minutes;
-      if (sort === "Highest offer") return b.amount - a.amount;
-      if (sort === "Upcoming deadline")
-        return (parseInt(a.date.split(" ")[1]) || 99) - (parseInt(b.date.split(" ")[1]) || 99);
-      if (sort === "Priority")
-        return (
-          priorityOrder.indexOf(a.status) - priorityOrder.indexOf(b.status) ||
-          Number(!!b.edit.star) - Number(!!a.edit.star) ||
-          a.minutes - b.minutes
-        );
-      return a.minutes - b.minutes;
+      const newest = b.lastActivity.getTime() - a.lastActivity.getTime();
+      if (sort === "Priority") return priority(a) - priority(b) || newest;
+      if (sort === "Oldest first") return -newest;
+      if (sort === "Highest offer") return b.amount - a.amount || newest || a.id.localeCompare(b.id);
+      if (sort === "Earliest publish date") return deadline(a) - deadline(b) || newest;
+      return newest;
     });
-  const mail = list.find((m) => m.id === selected) ?? list[0];
+  const mail = table && !reading ? undefined : (list.find((m) => m.id === selected) ?? list[0]);
+  const showTable = table && !mail;
+  function choose(m: Inquiry) {
+    select(m.id);
+    if (m.unread && !filters.includes("Unread")) save(m, { read: true });
+    if (table) requestAnimationFrame(() => work.current?.querySelector<HTMLElement>(".thread h2")?.focus());
+  }
+  const openedId = !preview && page === "Inbox" ? mail?.id : undefined;
+  useEffect(() => {
+    return () => {
+      if (openedId && !data.remote) saveEdit(openedId, { action: "checkpoint" }, solo);
+    };
+  }, [openedId, solo, data.remote]);
   // Pin the default preview without opening the mobile reader.
   function preservePreview() {
     if (mail) setSelected(mail.id);
@@ -205,33 +255,54 @@ function WorkspaceView({
     changeTab(t);
     setPage("Inbox");
   }
-  function open(m: Mail) {
+  function open(m: Inquiry) {
     reset("All");
     select(m.id);
-    if (m.unread) save(m, { read: true });
+    if (m.unread) saveEdit(m.id, { read: true }, solo);
   }
-  function save(m: Mail, patch: Edit, message = "") {
-    if (preview) return;
-    saveEdit(m.id, patch);
+  function save(m: Inquiry, patch: Edit, message = "") {
+    if (preview) return false;
+    const next = saveEdit(m.id, { expectedRevision: m.edit.revision ?? 0, ...patch }, solo);
+    if (next.revision !== (m.edit.revision ?? 0) + 1) {
+      if (patch.action !== "checkpoint")
+        notify("Change unavailable. Check the current inquiry and try again.");
+      return false;
+    }
     if (message) notify(message);
-    if ("draft" in patch && search && !matchesSearch(m, { ...m.edit, ...patch })) {
+    if (search && next.draft !== m.edit.draft && !matchesSearch(m, next)) {
       setSearch("");
       select(m.id);
-      if (!message) notify("Search cleared to keep this conversation open");
+      if (!message) notify("Search cleared to keep this inquiry open");
     }
-    if (patch.status || (tab === "Drafts" && "draft" in patch && !patch.draft)) {
-      // Keep the same thread open when a reply leaves its current view.
-      if (tab !== "All") {
-        setTab(
-          patch.status === "Approved" || patch.status === "Needs review" || patch.status === "Junk"
-            ? patch.status
-            : "All",
+    const changed = inbox({ ...data, edits: { ...data.edits, [m.id]: next } }, solo).find(
+      (item) => item.id === m.id,
+    )!;
+    if (patch.attributes && search && !matchesSearch(changed, next)) setSearch("");
+    const moved = !inView(changed, tab);
+    const replyChanged = patch.action && patch.action !== "checkpoint";
+    if (
+      moved ||
+      patch.inbound ||
+      patch.close ||
+      patch.terms ||
+      patch.attributes ||
+      replyChanged ||
+      patch.restore ||
+      patch.creatorId ||
+      "riskReviewedBy" in patch ||
+      "junk" in patch
+    ) {
+      if (moved) {
+        setTab(changed.status === "Closed" ? "All" : changed.status);
+        setFilters([]);
+      } else if (hasFilters) {
+        // Keep unrelated filters when approval, assignment or a warning changes.
+        setFilters(
+          groups.flatMap(({ name, selected }) => {
+            const matching = selected.filter((option) => matches(changed, option));
+            return name === "Message state" || !matching.length ? matching : selected;
+          }),
         );
-        setFilters([]);
-      } else if ("riskReviewedBy" in patch) {
-        setFilters([]);
-      } else if (filters.includes("Unread") && patch.read) {
-        setFilters(filters.filter((f) => f !== "Unread"));
       }
       select(m.id);
       requestAnimationFrame(() => {
@@ -243,6 +314,7 @@ function WorkspaceView({
           ?.scrollIntoView({ block: "nearest" });
       });
     }
+    return true;
   }
   function go(name: string) {
     notify("");
@@ -253,16 +325,16 @@ function WorkspaceView({
   }
   const active = !!(search || hasFilters || creator !== all);
   const empty = !records.length
-    ? "No conversations yet"
+    ? "No inquiries yet"
     : search
-      ? "No matching conversations"
+      ? "No matching inquiries"
       : hasFilters
-        ? "No conversations match these filters"
+        ? "No inquiries match these filters"
         : creator !== all
-          ? "No conversations for " + creator + " in this view"
-          : tab === "Priority"
+          ? "No inquiries for " + creator + " in this view"
+          : tab === "Action needed"
             ? "You’re all caught up"
-            : "No conversations in " + tab;
+            : "No inquiries in " + tab;
   return (
     <div
       className={
@@ -295,7 +367,9 @@ function WorkspaceView({
             label="Search workspace"
             type="search"
             icon={<Search />}
-            placeholder={page === "Playbook" ? "Search creators" : "Search conversations, brands…"}
+            placeholder={
+              page === "Playbook" ? "Search creators" : "Search inquiries by #, campaign, brand or creator"
+            }
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -304,13 +378,14 @@ function WorkspaceView({
           />
         )}
         <div className="account">
-          {!preview && (
-            <span
-              className="simulationNotice"
-              title="Sending is simulated. No email leaves this tab."
-            >
-              Demo<span> · Sending simulated</span>
-            </span>
+          {data.remote ? (
+            <ConnectionStatus onRefresh={() => refreshReader((v) => v + 1)} />
+          ) : (
+            !preview && (
+              <span className="simulationNotice" title="Sending is simulated. No email leaves this tab.">
+                Demo<span> · Sending simulated</span>
+              </span>
+            )
           )}
           <MenuButton label="Notifications" icon={<Bell />}>
             <b>Notifications</b>
@@ -322,7 +397,7 @@ function WorkspaceView({
                   </b>
                   <small>
                     {m.creator && m.creator + " · "}
-                    {reviewReason(m)}
+                    {m.nextAction}
                   </small>
                 </span>
               </button>
@@ -339,12 +414,36 @@ function WorkspaceView({
             }
           >
             <b>{identity}</b>
-            <small>{solo ? "Creator" : "Talent manager"} · Local demo</small>
+            <small>
+              {solo ? "Creator" : "Talent manager"} · {data.remote ? "Connected to API" : "Local demo"}
+            </small>
             <hr />
-            <Link to={solo ? "/inbox?role=manager" : "/inbox?role=creator"}>
-              Switch to {workspaceUser(data, !solo).identity}
+            {!data.remote && (
+              <>
+                {!data.independent && data.reviewerAvailable && (
+                  <Link to={solo ? "/inbox?role=manager" : "/inbox?role=creator"}>
+                    Switch to {workspaceUser(data, !solo).identity}
+                  </Link>
+                )}
+                <button
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        "Reset the demo to switch workspaces? Unsent edits and session history will be cleared.",
+                      )
+                    ) {
+                      resetDemo(!data.independent);
+                      reset();
+                    }
+                  }}
+                >
+                  {data.independent ? "Use managed demo" : "Use independent creator demo"}
+                </button>
+              </>
+            )}
+            <Link reloadDocument={!!data.remote} to="/login">
+              Sign out
             </Link>
-            <Link to="/login">Sign out</Link>
           </MenuButton>
         </div>
       </HeaderActions>
@@ -352,33 +451,29 @@ function WorkspaceView({
         {!preview && (
           <>
             {menu && (
-              <button
-                className="scrim"
-                aria-label="Close navigation"
-                onClick={() => setMenu(false)}
-              />
+              <button className="scrim" aria-label="Close navigation" onClick={() => setMenu(false)} />
             )}
             <nav className="rail" aria-label="Workspace">
-              {pages.map(([name, Icon]) => (
-                <button
-                  className="plain"
-                  key={name}
-                  aria-current={name === page ? "page" : undefined}
-                  aria-label={name}
-                  onClick={() => go(name)}
-                >
-                  <Icon />
-                  <span>{name}</span>
-                  {name === "Inbox" && priority.length > 0 && (
-                    <Badge variant="info">{priority.length}</Badge>
-                  )}
-                </button>
-              ))}
+              {pages
+                .filter(([name]) => !data.remote || name !== "Playbook")
+                .map(([name, Icon]) => (
+                  <button
+                    className="plain"
+                    key={name}
+                    aria-current={name === page ? "page" : undefined}
+                    aria-label={name}
+                    onClick={() => go(name)}
+                  >
+                    <Icon />
+                    <span>{name}</span>
+                    {name === "Inbox" && actionable.length > 0 && (
+                      <Badge variant="info">{actionable.length}</Badge>
+                    )}
+                  </button>
+                ))}
               <button
                 className="plain collapse"
-                aria-label={
-                  menu ? "Close navigation" : collapsed ? "Expand sidebar" : "Collapse sidebar"
-                }
+                aria-label={menu ? "Close navigation" : collapsed ? "Expand sidebar" : "Collapse sidebar"}
                 aria-expanded={menu || !collapsed}
                 onClick={() => {
                   if (!menu) collapse(!collapsed);
@@ -395,9 +490,11 @@ function WorkspaceView({
             <section className="secondaryPage">
               <h2>{page}</h2>
               <div className="tools">
-                {(solo
-                  ? ["My account", "Connected inboxes"]
-                  : ["My account", "Workspace settings", "Connected inboxes"]
+                {(data.remote
+                  ? ["My account", ...(data.remote.admin ? ["Inquiry configuration"] : [])]
+                  : solo
+                    ? ["My account", "Connected inboxes"]
+                    : ["My account", "Workspace settings", "Connected inboxes", "Inquiry configuration"]
                 ).map((section) => (
                   <button
                     className="plain"
@@ -409,17 +506,47 @@ function WorkspaceView({
                   </button>
                 ))}
               </div>
-              {setting === "My account" ? (
+              {setting !== "Inquiry configuration" && (
+                <>
+                  <p>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={data.assistant}
+                        onChange={(e) => setAssistant(e.target.checked)}
+                      />{" "}
+                      Enable writing assistant
+                    </label>
+                  </p>
+                  {!solo && !data.remote && (
+                    <p>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={data.reviewerAvailable}
+                          onChange={(e) => setReviewer(e.target.checked)}
+                        />{" "}
+                        Allow {workspaceUser(data, true).identity} to review replies
+                      </label>
+                    </p>
+                  )}
+                </>
+              )}
+              {setting === "Inquiry configuration" && (data.remote ? data.remote.admin : !solo) ? (
+                <Suspense fallback={<p>Loading commercial terms…</p>}>
+                  <TemplateSettings records={records} demo={!data.remote} />
+                </Suspense>
+              ) : setting === "My account" ? (
                 <p>
                   {identity} · {solo ? "Creator" : "Talent manager"}
                 </p>
               ) : setting === "Workspace settings" ? (
-                <label>
-                  Default reply tone{" "}
-                  <select value={tone} onChange={(e) => setTone(e.target.value)}>
+                <label className="preference">
+                  Default reply tone
+                  <Select value={tone} onChange={(e) => setTone(e.target.value)}>
                     <option>Friendly</option>
                     <option>Formal</option>
-                  </select>
+                  </Select>
                 </label>
               ) : (
                 <>
@@ -428,10 +555,7 @@ function WorkspaceView({
                     <Button
                       variant="secondary"
                       onClick={() => {
-                        if (
-                          enabled &&
-                          !window.confirm("Unload sample conversations? Saved drafts will remain.")
-                        )
+                        if (enabled && !window.confirm("Unload sample inquiries? Saved drafts will remain."))
                           return;
                         setEnabled(!enabled);
                         reset();
@@ -454,9 +578,7 @@ function WorkspaceView({
                   <Avatar name={p.name} />
                   <span className="recordName">
                     <b>{p.name}</b>
-                    <small>
-                      {preferenceDrafts[preferenceKey(p.id)] ? "Unsaved changes" : p.focus}
-                    </small>
+                    <small>{preferenceDrafts[preferenceKey(p.id)] ? "Unsaved changes" : p.focus}</small>
                   </span>
                 </>
               )}
@@ -488,7 +610,7 @@ function WorkspaceView({
                       setPreferenceDraft(key);
                       notify(
                         moved
-                          ? `${moved} ${moved === 1 ? "reply" : "replies"} moved to ${values.approvalRequired ? "Needs review" : "Drafts"}`
+                          ? `${moved} ${moved === 1 ? "reply" : "replies"} ${values.approvalRequired ? "awaiting your approval" : "returned to editing"}`
                           : "Preferences updated for this session",
                       );
                     }}
@@ -536,7 +658,7 @@ function WorkspaceView({
                     </section>
                     <section>
                       <h3>Communication preferences</h3>
-                      {solo && (
+                      {solo && !data.independent && (
                         <label className="organic">
                           <input
                             type="checkbox"
@@ -550,8 +672,8 @@ function WorkspaceView({
                       {solo && values.approvalRequired !== p.approvalRequired && (
                         <p role="status">
                           {values.approvalRequired
-                            ? "Unsent replies approved without you will move to Needs review."
-                            : "Replies awaiting your approval will return to Drafts."}
+                            ? "Unsent replies approved without you will need your review in Action needed."
+                            : "Replies awaiting your approval will become editable drafts."}
                         </p>
                       )}
                       <div className="preference">
@@ -570,20 +692,14 @@ function WorkspaceView({
                       </div>
                     </section>
                     {draft && (
-                      <p role="status">
-                        Unsaved changes. The inbox still uses your saved preferences.
-                      </p>
+                      <p role="status">Unsaved changes. The inbox still uses your saved preferences.</p>
                     )}
                     <div className="tools">
                       <Button size="sm" type="submit" disabled={!draft}>
                         Save preferences
                       </Button>
                       {draft && (
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => setPreferenceDraft(key)}
-                        >
+                        <Button size="sm" variant="secondary" onClick={() => setPreferenceDraft(key)}>
                           Discard changes
                         </Button>
                       )}
@@ -639,10 +755,32 @@ function WorkspaceView({
               }
             >
               <div className="panels">
-                <section className="queue">
+                <section className={table ? "queue tableQueue" : "queue"} hidden={table && !!mail}>
                   <div className="listHead">
-                    <b>Conversations</b>
-                    <MenuButton label="Sort conversations" icon={<ArrowUpDown />}>
+                    <b>Inquiries</b>
+                    {!preview && (
+                      <button
+                        className="plain viewToggle"
+                        aria-label={table ? "Show split view" : "Show table view"}
+                        title={table ? "Show split view" : "Show table view"}
+                        onClick={() => {
+                          preservePreview();
+                          setTable(!table);
+                          setReading(false);
+                        }}
+                      >
+                        {table ? <Columns2 /> : <Table2 />}
+                      </button>
+                    )}
+                    {table && (
+                      <ColumnChooser
+                        columns={columns}
+                        extra={extra}
+                        change={setColumns}
+                        showCreator={!solo && creator === all}
+                      />
+                    )}
+                    <MenuButton label="Sort inquiries" icon={<ArrowUpDown />}>
                       {sorts.map((x) => (
                         <button
                           key={x}
@@ -657,11 +795,7 @@ function WorkspaceView({
                       ))}
                     </MenuButton>
                     <MenuButton
-                      label={
-                        filterCount
-                          ? `Filter conversations, ${filterCount} active`
-                          : "Filter conversations"
-                      }
+                      label={filterCount ? `Filter inquiries, ${filterCount} active` : "Filter inquiries"}
                       icon={
                         <span className="filterIcon">
                           <ListFilter />
@@ -671,7 +805,7 @@ function WorkspaceView({
                     >
                       <div className="filterMenu" tabIndex={-1}>
                         <div className="filterTitle">
-                          <strong>{hasFilters ? "Filters" : "All conversations"}</strong>
+                          <strong>{hasFilters ? "Filters" : "All inquiries"}</strong>
                           {hasFilters && <button onClick={clearFilters}>Clear all</button>}
                         </div>
                         {Object.entries(filterGroups).map(([name, options]) => (
@@ -691,7 +825,7 @@ function WorkspaceView({
                                     preservePreview();
                                   }}
                                 />
-                                {option}
+                                {option.replace(/^type:/, "")}
                               </label>
                             ))}
                           </fieldset>
@@ -723,139 +857,93 @@ function WorkspaceView({
                             select("");
                           }}
                         >
-                          {hasFilters
-                            ? "Clear filters"
-                            : search
-                              ? "Clear search"
-                              : "Show all creators"}
+                          {hasFilters ? "Clear filters" : search ? "Clear search" : "Show all creators"}
                         </Button>
                       ) : (
-                        <>
-                          {tab === "Priority" && <p>No priority conversations remaining.</p>}
-                          <p>
-                            {count("Approved")} approved · {count("Needs review")} need review
-                          </p>
-                          {review.length > 0 && tab !== "Needs review" && (
-                            <Button onClick={() => changeTab("Needs review")}>
-                              View items needing review
-                            </Button>
-                          )}
-                          <button className="plain" onClick={() => reset()}>
-                            View all emails
-                          </button>
-                        </>
+                        <button className="plain" onClick={() => reset()}>
+                          View all inquiries
+                        </button>
                       )}
                     </section>
                   )}
-                  {list.map((m) => (
-                    <div className="item" key={m.id}>
-                      <button
-                        className="conversation"
-                        aria-pressed={m.id === mail?.id}
-                        onClick={() => {
-                          select(m.id);
-                          if (m.unread && !filters.includes("Unread")) save(m, { read: true });
-                        }}
-                      >
-                        <Avatar name={m.brand} color={m.color} />
-                        <span className="summary">
-                          <time>{m.time}</time>
-                          <strong
-                            className={m.unread ? "unread" : ""}
-                            aria-label={m.unread ? "Unread, " + m.brand : undefined}
-                          >
-                            {m.brand} {m.edit.star && "★"}
-                          </strong>
-                          <span>{m.subject}</span>
-                          <small>
-                            {m.status === "Approved" ? (
-                              tab !== "Approved" && <b className="approvedCue">Approved · </b>
-                            ) : m.edit.draft ? (
-                              <b>
-                                {m.status === "Needs review" && !m.flagged
-                                  ? "Approval requested"
-                                  : "Draft"}{" "}
-                                ·{" "}
-                              </b>
-                            ) : m.edit.sent?.length ? (
-                              <b>Sent · </b>
-                            ) : null}
-                            {previewText(m)}
-                          </small>
-                          <span className="meta">
-                            {!solo &&
-                              (m.creatorId ? (
-                                <span>{m.creator}</span>
-                              ) : (
-                                <Badge variant="warning">Unassigned</Badge>
-                              ))}
-                            {m.status === "Junk" ? (
-                              <Badge>Junk</Badge>
-                            ) : m.flagged ? (
-                              <Badge variant="danger">Suspicious</Badge>
-                            ) : m.failed ? (
-                              <Badge variant="warning">{reviewReason(m)}</Badge>
-                            ) : m.low ? (
-                              <Badge variant="warning">{m.fee} · Low offer</Badge>
-                            ) : (
-                              <b>{m.fee || "Budget missing"}</b>
-                            )}
-                          </span>
-                        </span>
-                      </button>
-                      {m.id !== mail?.id && (
-                        <div className="quick">
-                          <StarButton m={m} save={(patch, notice) => save(m, patch, notice)} />
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                  {!!list.length && (
+                    <InquiryList
+                      columns={columns}
+                      extra={extra}
+                      list={list}
+                      selected={mail?.id ?? selected}
+                      showCreator={!solo && creator === all}
+                      table={table}
+                      choose={choose}
+                      save={save}
+                    />
+                  )}
                 </section>
                 {mail ? (
-                  <Conversation
-                    key={mail.id}
-                    solo={solo}
-                    m={mail}
-                    identity={identity}
-                    retry={async () => {
-                      if (tab === "Needs review") changeTab("All");
-                      select(mail.id);
-                      await retryAnalysis(mail.id);
-                      notify(`${mail.brand} · Analysis ready in Priority`);
-                    }}
-                    save={(...args) => save(mail, ...args)}
-                    notify={notify}
-                    assignment={
-                      !solo && (!mail.creatorId || (mail.edit.creatorId && !mail.edit.sent?.length))
-                        ? {
-                            people,
-                            assign: ({ id, name }) => {
-                              save(
-                                mail,
-                                {
-                                  creatorId: id,
-                                  read: true,
-                                  stage: undefined,
-                                  draft: undefined,
-                                  approvedBy: undefined,
-                                  status: "Priority",
-                                },
-                                "Creator assigned",
-                              );
-                              if (creator !== all) setCreator(name);
-                              setSearch("");
-                            },
-                          }
-                        : undefined
-                    }
-                    defaultTone={mail.creatorTone || tone}
-                    back={() => setReading(false)}
-                  />
+                  <Suspense fallback={<article className="thread" aria-busy="true" />}>
+                    <Conversation
+                      key={readerVersion + ":" + mail.id}
+                      m={mail}
+                      records={records}
+                      openRecord={open}
+                      resolveReview={() => {
+                        go("Settings");
+                        setSetting(data.remote ? "My account" : "Workspace settings");
+                      }}
+                      duplicate={() => {
+                        const id = demoDuplicate(mail.id);
+                        reset("All");
+                        select(id);
+                        notify("Demo copy created. Close as Duplicate to link the original.");
+                      }}
+                      identity={identity}
+                      table={table}
+                      retry={async () => {
+                        select(mail.id);
+                        await retryAnalysis(mail.id, solo);
+                        notify(`${mail.brand} · Analysis ready`);
+                      }}
+                      save={(...args) => save(mail, ...args)}
+                      notify={notify}
+                      assignment={
+                        !solo &&
+                        !mail.edit.sent?.length &&
+                        !mail.edit.duplicates?.length &&
+                        mail.status !== "Closed"
+                          ? {
+                              people,
+                              assign: ({ id, name }) => {
+                                save(
+                                  mail,
+                                  { creatorId: id, read: true, confirmed: true },
+                                  `Assigned to ${name}`,
+                                );
+                                if (creator !== all) setCreator(name);
+                                setSearch("");
+                              },
+                            }
+                          : undefined
+                      }
+                      defaultTone={mail.creatorTone || tone}
+                      back={() => {
+                        setReading(false);
+                        requestAnimationFrame(() =>
+                          work.current
+                            ?.querySelector<HTMLElement>(
+                              '[aria-pressed="true"].conversation, .inquiryTable [aria-current="true"]',
+                            )
+                            ?.focus(),
+                        );
+                      }}
+                    />
+                  </Suspense>
                 ) : (
-                  <>
-                    <article className="thread" aria-hidden="true" />
-                    <aside className="analysisPanel" aria-hidden="true" />
-                  </>
+                  !showTable && (
+                    <>
+                      <article className="thread" aria-hidden="true" />
+                      <aside className="dealDetails" aria-hidden="true" />
+                    </>
+                  )
                 )}
               </div>
             </Tabs>

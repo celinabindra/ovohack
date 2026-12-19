@@ -8,10 +8,12 @@ import json
 import os
 import sqlite3
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DB = ROOT / "data" / "ovohack.db"
+workspace_id = ContextVar("workspace_id", default="local")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS creators (
@@ -29,11 +31,40 @@ CREATE TABLE IF NOT EXISTS edits (
     data TEXT NOT NULL,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS migrations (data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS templates (
+    version INTEGER PRIMARY KEY, data TEXT NOT NULL, audit TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS inquiry_layout (
+    id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS definition_drafts (
+    actor TEXT PRIMARY KEY, data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS inquiries (
+    id TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
+    data TEXT NOT NULL, initial_terms TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS receipts (
+    actor TEXT, id TEXT, payload TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY(actor,id)
+);
+CREATE TABLE IF NOT EXISTS outbox (
+    id TEXT PRIMARY KEY, inquiry TEXT NOT NULL REFERENCES messages(id), version INTEGER NOT NULL,
+    status TEXT NOT NULL, payload TEXT NOT NULL, log TEXT NOT NULL, UNIQUE(inquiry,version)
+);
+CREATE TABLE IF NOT EXISTS mail_threads (
+    mailbox TEXT, thread TEXT, inquiry TEXT NOT NULL REFERENCES messages(id),
+    PRIMARY KEY(mailbox,thread)
+);
 """
 
 
 def db_path() -> Path:
-    return Path(os.environ.get("OVOHACK_DB", DEFAULT_DB))
+    path = Path(os.environ.get("OVOHACK_DB", DEFAULT_DB))
+    name = workspace_id.get()
+    return (
+        path if name == "local" else path.with_name(f"{path.stem}.{name}{path.suffix}")
+    )
 
 
 @contextmanager
@@ -53,27 +84,46 @@ def connect():
 def init_db() -> None:
     with connect() as conn:
         conn.executescript(SCHEMA)
+        template = ROOT / "src/frontend/mocks/data/terms.json"
+        conn.execute(
+            "INSERT OR IGNORE INTO templates VALUES(1,?,?)",
+            (
+                template.read_text(encoding="utf-8"),
+                json.dumps(
+                    {"version": 1, "actor": "Deal Desk", "reason": "Default template"}
+                ),
+            ),
+        )
 
 
 def upsert_creators(creators: list[dict]) -> int:
     with connect() as conn:
         conn.executemany(
-            "INSERT INTO creators (id, data) VALUES (?, ?) "
-            "ON CONFLICT(id) DO UPDATE SET data = excluded.data",
+            "INSERT INTO creators (id, data) VALUES (?, ?) ON CONFLICT(id) DO NOTHING",
             [(c["id"], json.dumps(c)) for c in creators],
         )
     return len(creators)
 
 
 def upsert_messages(messages: list[dict]) -> int:
-    """Insert or update messages. Running it twice never creates duplicates."""
+    """Insert new messages without changing reviewed evidence on re-import."""
     with connect() as conn:
         conn.executemany(
             "INSERT INTO messages (id, creator, received, data) VALUES (?, ?, ?, ?) "
-            "ON CONFLICT(id) DO UPDATE SET creator = excluded.creator, "
-            "received = excluded.received, data = excluded.data",
-            [(m["id"], m.get("creatorId") or m.get("creator"), m.get("received"), json.dumps(m)) for m in messages],
+            "ON CONFLICT(id) DO NOTHING",
+            [
+                (
+                    m["id"],
+                    m.get("creatorId") or m.get("creator"),
+                    m.get("received"),
+                    json.dumps(m),
+                )
+                for m in messages
+            ],
         )
+        from backend.workflow import pin
+
+        pin(conn)
     return len(messages)
 
 
@@ -90,38 +140,15 @@ def list_creators() -> list[dict]:
 
 def list_messages() -> list[dict]:
     with connect() as conn:
-        rows = conn.execute("SELECT data FROM messages ORDER BY received DESC").fetchall()
+        rows = conn.execute(
+            "SELECT data FROM messages ORDER BY received DESC"
+        ).fetchall()
     return [json.loads(r["data"]) for r in rows]
 
 
 def get_message(message_id: str) -> dict | None:
     with connect() as conn:
-        row = conn.execute("SELECT data FROM messages WHERE id = ?", (message_id,)).fetchone()
+        row = conn.execute(
+            "SELECT data FROM messages WHERE id = ?", (message_id,)
+        ).fetchone()
     return json.loads(row["data"]) if row else None
-
-
-def get_edits() -> dict[str, dict]:
-    with connect() as conn:
-        rows = conn.execute("SELECT id, data FROM edits").fetchall()
-    return {r["id"]: json.loads(r["data"]) for r in rows}
-
-
-def save_edit(message_id: str, patch: dict) -> dict:
-    """Merge a partial edit into what is already saved and return the result."""
-    with connect() as conn:
-        row = conn.execute("SELECT data FROM edits WHERE id = ?", (message_id,)).fetchone()
-        merged = {**(json.loads(row["data"]) if row else {}), **patch}
-        conn.execute(
-            "INSERT INTO edits (id, data) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET "
-            "data = excluded.data, updated_at = CURRENT_TIMESTAMP",
-            (message_id, json.dumps(merged)),
-        )
-    return merged
-
-
-def clear_inbox() -> None:
-    """Remove all messages, creators and edits before loading a new dataset."""
-    with connect() as conn:
-        conn.execute("DELETE FROM edits")
-        conn.execute("DELETE FROM messages")
-        conn.execute("DELETE FROM creators")

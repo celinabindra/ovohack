@@ -1,5 +1,6 @@
 [
   {
+    "number": 1042,
     "brand": "Northline",
     "sender": "Mia Ellis",
     "subject": "Summer campaign partnership",
@@ -37,6 +38,7 @@
     "signature": "Best,\nMia Ellis"
   },
   {
+    "number": 1041,
     "brand": "Forma",
     "sender": "Theo Lin",
     "subject": "Studio tour collaboration",
@@ -52,6 +54,7 @@
     "signature": "Best,\nTheo Lin"
   },
   {
+    "number": 1040,
     "brand": "Orbit Audio",
     "sender": "Liv Diaz",
     "subject": "Headphone launch",
@@ -67,6 +70,7 @@
     "signature": "Best,\nLiv Diaz"
   },
   {
+    "number": 1039,
     "brand": "Moss Supply",
     "sender": "Cal Bell",
     "subject": "Paid ambassador invitation",
@@ -82,6 +86,7 @@
     "signature": "Best,\nCal Bell"
   },
   {
+    "number": 1038,
     "brand": "Paperwave",
     "sender": "Sam Dean",
     "subject": "Design series follow-up",
@@ -117,6 +122,7 @@
     "signature": "Best,\nSam Dean"
   },
   {
+    "number": 1037,
     "brand": "Reach Club",
     "sender": "Alex Fox",
     "subject": "Grow followers overnight",
@@ -133,6 +139,7 @@
   },
   {
     "id": "Fieldwork-0",
+    "number": 1036,
     "brand": "Fieldwork",
     "sender": "Nina Hill",
     "creatorId": "ava-chen",
@@ -148,6 +155,7 @@
   },
   {
     "id": "Lumen-1",
+    "number": 1035,
     "brand": "Lumen",
     "sender": "Jake Lee",
     "creatorId": "leo-park",
@@ -163,6 +171,7 @@
   },
   {
     "id": "Saffron-2",
+    "number": 1034,
     "brand": "Saffron",
     "sender": "Ari Moss",
     "creatorId": "mia-rivera",
@@ -178,6 +187,7 @@
   },
   {
     "id": "Pace-3",
+    "number": 1033,
     "brand": "Pace",
     "sender": "Jun Hall",
     "creatorId": "james-wu",
@@ -193,6 +203,7 @@
   },
   {
     "id": "Tidal-4",
+    "number": 1032,
     "brand": "Tidal",
     "sender": "Liv Ray",
     "creatorId": "ava-chen",
@@ -228,6 +239,7 @@
   },
   {
     "id": "Vertex-5",
+    "number": 1031,
     "brand": "Vertex",
     "sender": "Ian Su",
     "creatorId": "leo-park",
@@ -243,6 +255,7 @@
   },
   {
     "id": "Orchard-6",
+    "number": 1030,
     "brand": "Orchard",
     "sender": "Clara Yu",
     "creatorId": "mia-rivera",
@@ -258,6 +271,7 @@
   },
   {
     "id": "Summit-7",
+    "number": 1029,
     "brand": "Summit",
     "sender": "Eli Blair",
     "creatorId": "james-wu",
@@ -273,6 +287,7 @@
   },
   {
     "id": "Alpine-8",
+    "number": 1028,
     "brand": "Alpine",
     "sender": "Mae Sun",
     "creatorId": "ava-chen",
@@ -288,6 +303,7 @@
   },
   {
     "id": "Studio Six-9",
+    "number": 1027,
     "brand": "Studio Six",
     "sender": "Alex Jay",
     "creatorId": "leo-park",
@@ -323,6 +339,7 @@
   },
   {
     "id": "Fern-10",
+    "number": 1026,
     "brand": "Fern",
     "sender": "Jo Fields",
     "creatorId": "mia-rivera",
@@ -338,6 +355,7 @@
   },
   {
     "id": "Stride-11",
+    "number": 1025,
     "brand": "Stride",
     "sender": "Jill Stone",
     "creatorId": "james-wu",
@@ -353,6 +371,7 @@
   },
   {
     "id": "Northline-12",
+    "number": 1024,
     "brand": "Northline",
     "sender": "Mia Ellis",
     "creatorId": "ava-chen",
@@ -368,6 +387,7 @@
   },
   {
     "id": "Mono-13",
+    "number": 1023,
     "brand": "Mono",
     "sender": "Luke Kent",
     "creatorId": "leo-park",
@@ -403,6 +423,7 @@
   },
   {
     "id": "Feast-14",
+    "number": 1022,
     "brand": "Feast",
     "sender": "Ada Reed",
     "creatorId": "mia-rivera",
@@ -418,6 +439,7 @@
   },
   {
     "id": "Flow-15",
+    "number": 1021,
     "brand": "Flow",
     "sender": "Kai Shaw",
     "creatorId": "james-wu",
@@ -433,6 +455,7 @@
   },
   {
     "id": "Wander-16",
+    "number": 1020,
     "brand": "Wander",
     "sender": "Tia West",
     "creatorId": "ava-chen",
@@ -448,6 +471,7 @@
   },
   {
     "id": "Forma-17",
+    "number": 1019,
     "brand": "Forma",
     "sender": "Theo Lin",
     "creatorId": "leo-park",
@@ -483,6 +507,7 @@
   },
   {
     "id": "Market Row-18",
+    "number": 1018,
     "brand": "Market Row",
     "sender": "May Rice",
     "creatorId": "mia-rivera",
@@ -498,6 +523,7 @@
   },
   {
     "id": "Circuit-19",
+    "number": 1017,
     "brand": "Circuit",
     "sender": "Sid Lane",
     "creatorId": "james-wu",
@@ -513,6 +539,7 @@
   },
   {
     "id": "Vista-20",
+    "number": 1016,
     "brand": "Vista",
     "sender": "Ren Gray",
     "creatorId": "ava-chen",
@@ -528,6 +555,7 @@
   },
   {
     "id": "Canvas-21",
+    "number": 1015,
     "brand": "Canvas",
     "sender": "Ben Walsh",
     "creatorId": "leo-park",
@@ -563,6 +591,7 @@
   },
   {
     "id": "Olive-22",
+    "number": 1014,
     "brand": "Olive",
     "sender": "Ella Li",
     "creatorId": "mia-rivera",
@@ -578,6 +607,7 @@
   },
   {
     "id": "Spoke-23",
+    "number": 1013,
     "brand": "Spoke",
     "sender": "Lou Bell",
     "creatorId": "james-wu",
@@ -593,6 +623,7 @@
   },
   {
     "id": "Waypoint",
+    "number": 1012,
     "brand": "Waypoint",
     "sender": "Nora Diaz",
     "creatorId": null,

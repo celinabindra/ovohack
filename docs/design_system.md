@@ -13,7 +13,7 @@ priorities. This guide covers the UI available in the React app today.
 - **Match density to the task.** Use generous space on the homepage and compact
   rows in the inbox. Separate panes with fine borders. Reserve shadows for
   elements that sit above the page.
-- **Name the outcome.** Use “Approved locally” for demo approvals. Never imply
+- **Name the outcome.** Use “Approved · Not sent” for approvals. Never imply
   that a message was sent.
 
 ### Closed-loop UX
@@ -26,8 +26,8 @@ including icon buttons, menu items and automatic actions such as draft saving.
 - **After acting**, show the result where the user is looking. Use a brief
   confirmation for copying. Keep ongoing states such as “Awaiting creator
   approval” visible after the confirmation disappears.
-- **When the view changes**, keep the user oriented. If approval moves a
-  reply out of Drafts, keep the conversation open and identify its new state.
+- **When the view changes**, keep the user oriented. When a request moves
+  to Waiting, keep the inquiry open and show who needs to respond.
   If a filter empties the list, explain the empty result and offer a way to
   clear the filter. Clear any unrelated message from the reader.
 - **When something goes wrong**, explain what happened and give a specific
@@ -36,6 +36,27 @@ including icon buttons, menu items and automatic actions such as draft saving.
 
 Check the loop with a keyboard and on a narrow screen. Users should be able
 to find the result after a notice disappears, without relying on hover or color.
+
+### Contextual relevance
+
+> Information should appear where the user needs it, when they need it.
+
+Start with the decision the user is making. Keep the facts that affect that
+decision visible. Reveal supporting details on demand.
+
+| Area | User’s question | What to show |
+| --- | --- | --- |
+| Inquiry list | What should I open next? | Brand, campaign, creator when routing matters, lifecycle status, sender warnings and the offer with its source. |
+| Conversation | What did each person say? | Messages and attachments in order, with full addresses available from the recipient chevron. |
+| Inquiry details | Does the offer work for this creator? | Stated terms, missing details and the creator’s Playbook assessment. |
+| Composer | What am I about to send, and to whom? | Sending identity, recipients, reply, attachments and any required approval. |
+| History | What changed, when and who made the change? | Dated actions, reply versions and the exact version reviewed or sent. |
+
+**Every piece of information must justify both its presence and its placement.**
+When reviewing a screen, ask what the user would lose if you removed a repeated
+detail. When a manager filters the inbox by Ava Chen, omit “Creator · Ava Chen”
+from each row. Keep Ava’s name in **From** so the manager can verify whose
+account will send the reply.
 
 ## 2. Color and emphasis
 
@@ -94,8 +115,8 @@ for strong emphasis. Default body and heading line heights are 1.6 and 1.1.
 - Use `--control-border` for a 1 px outline. Radius tokens `--radius-sm`,
   `--radius-md`, `--radius-lg` and `--radius-xl` are 6, 10, 16 and 24 px.
   Use `--radius-pill` for fully rounded labels.
-- Use `--shadow-action` for the primary action and `--shadow-raised` for
-  elevated surfaces such as notifications.
+- Use `--shadow-action` for the primary action, `--shadow-menu` for dropdowns
+  and `--shadow-raised` for elevated surfaces such as notifications.
 
 ### Shared workspace layout
 
@@ -114,17 +135,40 @@ identifies the current role and provides the demo switch. Clear role-specific
 filters, selection and open forms when switching. Keep saved changes in the
 shared session. Role-specific visibility is a demo convention, not access control.
 
-In Inbox, reserve horizontal tabs for status. Search and manager creator
-selection affect counts. Filter and sort controls in Conversations act on
-the current list. Mark an unidentified inquiry **Unassigned** and show the
-roster picker and **Assign creator** in place of the reply composer. Never
-preselect a creator. Show a single stage control in Deal intelligence for
-eligible offers. Keep stage separate from approval and out of list rows.
+Use the horizontal Inbox tabs for **Action needed**, **Waiting**, **Drafts**,
+**All** and **Junk**. Search and manager creator selection affect counts.
+Inquiries toolbar filters and sorting affect only the current list. **Priority**
+is a sort option. **Approved** and **Awaiting approval** filter unsent replies.
+
+Keep the split list and optional full-width table on the same inquiry IDs.
+In the split list, align the brand, number, last email date and star at the top.
+Give the subject its own line. Show a muted **Creator · Ava Chen** only when routing
+is useful. Omit it when the manager filters by creator and in a creator's own inbox.
+End with a plain-text lifecycle status on the left and an offer on the right.
+Show the same status in both views and the reader. Keep approval, delivery
+and sender warnings distinct from lifecycle. Reserve commands for controls.
+Mark quoted amounts **In email** until verified. Emphasize verified amounts
+and identify agreed offers. Omit missing amounts in the list and use a dash
+in the table. Keep sender warnings visible even if Status is hidden.
+Use heavier brand, subject and date text for unread mail. The shaded row
+and dark leading edge identify the open inquiry independently. Toggling the
+star leaves the read state unchanged. The table offers separate publication and delivery columns.
+Opening a row and returning must preserve the list context.
+
+Keep the inquiry number, star and actions above the scrolling reader.
+**Conversation** holds the email thread and editor. **Notes** identifies the
+internal audience before entry. **History** shows dated activity and reply
+versions. Show the recipient and content before offering restoration as a
+new draft. Keep approval tied to the reviewed version.
+
+Mark an unidentified inquiry **Unassigned**. Direct the manager to
+**Inquiry details → Creator** before enabling Reply. Start the picker empty
+and require **Assign creator**. Confirm any reassignment. Keep stage changes
+in Inquiry details and approval in the reply composer.
 
 Identify each notification by brand, campaign, creator when assigned and
-reason for review. Open the exact thread. For a file-only reply, preview
-the filename and count any additional files. Clearing search keeps the
-selected creator.
+reason for review. Open the exact thread. Clearing search keeps the selected
+creator.
 
 In Playbook, start the directory at the first profile. At 1100 px and below,
 show a compact title without a count when the sidebar is hidden. Place one
@@ -141,18 +185,21 @@ dark leading edge and expose it through `aria-pressed`. Show the first visible
 item by default on desktop. When no items match, clear the detail pane and
 show a small status message in the list.
 
-Keep editing controls in the selected detail pane. A list row can summarize
-the same value without repeating its editor. Reuse
-[DealTerms](../src/frontend/inbox/DealTerms.tsx) for confirmed terms and open
-questions. Only make values interactive when the source email is available
-to highlight. Use the same fields and section order when the panel opens as a drawer.
+Use [DealDetails](../src/frontend/inbox/DealDetails.tsx) for the desktop pane
+and the drawer. Lead with **Status**, **Assigned to**, **Creator** and **Type**.
+Group brand, contact name and the original address under **Contact**.
+Show populated **Commercial terms** in the configured order, with a single
+suggestion count and **Review**. Label individual suggestions when mixed with
+verified terms. **Edit** opens the fields for this inquiry. Keep reusable field
+definitions in Settings. Show the deal stage separately, followed by **Playbook
+assessment**. Keep reply actions and the version under review in the reader.
 
 The [workspace layout](../src/frontend/workspace.css) adapts to viewport width.
 
 | Width | Behavior |
 | --- | --- |
 | 1300 px and above | Inbox shows all three panes. Manager Playbook uses two panes. |
-| 761–1299 px | Keep list and detail side by side. Inbox intelligence opens in a drawer. Manager Playbook retains its directory. |
+| 761–1299 px | Keep list and detail side by side. Inquiry details opens in a drawer. Manager Playbook retains its directory. |
 | 760 px and below | Show the list first, then the selected detail with a Back action. Keep Inbox tabs horizontally scrollable. |
 | 680 px and below | Also reduce homepage typography, brand size and button spacing. |
 
@@ -162,9 +209,15 @@ Use the same `EmailMessage` layout for incoming mail, earlier replies and new se
 Show every message in full, oldest first, including newly sent replies.
 Message headers are static.
 
-Show names in message headers. Use local time for today's messages and a
-short date otherwise, including the year only for other years. Keep full
-addresses and the complete UTC timestamp in the recipient popover.
+Use the latest email time in the inquiry list and table. Show `Now` for the
+first minute, then `15m` for minutes, `3h` for hours today, `Yesterday`
+for the previous local day and `Jun 5` for older dates. Include the year
+for dates outside the current year, as in `Jun 5, 2025`.
+
+Show the sender's name and a local timestamp such as
+`Fri, Dec 18, 10:21 PM (3 hours ago)`. Align the timestamp to the right
+when space allows and move it below the name on narrow screens. Keep full
+addresses and the complete local timestamp with timezone in the recipient popover.
 Reserve the chevron for recipient details. Open them in a popover so the body
 and attachments stay aligned under the sender without moving.
 
@@ -176,16 +229,16 @@ a separate remove button.
 | State | Primary action | Other behavior |
 | --- | --- | --- |
 | Reading | Reply | Offer **Writing assistant** only inside the composer. Hide writing controls for blocked inquiries. |
-| Draft | Send or Request approval | Show the assigned From identity, editable To and optional Cc/Bcc. Keep formatting and attachments above Send. Show Draft saved only with content. Disable empty submissions. Confirm discard for nonempty drafts. |
+| Draft | Review reply | Show the assigned From identity, editable To and optional Cc/Bcc. Keep available formatting and attachments above Review reply. Show Draft saved only with content. Disable empty submissions. Confirm discard for nonempty drafts. |
 | Drafts tab | Resume editing | Count threads with unsent work. Clearing the last text and attachment removes the draft without closing the editor. |
 | Writing assistant | Generate suggestion, then Insert into draft or Append to draft | Keep intent unselected until chosen. Preview in a separate dialog. Regenerate, copy, dismiss and Escape leave the draft untouched. |
-| Review | Approve reply | Display the exact text and addresses with a way back to editing. |
-| Approved | Send | Show **Approved locally · Not sent**. Place **Send** away from the previous approval target and focus the status so repeated clicks or keystrokes cannot send. Editing removes the approval. |
+| Review | Approve reply or Request approval | Display the exact text and addresses with a way back to editing. |
+| Approved | Send | Show **Approved · Not sent**. Place **Send** away from the previous approval target and focus the status so repeated clicks or keystrokes cannot send. Editing removes the approval. |
 | Sent | Reply | Label simulated replies **Sent · Demo** and indicate simulated sending in the workspace header. |
 
 Keep the same conversation in view when approval changes its tab. Preserve
 the user's text and line breaks. Do not render a draft or approval as sent
-mail. The demo labels Send as simulated. Keep optional review in the menu beside Send. Never require a separate Save draft action.
+mail. The demo labels Send as simulated. Require review before approval and a separate send action after approval. Never require a separate Save draft action.
 
 ## 5. React components
 
@@ -210,11 +263,31 @@ export function ReviewActions({ draft, approve }: { draft: string; approve: () =
 | Component | Usage |
 | --- | --- |
 | [Button and ButtonLink](../src/frontend/components/ui/Button.tsx) | Use a button for actions and a link with `href` for navigation. Both accept `primary`, `secondary`, `contrast`, `ghost` or `danger` and sizes `sm`, `md` or `lg`. Defaults are `primary` and `md`. Buttons default to `type="button"`. |
-| [Input and Select](../src/frontend/components/ui/Fields.tsx) | Provide a required accessible `label`, optional `icon` and native control props. Pass native `option` children to Select. |
+| [Input and Select](../src/frontend/components/ui/Fields.tsx) | Give Input a `label`. Give Select a `label` or wrap it in a visible `<label>`. Both accept an optional `icon` and native control props. |
 | [Tabs](../src/frontend/components/ui/Tabs.tsx) | Supply a `label`, unique string `items`, a selected `value` and `onChange`. Children render in the active panel. Use `count` for totals and `actions` for adjacent filters. |
 | [Badge](../src/frontend/components/ui/Identity.tsx) | Choose `neutral` (default), `info`, `success`, `warning` or `danger`. Map business states to variants in the feature. |
 | [Avatar](../src/frontend/components/ui/Identity.tsx) | Pass `name` for initials. Use `warm` for the alternate tint or `color` for a square, single-letter monogram. |
 | [Brand](../src/frontend/Brand.tsx) | Shared home link with the Deal Desk mark. Use `compact` only in the embedded preview. |
+
+### Single-choice dropdowns
+
+Use `Select` with native `option` children for fields such as Creator, Status,
+Type, Deal stage and reply tone. Use checkboxes or a multi-select list when
+several values can apply at once.
+
+- The whole field opens the menu. Match its width to the field, keep the
+  chevron clear of the value and wrap long options inside the menu.
+- Use a white surface, a subtle border, `--radius-md` corners and
+  `--shadow-menu`. Inset the rows by 4 px. Use `--choice-height` as the minimum
+  row height (36 px on desktop, 44 px on narrow screens and touch devices).
+- Hover uses `--color-hover`. The current choice keeps a neutral fill and a
+  right-aligned checkmark. Apply the same row treatment to the searchable
+  creator filter and the sort menu.
+- Keep keyboard focus visible independently of selection. In an open field,
+  arrow keys move focus, Enter selects and Escape cancels. Choosing a value
+  follows the field’s existing confirmation or save flow.
+- Animate opening and closing briefly unless the user prefers reduced motion.
+  Browsers without customizable select support keep their native picker.
 
 ## 6. Interaction states
 
@@ -238,7 +311,7 @@ Keep routine icons neutral unless they communicate status or active navigation.
 | State | Expected behavior |
 | --- | --- |
 | Hover and press | Use the component’s built-in feedback. Keep the action identifiable without hovering. |
-| Focus | Preserve the 2 px `--focus-ring`. Fields show focus around the wrapper. Tabs draw it inside the scrollable row. |
+| Focus | Preserve the 2 px `--focus-ring`. Fields show focus around the full control. Tabs draw it inside the scrollable row. |
 | Selected | Use `aria-pressed` for toggle buttons. Tabs manage `aria-selected` and the active panel association. |
 | Disabled | Use native `disabled`. The shared styles reduce opacity to 55%. Explain any blocker near the action. |
 | Busy | Setting `aria-busy` on Button prevents repeat clicks. Supply visible progress text such as “Saving…”. |

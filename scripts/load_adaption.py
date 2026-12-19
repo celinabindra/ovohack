@@ -3,7 +3,7 @@
 Run from the repo root:
     python scripts/load_adaption.py data/raw.jsonl
 
-Replaces whatever is in the inbox. Writes data/adaption/train.jsonl and data/adaption/test.jsonl (80/20, same
+Preserves user edits. Writes data/adaption/train.jsonl and data/adaption/test.jsonl (80/20, same
 split every run), then loads training rows into the database. The test rows
 are kept out of the inbox so accuracy can be measured honestly.
 
@@ -13,15 +13,14 @@ stays readable. Use --inbox 0 to load all of them:
 """
 
 import argparse
-
 import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from backend import db  # noqa: E402
-from backend.adaption import convert_rows, read_rows, split_rows  # noqa: E402
+from arena import batch, load
+from backend.adaption import read_rows, split_rows
 
 OUT = Path(__file__).resolve().parents[1] / "data" / "adaption"
 
@@ -34,20 +33,13 @@ def main(path: str, inbox: int) -> None:
         with open(OUT / f"{name}.jsonl", "w", encoding="utf-8") as file:
             file.writelines(json.dumps(row) + "\n" for row in part)
 
-    creators, conversations, analyses, errors = convert_rows(train)
-    if inbox:
-        conversations, analyses = conversations[:inbox], analyses[:inbox]
-        used = {c["creatorId"] for c in conversations}
-        creators = [c for c in creators if c["id"] in used]
-    by_id = {a["id"]: a for a in analyses}
-    messages = [{**c, **by_id[c["id"]]} for c in conversations]
-    db.init_db()
-    db.clear_inbox()
-    db.upsert_creators(creators)
-    db.upsert_messages(messages)
+    selected = train[:inbox] if inbox else train
+    results = batch(selected, {"ids": []})
+    count = load(selected, results["predictions"])
+    errors = [f"{key}: {reason}" for key, reason in results["errors"].items()]
 
     print(f"Read {len(rows)} rows: {len(train)} train, {len(test)} test.")
-    print(f"Loaded {len(messages)} messages and {len(creators)} creators into the inbox.")
+    print(f"Loaded {count} messages into the inbox.")
     if errors:
         print(f"Skipped {len(errors)} rows that could not be read:")
         for error in errors[:10]:
@@ -57,6 +49,8 @@ def main(path: str, inbox: int) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("path", help="Adaption export (.json or .jsonl)")
-    parser.add_argument("--inbox", type=int, default=80, help="emails to show in the inbox; 0 = all")
+    parser.add_argument(
+        "--inbox", type=int, default=80, help="emails to show in the inbox; 0 = all"
+    )
     args = parser.parse_args()
     main(args.path, args.inbox)

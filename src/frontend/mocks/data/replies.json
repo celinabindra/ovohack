@@ -1,62 +1,62 @@
 {
   "Paperwave": {
-    "status": "Approved",
+    "approval": "approved",
     "draft": {
       "to": "sam@paperwave.example",
       "text": "Hi Sam,\n\nThanks for the details. Could you clarify your usage requirements?\n\nBest,\nLeo Park"
     }
   },
   "Wander-16": {
-    "status": "Approved",
+    "approval": "approved",
     "draft": {
       "to": "tia@wander.example",
       "text": "Hi Tia,\n\nThanks for the note about our carry-on range. Could you confirm the review process and scope of usage?\n\nBest,\nAva Chen"
     }
   },
   "Forma-17": {
-    "status": "Approved",
+    "approval": "approved",
     "draft": {
       "to": "theo@forma.example",
       "text": "Hi Theo,\n\nThanks for the note about our workspace series. Could you confirm the review process and scope of usage?\n\nBest,\nLeo Park"
     }
   },
   "Market Row-18": {
-    "status": "Approved",
+    "approval": "approved",
     "draft": {
       "to": "may@marketrow.example",
       "text": "Hi May,\n\nThanks for the note about our farmers market. Could you confirm the review process and scope of usage?\n\nBest,\nMia Rivera"
     }
   },
   "Circuit-19": {
-    "status": "Approved",
+    "approval": "approved",
     "draft": {
       "to": "sid@circuit.example",
       "text": "Hi Sid,\n\nThanks for the note about our resistance bands. Could you confirm the review process and scope of usage?\n\nBest,\nJames Wu"
     }
   },
   "Vista-20": {
-    "status": "Approved",
+    "approval": "approved",
     "draft": {
       "to": "ren@vista.example",
       "text": "Hi Ren,\n\nThanks for the note about our street photography tour. Could you confirm the review process and scope of usage?\n\nBest,\nAva Chen"
     }
   },
   "Canvas-21": {
-    "status": "Approved",
+    "approval": "approved",
     "draft": {
       "to": "ben@canvas.example",
       "text": "Hi Ben,\n\nThanks for the note about our brush packs. Could you confirm the review process and scope of usage?\n\nBest,\nLeo Park"
     }
   },
   "Olive-22": {
-    "status": "Approved",
+    "approval": "approved",
     "draft": {
       "to": "ella@olive.example",
       "text": "Hi Ella,\n\nThanks for the note about our new olive oils. Could you confirm the review process and scope of usage?\n\nBest,\nMia Rivera"
     }
   },
   "Spoke-23": {
-    "status": "Approved",
+    "approval": "approved",
     "draft": {
       "to": "lou@spoke.example",
       "text": "Hi Lou,\n\nThanks for the note about our commuter bikes. Could you confirm the review process and scope of usage?\n\nBest,\nJames Wu"

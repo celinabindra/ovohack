@@ -1,17 +1,16 @@
-import { money, type Mail, type DealStage } from "../inbox/model";
+import { money, type Inquiry, type DealStage } from "../inbox/model.ts";
 
 export function recommend(
-  item: Pick<Mail, "kind" | "rights">,
+  item: Pick<Inquiry, "kind" | "rights">,
   low: boolean,
   missing: string[],
   rightsConflict: boolean,
   stage: DealStage = "Proposed",
 ) {
-  if (item.kind === "Spam")
-    return "Unsolicited follower promotion. No brand collaboration requested.";
+  if (item.kind === "Spam") return "Unsolicited follower promotion. No brand collaboration requested.";
   switch (stage) {
     case "Declined":
-      return "No reply needed unless the brand reopens the offer.";
+      return "Keep any reply brief and courteous. Avoid making new commitments.";
     case "Paid":
       return "Payment received. Keep this thread for your records.";
     case "Delivered":
@@ -43,20 +42,10 @@ export function recommend(
     .filter(Boolean)
     .join(" ");
 }
-export function suggestReply(
-  m: Mail,
-  intent: string,
-  tone: string,
-  alternate: boolean,
-  rate?: number,
-) {
+export function suggestReply(m: Inquiry, intent: string, tone: string, alternate: boolean, rate?: number) {
   const first = m.sender.split(" ")[0];
   const greeting =
-    tone === "Formal"
-      ? "Dear " + m.sender
-      : tone === "Professional"
-        ? "Hello " + first
-        : "Hi " + first;
+    tone === "Formal" ? "Dear " + m.sender : tone === "Professional" ? "Hello " + first : "Hi " + first;
   const closing =
     tone === "Formal"
       ? "Kind regards"
@@ -65,7 +54,7 @@ export function suggestReply(
         : tone === "Professional"
           ? "Regards"
           : "Best";
-  const terms = [m.work, m.fee].filter(Boolean).join(" for ");
+  const terms = [m.work, m.comparable ? m.fee : ""].filter(Boolean).join(" for ");
   const body: Record<string, string> = {
     Interest:
       "I’m interested in moving forward" +

@@ -18,12 +18,12 @@ export function Select({
   icon,
   className = "",
   ...props
-}: Field & ComponentProps<"select">) {
+}: Partial<Field> & Omit<ComponentProps<"select">, "multiple" | "size">) {
   return (
-    <label className={[styles.field, styles.select, className].join(" ")}>
+    <span className={[styles.select, className].join(" ")}>
       {icon}
-      <select {...props} aria-label={label} />
+      <select aria-label={label} {...props} />
       <ChevronDown aria-hidden />
-    </label>
+    </span>
   );
 }

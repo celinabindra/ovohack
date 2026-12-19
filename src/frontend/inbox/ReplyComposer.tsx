@@ -1,5 +1,6 @@
+import { MailboxAction } from "./MailboxAction";
 import { Addresses, clean, Files, MessageBody } from "./EmailMessage";
-import { useLayoutEffect, useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import {
   Bold,
   Italic,
@@ -8,11 +9,9 @@ import {
   ListOrdered,
   Link2,
   Paperclip,
-  ChevronDown,
   Check,
   Copy,
   RefreshCw,
-  Reply,
   Sparkles,
   Trash2,
   Undo2,
@@ -20,11 +19,10 @@ import {
 } from "lucide-react";
 import { Button, Input, Select } from "../components/ui";
 import { suggestReply } from "../services/workspace";
-import { tones, type ReplyData, type Edit, type Mail } from "./model";
+import { draftVersion, tones, type ReplyData, type Edit, type Inquiry } from "./model";
 
 type Props = {
-  m: Mail;
-  solo: boolean;
+  m: Inquiry;
   defaultTone: string;
   save: (patch: Edit, notice?: string) => void;
 };
@@ -98,12 +96,7 @@ function WritingAssistant({
         <div className="assistantFields">
           <div>
             Reply intent
-            <Select
-              label="Reply intent"
-              value={intent}
-              onChange={(e) => setIntent(e.target.value)}
-              required
-            >
+            <Select label="Reply intent" value={intent} onChange={(e) => setIntent(e.target.value)} required>
               <option value="" hidden>
                 Choose an intent
               </option>
@@ -137,12 +130,7 @@ function WritingAssistant({
           )}
         </div>
         {preview && (
-          <div
-            className="suggestion prose"
-            aria-label="Suggestion preview"
-            role="region"
-            aria-live="polite"
-          >
+          <div className="suggestion prose" aria-label="Suggestion preview" role="region" aria-live="polite">
             {preview}
           </div>
         )}
@@ -168,7 +156,7 @@ function WritingAssistant({
   );
 }
 
-function FormatTools({ attach }: { attach: () => void }) {
+function FormatTools({ attach }: { attach?: () => void }) {
   const tools = [
     ["bold", "Bold", Bold],
     ["italic", "Italic", Italic],
@@ -211,20 +199,22 @@ function FormatTools({ attach }: { attach: () => void }) {
           <Icon />
         </button>
       ))}
-      <button
-        className="plain"
-        title="Attach files"
-        aria-label="Attach files"
-        type="button"
-        onClick={attach}
-      >
-        <Paperclip />
-      </button>
+      {attach && (
+        <button
+          className="plain"
+          title="Attach files"
+          aria-label="Attach files"
+          type="button"
+          onClick={attach}
+        >
+          <Paperclip />
+        </button>
+      )}
     </div>
   );
 }
 
-export function ReplyComposer({ m, defaultTone, save, solo }: Props) {
+export function ReplyComposer({ m, defaultTone, save, ref }: Props & { ref: Ref<() => void> }) {
   const [assistant, setAssistant] = useState(false);
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState(false);
@@ -232,18 +222,18 @@ export function ReplyComposer({ m, defaultTone, save, solo }: Props) {
   const [blank, setBlank] = useState<ReplyData>({ text: "", to: m.address });
   const [cc, setCc] = useState(false);
   const [bcc, setBcc] = useState(false);
-  const [options, setOptions] = useState(false);
+  const [expectResponse, setExpectResponse] = useState(true);
   const editor = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const reply = m.edit.draft ?? blank;
   const from = m.creator + " <" + m.creatorAddress + ">";
-  const approved = m.status === "Approved";
-  const pending = m.status === "Needs review" && !!m.edit.draft;
+  const approved = m.edit.approval?.status === "approved";
+  const pending = m.edit.approval?.status === "requested";
   const locked = approved || pending;
   const editing = !locked && !review && (open || !!m.edit.draft);
-  const request = m.approvalRequired && !(approved && m.edit.approvedBy === "creator");
+  const request = m.approvalRequired && !(approved && m.edit.approval?.by === "creator");
   const changedRecipient = reply.to.trim().toLowerCase() !== m.address.toLowerCase();
   const active = !!reply.text.trim() || !!reply.files?.length;
 
@@ -258,10 +248,14 @@ export function ReplyComposer({ m, defaultTone, save, solo }: Props) {
   }, [editing]);
   function focus() {
     requestAnimationFrame(() => {
-      editor.current?.focus({ preventScroll: true });
+      (editor.current ?? reviewHeading.current)?.focus({ preventScroll: true });
       form.current?.scrollIntoView({ block: "nearest" });
     });
   }
+  useImperativeHandle(ref, () => () => {
+    setOpen(true);
+    focus();
+  });
   function update(value: ReplyData) {
     setOpen(true);
     if (value.text.trim() || value.files?.length) save({ draft: value });
@@ -273,35 +267,51 @@ export function ReplyComposer({ m, defaultTone, save, solo }: Props) {
   function reset() {
     setOpen(false);
     setReview(false);
-    setOptions(false);
+    setExpectResponse(true);
     setUndo(undefined);
     setBlank({ text: "", to: m.address });
     setCc(false);
     setBcc(false);
   }
-  function deliver() {
-    if (!active || (pending && request)) return;
+  function send() {
+    if (!approved || !m.canCompose) return;
     if (
-      !request &&
       changedRecipient &&
       !window.confirm(
-        `Send this simulated reply to ${reply.to}? The original sender was ${m.address}. Check the greeting, terms and attachments before continuing.`,
+        "Send this simulated reply to " + reply.to + "? The original sender was " + m.address + ".",
       )
     )
       return;
+    save(
+      {
+        action: "send",
+        read: true,
+        version: m.edit.approval!.version,
+        commandId: crypto.randomUUID(),
+        expectResponse,
+      },
+      expectResponse ? "Sent in demo · Waiting for " + m.brand : "Sent in demo · Review outcome",
+    );
     reset();
-    if (request) {
-      save({ draft: reply, status: "Needs review", read: true });
-    } else {
-      const sent = [...(m.edit.sent ?? []), { ...reply, from, sentAt: new Date().toISOString() }];
-      save(
-        { sent, draft: undefined, approvedBy: undefined, status: "Sent", read: true },
-        "Sent · Demo. Find replies in All → Filter conversations → Sent.",
-      );
-    }
-    requestAnimationFrame(() => form.current?.scrollIntoView({ block: "nearest" }));
   }
-  const label = request ? "Request approval" : "Send";
+  function decide(action: "approve" | "request" | "changes" | "withdraw" | "edit") {
+    const reason =
+      action === "changes" ? window.prompt("What should change before you can approve?")?.trim() : undefined;
+    if (action === "changes" && !reason) return;
+    save(
+      { action, version: draftVersion(m.edit), reason, read: true },
+      {
+        approve: "Reply approved · Not sent",
+        request: "Approval requested from " + m.creator,
+        changes: "Changes requested",
+        withdraw: "Request withdrawn",
+        edit: "Approval cleared",
+      }[action],
+    );
+    setReview(false);
+    setOpen(action === "edit" || action === "withdraw");
+    focus();
+  }
   return (
     <>
       <form
@@ -309,10 +319,11 @@ export function ReplyComposer({ m, defaultTone, save, solo }: Props) {
         ref={form}
         onSubmit={(e) => {
           e.preventDefault();
-          if ((e.nativeEvent as SubmitEvent).submitter && editing) deliver();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") setOptions(false);
+          if (editing && active && form.current?.reportValidity()) {
+            save({ action: "checkpoint" });
+            setReview(true);
+            focus();
+          }
         }}
       >
         {locked || review ? (
@@ -321,259 +332,245 @@ export function ReplyComposer({ m, defaultTone, save, solo }: Props) {
               <h3 ref={reviewHeading} tabIndex={-1}>
                 {approved ? (
                   <>
-                    <Check /> Approved locally · Not sent
+                    <Check /> Approved · Not sent
                   </>
                 ) : pending ? (
-                  "Awaiting creator approval"
+                  m.canReview ? (
+                    "Your approval requested"
+                  ) : (
+                    "Awaiting " + m.creator + "’s approval"
+                  )
                 ) : (
                   "Review reply"
                 )}
+                {" · v"}
+                {draftVersion(m.edit)}
               </h3>
-              {approved && (
-                <Button size="sm" onClick={deliver}>
-                  {label}
-                </Button>
-              )}
             </div>
-            <Addresses reply={reply} from={from} />
-            {changedRecipient && (
-              <p>Recipient changed. Check the greeting and terms before continuing.</p>
-            )}
+            <Addresses reply={reply} from={from} subject={m.subject} />
+            {changedRecipient && <p>Recipient changed. Check the greeting and terms before continuing.</p>}
             <MessageBody reply={reply} />
             <Files files={reply.files} />
+            {approved && m.canCompose && (!m.integrated || m.delivery?.enabled) && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={expectResponse}
+                  onChange={(event) => setExpectResponse(event.target.checked)}
+                />{" "}
+                Expect a response from {m.brand}
+              </label>
+            )}
             <div className="tools">
               {reply.text.trim() && <CopyReply text={reply.text} />}
-              <button
-                type="button"
-                className="plain"
-                onClick={() => {
-                  if (locked) save({ draft: reply, approvedBy: undefined, status: "Priority" });
-                  setOpen(true);
-                  setReview(false);
-                  focus();
-                }}
-              >
-                {review ? "Back to editing" : "Edit reply"}
-              </button>
-              {review && request ? (
-                <Button size="sm" onClick={deliver}>
-                  {label}
+              {pending && m.canReview && (
+                <Button variant="secondary" size="sm" onClick={() => decide("changes")}>
+                  Request changes
                 </Button>
-              ) : (
-                !approved &&
-                !request && (
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      reset();
-                      save({
-                        draft: reply,
-                        approvedBy: solo ? "creator" : "manager",
-                        status: "Approved",
-                        read: true,
-                      });
-                      requestAnimationFrame(() => reviewHeading.current?.focus());
-                    }}
-                  >
-                    Approve reply
-                  </Button>
-                )
               )}
-            </div>
-          </section>
-        ) : !editing ? (
-          <div className="tools replyActions">
-            <Button
-              size="sm"
-              onClick={() => {
-                setOpen(true);
-                focus();
-              }}
-            >
-              <Reply /> Reply
-            </Button>
-          </div>
-        ) : (
-          <section className="reply editorPanel" aria-label="Your reply">
-            <div className="addressRow">
-              <span>From</span>
-              <span>{from}</span>
-            </div>
-            <div className="addressRow">
-              <label>
-                To
-                <input
-                  aria-label="To"
-                  type="email"
-                  required
-                  multiple
-                  value={reply.to}
-                  onChange={(e) => update({ ...reply, to: e.target.value })}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") e.preventDefault();
-                  }}
-                />
-              </label>
-              {!cc && !reply.cc && (
-                <button type="button" className="plain" onClick={() => setCc(true)}>
-                  Cc
-                </button>
+              {pending && m.canCompose && (
+                <Button variant="secondary" size="sm" onClick={() => decide("withdraw")}>
+                  Withdraw request
+                </Button>
               )}
-              {!bcc && !reply.bcc && (
-                <button type="button" className="plain" onClick={() => setBcc(true)}>
-                  Bcc
-                </button>
-              )}
-            </div>
-            {changedRecipient && (
-              <div className="recipientNotice">
-                <span>
-                  Writing assistant paused for a different recipient. Check the greeting and terms.
-                </span>
-                <button
-                  type="button"
-                  className="plain"
-                  onClick={() => update({ ...reply, to: m.address })}
-                >
-                  Use {m.address}
-                </button>
-              </div>
-            )}
-            {(["cc", "bcc"] as const).map(
-              (field) =>
-                ((field === "cc" ? cc : bcc) || reply[field]) && (
-                  <div key={field} className="addressRow">
-                    <label>
-                      {field === "cc" ? "Cc" : "Bcc"}
-                      <input
-                        type="email"
-                        multiple
-                        value={reply[field] ?? ""}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") e.preventDefault();
-                        }}
-                        onChange={(e) => update({ ...reply, [field]: e.target.value })}
-                      />
-                    </label>
-                  </div>
-                ),
-            )}
-            <div
-              className="editor rich"
-              contentEditable
-              suppressContentEditableWarning
-              ref={editor}
-              role="textbox"
-              aria-label="Reply draft"
-              aria-multiline="true"
-              data-placeholder="Write your reply…"
-              onDrop={(e) => e.preventDefault()}
-              onPaste={(e) => {
-                e.preventDefault();
-                document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
-              }}
-              onInput={(e) => {
-                setUndo(undefined);
-                const body = e.currentTarget;
-                update({ ...reply, text: body.innerText, html: clean(body.innerHTML) });
-              }}
-            />
-            <input
-              ref={picker}
-              hidden
-              type="file"
-              multiple
-              onChange={(e) => {
-                update({
-                  ...reply,
-                  files: [...(reply.files ?? []), ...Array.from(e.target.files ?? [])],
-                });
-                e.target.value = "";
-              }}
-            />
-            <Files
-              files={reply.files}
-              remove={(i) =>
-                update({ ...reply, files: reply.files?.filter((_, index) => index !== i) })
-              }
-            />
-            <div className="tools composeTools">
-              <FormatTools attach={() => picker.current?.click()} />
-              <button
-                type="button"
-                className="plain"
-                disabled={changedRecipient}
-                onClick={() => setAssistant(true)}
-              >
-                <Sparkles /> Writing assistant
-              </button>
-              {undo && (
+              {!pending && m.canCompose && (
                 <button
                   type="button"
                   className="plain"
                   onClick={() => {
-                    const value = { ...reply, text: undo.text, html: undo.html };
-                    showBody(value);
-                    update(value);
-                    setUndo(undefined);
-                    focus();
+                    if (approved) decide("edit");
+                    else {
+                      setOpen(true);
+                      setReview(false);
+                      focus();
+                    }
                   }}
                 >
-                  <Undo2 /> Undo insertion
+                  {approved ? "Edit reply" : "Back to editing"}
                 </button>
               )}
+              {approved && m.canCompose && m.delivery?.enabled && (
+                <MailboxAction m={m} sending expectResponse={expectResponse} />
+              )}
+              {approved && m.canCompose && !m.integrated && (
+                <Button size="sm" onClick={send}>
+                  Send · Demo
+                </Button>
+              )}
+              {review && request && m.canRequest && (
+                <Button size="sm" onClick={() => decide("request")}>
+                  Request approval
+                </Button>
+              )}
+              {(m.canReview || (review && !request)) && (
+                <Button size="sm" onClick={() => decide("approve")}>
+                  Approve reply
+                </Button>
+              )}
+              {review && request && !m.canRequest && <p>Reviewer unavailable. Restore access in Settings.</p>}
             </div>
-            <div className="tools sendTools">
-              <div
-                className="sendGroup"
-                onBlur={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget)) setOptions(false);
-                }}
-              >
-                <Button size="sm" disabled={!active} type="submit">
-                  {label}
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={!active}
-                  aria-expanded={options}
-                  aria-label="Send options"
-                  onClick={() => setOptions(!options)}
-                >
-                  <ChevronDown />
-                </Button>
-                {options && active && (
-                  <button
-                    className="plain reviewOption"
-                    type="button"
-                    onClick={() => {
-                      if (form.current?.reportValidity()) {
-                        setReview(true);
-                        setOptions(false);
-                        requestAnimationFrame(() => reviewHeading.current?.focus());
-                      }
+          </section>
+        ) : (
+          editing && (
+            <section className="reply editorPanel" aria-label="Your reply">
+              <div className="addressRow">
+                <span>From</span>
+                <span>{from}</span>
+              </div>
+              <div className="addressRow">
+                <label>
+                  To
+                  <input
+                    aria-label="To"
+                    type="email"
+                    required
+                    multiple
+                    value={reply.to}
+                    onChange={(e) => update({ ...reply, to: e.target.value })}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.preventDefault();
                     }}
-                  >
-                    Review reply
+                  />
+                </label>
+                {!cc && !reply.cc && (
+                  <button type="button" className="plain" onClick={() => setCc(true)}>
+                    Cc
+                  </button>
+                )}
+                {!bcc && !reply.bcc && (
+                  <button type="button" className="plain" onClick={() => setBcc(true)}>
+                    Bcc
                   </button>
                 )}
               </div>
-              {active && <small role="status">Draft saved</small>}
-              <button
-                className="plain"
-                type="button"
-                title="Discard draft"
-                aria-label="Discard draft"
-                onClick={() => {
-                  if (active && !window.confirm("Discard this unsent draft?")) return;
-                  reset();
-                  if (m.edit.draft) save({ draft: undefined });
+              {changedRecipient && (
+                <div className="recipientNotice">
+                  <span>
+                    {m.analysisState === "ready"
+                      ? "Writing assistant paused for a different recipient."
+                      : "Recipient changed."}{" "}
+                    Check the greeting and terms.
+                  </span>
+                  <button type="button" className="plain" onClick={() => update({ ...reply, to: m.address })}>
+                    Use {m.address}
+                  </button>
+                </div>
+              )}
+              {(["cc", "bcc"] as const).map(
+                (field) =>
+                  ((field === "cc" ? cc : bcc) || reply[field]) && (
+                    <div key={field} className="addressRow">
+                      <label>
+                        {field === "cc" ? "Cc" : "Bcc"}
+                        <input
+                          type="email"
+                          multiple
+                          value={reply[field] ?? ""}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") e.preventDefault();
+                          }}
+                          onChange={(e) => update({ ...reply, [field]: e.target.value })}
+                        />
+                      </label>
+                    </div>
+                  ),
+              )}
+              <div
+                className="editor rich"
+                contentEditable
+                suppressContentEditableWarning
+                ref={editor}
+                role="textbox"
+                aria-label="Reply draft"
+                aria-multiline="true"
+                data-placeholder="Write your reply…"
+                onDrop={(e) => e.preventDefault()}
+                onPaste={(e) => {
+                  e.preventDefault();
+                  document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
                 }}
-              >
-                <Trash2 />
-              </button>
-            </div>
-          </section>
+                onInput={(e) => {
+                  setUndo(undefined);
+                  const body = e.currentTarget;
+                  update({ ...reply, text: body.innerText, html: clean(body.innerHTML) });
+                }}
+              />
+              <input
+                ref={picker}
+                hidden
+                type="file"
+                multiple
+                onChange={(e) => {
+                  update({
+                    ...reply,
+                    files: [...(reply.files ?? []), ...Array.from(e.target.files ?? [])],
+                  });
+                  e.target.value = "";
+                }}
+              />
+              <Files
+                files={reply.files}
+                remove={(i) => update({ ...reply, files: reply.files?.filter((_, index) => index !== i) })}
+              />
+              <div className="tools composeTools">
+                <FormatTools attach={m.integrated ? undefined : () => picker.current?.click()} />
+                {m.assistant && m.analysisState === "ready" && (
+                  <button
+                    type="button"
+                    className="plain"
+                    disabled={changedRecipient}
+                    onClick={() => setAssistant(true)}
+                  >
+                    <Sparkles /> Writing assistant
+                  </button>
+                )}
+                {undo && (
+                  <button
+                    type="button"
+                    className="plain"
+                    onClick={() => {
+                      const value = { ...reply, text: undo.text, html: undo.html };
+                      showBody(value);
+                      update(value);
+                      setUndo(undefined);
+                      focus();
+                    }}
+                  >
+                    <Undo2 /> Undo insertion
+                  </button>
+                )}
+              </div>
+              <div className="tools sendTools">
+                <Button size="sm" disabled={!active} type="submit">
+                  Review reply
+                </Button>
+                {active && (
+                  <small role="status">
+                    {m.integrated ? "Draft" : "Draft saved"} · v{draftVersion(m.edit)}
+                  </small>
+                )}
+                <button
+                  className="plain"
+                  type="button"
+                  title="Discard draft"
+                  aria-label="Discard draft"
+                  onClick={() => {
+                    if (
+                      active &&
+                      !window.confirm(
+                        "Discard this draft? You can restore it from History until you reload the page.",
+                      )
+                    )
+                      return;
+                    reset();
+                    if (m.edit.draft || m.edit.restoreWait) save({ action: "discard" });
+                  }}
+                >
+                  <Trash2 />
+                </button>
+              </div>
+            </section>
+          )
         )}
       </form>
       {assistant && (
@@ -588,10 +585,7 @@ export function ReplyComposer({ m, defaultTone, save, solo }: Props) {
             const value = {
               ...reply,
               text,
-              html:
-                reply.html && reply.text.trim()
-                  ? reply.html + "<br><br>" + el.innerHTML
-                  : undefined,
+              html: reply.html && reply.text.trim() ? reply.html + "<br><br>" + el.innerHTML : undefined,
             };
             setAssistant(false);
             setUndo(reply);

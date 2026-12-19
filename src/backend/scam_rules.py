@@ -92,9 +92,20 @@ def check_email(sender_address: str, subject: str, body: str) -> ScamCheck:
             if any(word in link for word in LOOKALIKE_WORDS):
                 flag(f"Link goes to a different site than the sender ({link})", 3)
 
+    shipping_request = re.search(
+        r"\b(?:please|you(?: will|['’]ll)?(?: (?:just|only|must))?(?: need to)?)\s+"
+        r"(?:cover|pay(?: for)?)\s+(?:(?:the|a|our|your|all|small)\s+)*"
+        r"(?:shipping|postage|delivery costs?)\b",
+        text,
+    )
+
     for reason, phrases, points in PHRASE_RULES:
         if any(phrase in text for phrase in phrases):
             flag(reason, points)
+
+    # A request to pay the shipping fee is one advance-fee signal.
+    if shipping_request and "Asks the creator to pay a fee" not in reasons:
+        flag("Asks the creator to pay for shipping", 3)
 
     risk = "high" if score >= 5 else "medium" if score >= 2 else "low"
     return ScamCheck(risk=risk, score=score, reasons=reasons)

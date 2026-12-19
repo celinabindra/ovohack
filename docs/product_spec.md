@@ -73,9 +73,13 @@ the control out of the release.
 | Action | Immediate feedback | Where to find the result | Next step or recovery |
 | --- | --- | --- | --- |
 | Type a reply or attach a file | Draft saved | Drafts → same conversation | Resume editing or confirm discard |
-| Request a creator’s approval | Awaiting creator approval | The assigned creator’s Needs review tab | Review the exact reply and approve it, or edit before another review |
-| Approve a reply | Approved locally · Not sent | Approved → same conversation | Send explicitly or edit to clear approval |
-| Simulate sending | Sent · Demo appears and the draft clears | All → Filter conversations → Sent | Open the original conversation to inspect the outgoing message or write a follow-up |
+| Request a creator’s approval | Awaiting creator approval | Manager’s Waiting tab and creator’s Action needed tab | Review the exact reply and approve it, or edit before another review |
+| Approve a reply | Approved · Not sent | Drafts → Filter inquiries → Approved | Send explicitly or edit to clear approval |
+| Simulate sending | Sent · Demo appears and the draft clears | Waiting or All → Filter inquiries → Sent | Open the original conversation to inspect the outgoing message or write a follow-up |
+| Add an internal note | The note shows its author and time | Same inquiry → Notes | Review it with the assigned creator. The brand never receives it. |
+| Restore a reply version | A new unsent draft opens | Same inquiry → History and Drafts | Edit, review or discard the new version. Earlier sends stay intact. |
+| Assign a creator | The roster label, Playbook and reply address update | Same thread → Inquiry details → Creator | Change the assignment before the first simulated send |
+| Change a deal stage | The selected stage and guidance update | Same thread → Inquiry details → Stage | Pick another stage without changing the reply |
 | Save a creator’s minimum rate | Saved preferences and updated offer guidance | That creator’s Playbook and priced inquiries | Revise the rate and save again |
 
 The outcome depends on the action. Copying an address ends with success
@@ -288,8 +292,8 @@ Application authentication and mailbox authorization remain independent. A talen
 
 1. **Reply** opens an empty inline editor below the thread. The assigned creator supplies the From address. Check To and expand Cc or Bcc as needed.
 2. Type or attach a file to create a draft. **Drafts** collects unfinished replies across conversations. Remove all text and attachments to clear the draft, or use Discard. Opening an editor or previewing a suggestion alone creates no draft.
-3. Authorized users can choose **Send** directly. The adjacent menu offers **Review reply** for a final read and optional local approval. **Approved** holds reviewed, unsent replies. Editing returns the reply to a draft and invalidates approval.
-4. A linked creator can require approval in their Playbook. Their manager sees **Request approval**. The creator reviews the exact version in **Needs review**. The manager can send the approved version or edit and request approval again.
+3. **Review reply** shows the exact recipients, content and attachments. Choose **Approve reply** if authorized, or request the creator’s approval. Find approved replies in **Drafts → Filter inquiries → Approved**. Editing a recipient, text, file or relevant commercial term invalidates approval.
+4. A linked creator can require approval in Playbook. After **Request approval**, the manager can withdraw the request. The creator can approve that version or request changes with a reason. A revised version needs a new review.
 5. The demo appends a **Sent · Demo** message to this thread and clears the draft. Nothing leaves the browser. In production only a confirmed provider send should add an outgoing message. A failed send must retain the draft.
 
 Attachments, rich text and approval requests share the current tab’s mock session and reset on refresh. The subject comes from the original conversation.
@@ -303,15 +307,15 @@ active role determines which records and actions are available.
 
 | Destination | Talent manager | Creator |
 | --- | --- | --- |
-| Inbox | Review the roster or filter by creator. Assign unidentified inquiries and reply for the selected creator. | Review and reply to their own inquiries. No roster picker. |
+| Inbox | Review the roster or filter by creator. Assign inquiries in Inquiry details and reply for the selected creator. | Review and reply to their own inquiries. No roster picker. |
 | Playbook | Select a creator in the directory, edit preferences and open their inbox. | Edit their own preferences directly. |
 | Settings | View account details and manage workspace defaults and sample data. | View personal account and mailbox information. |
 
-Deal stage lives in **Inbox → Deal intelligence**. For an assigned, active
+Deal stage lives in **Inbox → Inquiry details**. For an assigned, active
 offer with a stated amount, either role can choose Proposed, Negotiating,
 Confirmed, Delivered, Paid or Declined. Hide the control for spam, risk flags,
 and failed analysis. Changing the stage updates the recommended next step.
-Approving a reply preserves the stage.
+Approving or sending a reply preserves the stage. Changing the stage leaves the draft and approval intact.
 A separate deal pipeline is deferred.
 
 ### Proposed routes
@@ -339,65 +343,46 @@ The inbox is the primary product experience. Users should be able to review an o
 
 ## 9.1 Desktop layout
 
-The manager view below omits the shared sidebar for space.
+One inquiry brings together a campaign’s email thread, reply versions, internal notes and commercial terms. Its number stays the same when the creator, reply or deal stage changes. The manager view below shows reviewed offers and omits the shared sidebar for space.
 
 ```text
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│ Deal Desk                        Search...                           Alerts   TM │
-├──────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                  │
-│ Priority 12  All 48  Drafts 3  Needs review 6  Approved 9  Junk 4  All creators ▾│
-│ ━━━━━━━━━━━                                                                      │
-├──────────────────────┬──────────────────────────────────┬────────────────────────┤
-│ Conversations   ⇅  ▾ │                                  │                        │
-│ Logitech         2m  │ Spring Product Partnership       │ Deal Intelligence      │
-│ Spring Campaign      │                                  │                        │
-│ Sarah Chen           │ From: Logitech Partnerships      │ Sarah Chen             │
-│ $2,000               │ To: Sarah Chen                   │                        │
-│                      │                                  │ Offered      $2,000    │
-│ ──────────────────── │ Hi Sarah,                        │ Stage    Proposed ▾    │
-│                      │                                  │                        │
-│ Notion           4m  │ We're launching a new product    │ Deliverables           │
-│ Brand Collaboration  │ and would love to collaborate    │ 1 YouTube video        │
-│ James Wilson         │ with you on a sponsored video.   │                        │
-│ $3,500               │                                  │ Usage rights           │
-│                      │ ...                              │ 6 months               │
-│ ──────────────────── │                                  │                        │
-│                      │ ──────────────────────────────── │ Exclusivity            │
-│ Adobe            8m  │                                  │ 90 days                │
-│ Partnership Offer    │ From    Sarah Chen               │                        │
-│ Sarah Chen           │                                  │ ────────────────────── │
-│ Reply due today      │ To      Alex at Logitech         │                        │
-│                      │                                  │ Recommendations        │
-│ ──────────────────── │ Hi Alex,                         │                        │
-│                      │                                  │ ! Extended usage       │
-│ Nike            12m  │ Thank you for reaching out...    │ ! Payment terms missing│
-│ Summer Campaign      │                                  │                        │
-│ Alex Morgan          │                                  │                        │
-│ Budget missing       │ [Send ▾]  [Writing assistant]    │                        │
-└──────────────────────┴──────────────────────────────────┴────────────────────────┘
+Action needed    Waiting    Drafts    All    Junk                           All creators ▾
+─────────────────────────────┬──────────────────────────────────────┬──────────────────────
+Inquiries     Table  Sort  ▽ │ #1042 ☆                   Reply  ••• │ Inquiry details
+─────────────────────────────┼──────────────────────────────────────┤
+Northline  #1042    Jun 5  ☆ │ Summer campaign partnership          │ Creator     Ava Chen
+Summer campaign partnership  │ Conversation    Notes    History     │ Stage       Proposed
+Creator · Ava Chen           ├──────────────────────────────────────┤
+Open                  $4,500 │ Mia Ellis                            │
+                             │ to Ava Chen                          │
+─────────────────────────────┤                                      │
+Forma      #1041    Jun 5  ☆ │ Could we discuss a summer travel     │ Offer       $4,500
+Studio tour collaboration    │ campaign?                            │ Deliverables 2 Reels
+Creator · Leo Park           │                                      │ First post  June 12
+Open                  $2,800 │                                      │
 ```
-
-*Full product preview with synthetic data. P0 keeps the three panes, horizontal tabs, creator filter, original terms and editable reply. Hide unavailable actions, pricing suggestions and future pages.*
 
 ## 9.2 Horizontal inbox tabs
 
 | Tab | Purpose |
 |---|---|
-| **Priority** | Actionable opportunities ready for attention |
-| **All** | Complete collection of imported emails |
-| **Drafts** | Unfinished replies with text or attachments |
-| **Needs Review** | Approval requests and suspicious, ambiguous, failed or blocked inquiries |
-| **Approved** | Responses explicitly approved by the user |
-| **Junk** | Spam and dismissed inquiries |
+| **Action needed** | The default view. Identify the next action for the current user, such as assign a creator, verify a sender, retry analysis, write, review or send a reply. |
+| **Waiting** | Show who acts next. The manager waits for the creator after requesting approval. The creator waits for the manager after approving that request. After sending, both wait for the brand if a response is expected. Otherwise the handler reviews the outcome. |
+| **Drafts** | Unsent work, including pending and approved versions. Blocked replies stay with their inquiries until the warning clears. |
+| **All** | Every inquiry visible to this role, including closed inquiries and junk. |
+| **Junk** | Spam and inquiries marked as junk. Replies are blocked. |
 
-Priority is the default tab. It includes actionable inquiries with no blocking issue, whether or not the user has started a reply. All includes every other view, so tab counts overlap.
+**Status** describes the inquiry for both participants. The handler can open a new inquiry, mark eligible open work **Waiting on brand**, resume it, close it with a reason or reopen it. A duplicate follows the original link and unlink workflow. Waiting on a creator follows the approval request. Sending a reply moves the inquiry to **Waiting on brand**. A brand response resumes active work.
 
-Search and the manager’s creator selection update the tab counts. Local filters and sorting affect only the current list.
+For example, while Ava reviews v2, the inquiry is **Waiting on creator** and the reply is **Pending approval**. Taylor finds it in **Waiting**, Ava in **Action needed** and both in **Drafts**. Approval leaves the reply **Approved · Unsent**. The deal stage stays **Negotiating**. Sender warnings and Junk remain independent of these decisions.
+
+Search and the manager’s creator selection update the tab counts. Local filters and sorting affect only the current list. Drafts and All overlap the other tabs.
+
+The inquiry lifecycle is **New → Open → Waiting → Closed**. An inquiry may skip steps and return to Open. The handler chooses a closure reason and explicitly confirms discarding any unsent work. **All → Filter inquiries → Closed** finds it again. Reopening or receiving new mail on the original inquiry preserves earlier reasons and deal stage. A duplicate links to a specific original for the same creator. Its messages remain separate. **Unlink and reopen** reverses the link and records the action in both histories.
 
 ## 9.3 Search and filtering
 
-P0 supports creator filtering and search by brand, subject or creator.
+Search by inquiry number (such as #1042), brand, subject or creator. Filter replies by **Awaiting approval** or **Approved**.
 The demo also searches the text and attachment filenames of drafts and simulated replies.
 **Sent** finds threads with outgoing messages, including threads with a new draft.
 
@@ -407,6 +392,7 @@ The full product supports the following filters.
 - Brand.
 - Subject.
 - Email classification.
+- Inquiry lifecycle (New, Open, Waiting or Closed).
 - Compensation availability.
 - Draft status.
 - Risk status.
@@ -418,24 +404,38 @@ The filter icon shows an active count. Reopen the menu to uncheck a filter or cl
 
 | Pane | Responsibility |
 |---|---|
-| Left | Conversation list and priority indicators |
-| Center | Original email, conversation history and reply composer |
-| Right | Deal intelligence, deal stage, commercial recommendations and risk analysis |
+| Left | Brand, number, last email date, subject, creator when relevant, status, warnings and offer with its source |
+| Center | Persistent actions, conversation, manual reply composer, internal notes and history |
+| Right | Inquiry details with status, assignment, type, contact, commercial terms, deal stage and Playbook assessment |
 
-The center pane receives the greatest available width.
+The center pane receives the greatest available width. The action bar stays visible while scrolling. **Reply** opens a blank editor, **Continue drafting** returns to existing work and **Review reply** opens the requested version.
+
+The optional table starts with Inquiry, Brand, Creator when relevant, Status, Offer and Last email. **Choose columns** lets the viewer hide optional columns or show other attributes, including reply status, publication date, delivery deadline and commercial fields. **Reset** restores the defaults. Opening a row uses the same reader. **Back to table** returns to the queue with its search, filters and sort intact.
+
+**Notes** keeps internal context separate from outgoing mail. Only the manager and the creator assigned when a note was written can see it, provided they still have access to the inquiry. An unassigned inquiry’s notes stay with the manager.
+
+**History** records who did what and when. Open a version to inspect its recipients, text and attachments. Restoring creates a new draft for the same creator and clears any current approval. Existing versions and sent messages remain available.
 
 ### Reading a conversation
 
-Each inbox row represents one thread. Use the conversation ID and its own
-ordered messages. A different campaign with the same brand and creator stays
-in a separate thread. Show every message in full, oldest first, including
-newly sent replies. Show names and a short local date or, for
-today's messages, the local time. Show addresses and the full UTC timestamp
-in the recipient popover. Keep attachments with their messages. Distinguish sent messages from incoming mail and the
-unsent draft. Preserve the original recipient even when a manager assigns a
-shared-mailbox inquiry to a creator. Before the first simulated send, the
-manager can use **More actions → Change creator**. Confirming the change
-clears the previous creator’s draft, approval and deal stage.
+Each inbox row represents one thread. In the roster view, **Northline** identifies the brand.
+**Creator · Ava Chen** identifies who the campaign is for. The message header
+identifies the actual sender and recipients. Hide the routing label in a
+single creator's view. Keep the available actions visible in the reader while the user works. Keep manual replies available when analysis
+is missing or fails. Creator assignment, approval requirements and existing
+blocks on suspicious mail and junk still apply.
+
+Use each conversation's ID to group its messages. Keep separate campaigns
+in separate threads even when the brand and creator are the same.
+Show every message in full, oldest first, including
+newly sent replies. Use the latest message timestamp for the conversation
+date and chronological sorting. Show names, local dates and times, and elapsed
+time in message headers. Show addresses and the full local timestamp with
+timezone in the recipient popover. Keep attachments with their messages. Distinguish sent messages from incoming mail and the
+unsent draft. Preserve the original recipient when routing an inquiry.
+Before the first simulated send, the manager can reassign an active inquiry
+under **Inquiry details → Creator**. Confirming the change clears the previous
+creator’s draft, approval and deal stage. Canceling keeps them intact.
 
 ---
 
@@ -485,6 +485,14 @@ Extract relevant commercial information from unstructured email content.
 | Payment terms | Net 60 |
 | Revision allowance | Two revisions |
 
+The inbox marks a quoted amount **In email** when the source message supports it. A missing or ambiguous amount stays blank. Keep publication dates separate from delivery deadlines. Only verified, comparable flat USD offers enter ranking. A creator counter stays separate. A revised proposal hides the earlier figure from the queue until review.
+
+**Inquiry details** lets the handler correct brand and contact names without changing the original sender or reply address. Choosing a **Type** updates the inquiry and its summary layout. It leaves the underlying terms, risk checks and mailbox intact. **Review** shows the suggestions and their sources. **Edit** reveals the applicable fields, including missing values.
+
+In **Settings → Inquiry configuration**, the demo manager or workspace administrator can add a shared type, choose and order its summary fields, and restore the default layout. The new type becomes available in the inbox filter and inquiry editor. Commercial field definitions have a separate preview, publication and migration workflow. Hiding a field from the summary preserves its value and agreement requirements.
+
+Users can verify, correct, reject or add terms, including a one-off clause. Keep the original quote or a manual reason with each decision. Unresolved material terms permit a clarification reply and prevent confirmation of an agreement. Recording an agreement requires its own decision. Each inquiry keeps its definition version and prior revisions in History.
+
 Unknown values remain explicitly missing.
 
 The system preserves currencies, compensation ranges, conditional terms, and distinctions between requested and confirmed commitments.
@@ -497,10 +505,10 @@ The system preserves currencies, compensation ranges, conditional terms, and dis
 
 Every extracted commercial term should be traceable to its source.
 
-Selecting a field in the intelligence panel highlights the supporting passage in the original email.
+Selecting a linked term in Inquiry details highlights the supporting passage in the original email.
 
 ```text
-Deal Intelligence
+Inquiry details
 
 Usage rights                           6 months
                                       ─────────
@@ -554,7 +562,7 @@ The AI pipeline uses the playbook associated with the receiving creator.
 
 Saving a rate, rights preference or tone updates recommendations and new suggestions for that creator. Existing drafts and approvals stay intact. Regenerating a suggestion changes only the preview.
 
-When a creator starts requiring approval, unsent replies without that creator’s approval move from Approved to Needs review. Turning the requirement off returns pending requests to Drafts. Neither change sends a reply.
+When a creator starts requiring approval, previously approved unsent replies without their approval become requests in their Action needed tab. Turning the requirement off returns pending requests to editable drafts. Neither change sends a reply.
 
 ---
 
@@ -644,7 +652,7 @@ This message also requests an upfront payment.
 [Review sender]                 [Mark as junk]
 ```
 
-Suspicious inquiries automatically enter Needs Review.
+Suspicious inquiries enter **Action needed** with **Verify sender**.
 
 The system prevents approval until the issue has been explicitly reviewed and resolved.
 
@@ -737,11 +745,13 @@ All changes to a draft invalidate its previous validation result.
 
 **P0**
 
-Rank conversations according to their urgency and readiness for action.
+Priority is a sort option. The demo defaults to newest email first. Choosing **Priority** puts review and assignment first, followed by unsent work, other actionable inquiries, waiting and junk. Within each group the most recent email comes first.
+
+The integrated ranking can use explicit reply deadlines when available.
 
 Sort actionable inquiries by earliest explicit reply deadline, with missing deadlines last. Break ties by oldest receipt time. Missing commercial terms can be addressed in a clarification draft.
 
-Messages with blocking issues are routed to Needs Review.
+Show the reason for each blocker in **Action needed**.
 
 Priority indicators must explain why an opportunity requires attention. Publication deadlines and response deadlines must remain distinguishable.
 
@@ -752,7 +762,7 @@ Priority indicators must explain why an opportunity requires attention. Publicat
 **P0**
 
 P0 uses synthetic creator profiles. If an inquiry has no matching profile,
-show it in the manager’s **Needs review** tab as **Unassigned**. Show the
+show it in the manager’s **Action needed** tab as **Unassigned**. Show the
 original email and available terms. Never assume the first creator on the roster.
 Require a deliberate selection and **Assign creator** before comparing a rate,
 writing a draft, generating a suggestion or approving a reply. Apply the selected Playbook to that
@@ -842,9 +852,9 @@ flowchart TD
     G --> H
 
     H --> I{Risk or analysis blocker?}
-    I -->|Yes| J[Needs Review]
+    I -->|Yes| J[Action needed - review issue]
     I -->|No| S{Creator identified?}
-    S -->|No| T[Needs review - manager assigns creator]
+    S -->|No| T[Action needed - manager assigns creator]
     S -->|Yes| D[Load Creator Playbook]
     T --> D
     D --> K[Commercial Evaluation]
