@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 
-from backend import db
+from backend import db, gmail
 from backend.models import Approval, EditPatch, EmailIn, ScamCheckResult
 from backend.scam_rules import check_email
 
@@ -66,3 +66,18 @@ def approve(message_id: str, approval: Approval) -> dict:
 def scam_check(email: EmailIn) -> ScamCheckResult:
     result = check_email(email.address, email.subject, email.message)
     return ScamCheckResult(risk=result.risk, score=result.score, reasons=result.reasons)
+
+
+@app.get("/api/gmail/status")
+def gmail_status() -> dict:
+    """Whether a Gmail account is connected, and which one."""
+    return gmail.status()
+
+
+@app.post("/api/gmail/sync")
+def gmail_sync(max_results: int = 20) -> dict:
+    """Pull recent emails from the connected Gmail account into the inbox."""
+    try:
+        return gmail.sync(max_results=max_results)
+    except gmail.GmailNotConnected as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
