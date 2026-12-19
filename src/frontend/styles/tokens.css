@@ -9,13 +9,18 @@
   --color-body: #414b60;
   --color-primary: #344fff;
   --color-primary-hover: #203be7;
+  --color-primary-pressed: #1932cc;
   --color-inverse: #fff;
   --color-contrast-hover: #333953;
   --color-focus: #5368ee;
   --color-border: #e3e6ef;
   --color-surface: #fff;
   --color-subtle: #f6f8fd;
-  --color-selected: #eef1ff;
+  --color-hover: #eceff5;
+  --color-selected: #e4e9ff;
+  --color-selected-hover: #dce3ff;
+  --color-pressed: #d3dcff;
+  --control-transition: background-color 150ms ease, color 150ms ease;
   --color-info: #324bbd;
   --color-success: #196550;
   --color-success-bg: #e2f6ed;
@@ -29,7 +34,7 @@
   --color-avatar-warm-bg: #ffe6d4;
   --opacity-disabled: 0.55;
   --control-border: 1px solid var(--color-border);
-  --focus-ring: 3px solid var(--color-focus);
+  --focus-ring: 2px solid var(--color-focus);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;

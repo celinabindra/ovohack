@@ -29,7 +29,11 @@ The values below show the current palette. Reference the variable in new CSS.
 | Action | `--color-primary` | `#344fff` | Primary actions and active tabs |
 | Surface | `--color-surface` | `#fff` | Reading and editing areas |
 | Subtle surface | `--color-subtle` | `#f6f8fd` | Lists and supporting panes |
-| Selection | `--color-selected` | `#eef1ff` | Selected conversation or option |
+| Hover | `--color-hover` | `#eceff5` | Neutral control under the pointer |
+| Selected hover | `--color-selected-hover` | `#dce3ff` | Selected control under the pointer |
+| Pressed | `--color-pressed` | `#d3dcff` | While pressing a control |
+| Selection | `--color-selected` | `#e4e9ff` | Selected conversation or tab, hover on navigation and menu options |
+| Pressed navigation | `--color-primary-pressed` | `#1932cc` | Sidebar and menu options while pressing |
 | Border | `--color-border` | `#e3e6ef` | Dividers and control outlines |
 | Focus | `--color-focus` | `#5368ee` | Keyboard focus ring |
 
@@ -111,10 +115,14 @@ export function ReviewActions({ draft, approve }: { draft: string; approve: () =
 
 ## 6. Interaction states
 
+Sidebar and dropdown selections use white text and icons on `--color-primary`.
+Hovering a selected item darkens it to `--color-primary-hover`. Keep the lighter
+selection and blue accent line for conversations and tabs.
+
 | State | Expected behavior |
 | --- | --- |
 | Hover and press | Use the component’s built-in feedback. Keep the action identifiable without hovering. |
-| Focus | Preserve the 3 px `--focus-ring`. Fields show focus around the wrapper. Tabs draw it inside the scrollable row. |
+| Focus | Preserve the 2 px `--focus-ring`. Fields show focus around the wrapper. Tabs draw it inside the scrollable row. |
 | Selected | Use `aria-pressed` for toggle buttons. Tabs manage `aria-selected` and the active panel association. |
 | Disabled | Use native `disabled`. The shared styles reduce opacity to 55%. Explain any blocker near the action. |
 | Busy | Setting `aria-busy` on Button prevents repeat clicks. Supply visible progress text such as “Saving…”. |

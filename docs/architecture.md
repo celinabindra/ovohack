@@ -7,7 +7,10 @@ and the [MVP roadmap](mvp_roadmap.md) for the weekend scope.
 The React app starts in `src/frontend/main.tsx`. `App.tsx` routes the homepage,
 demo profile setup and inbox. `Workspace.tsx` renders synthetic messages and
 prewritten drafts. Demo roles are filters, with no authentication or live mailbox.
-Local storage holds profile preferences, draft edits and approval states.
+The mock store in `src/frontend/mocks/session.ts` loads the JSON fixtures once
+and keeps workspace data in memory for the lifetime of the page. React reads
+and updates the store through `services/workspace.ts`. The homepage preview
+uses the original sample data. Reloading the page resets the workspace.
 
 During development, Vite forwards requests under `/api` to FastAPI on
 port 8000. The route in `src/backend/main.py` returns `{"status": "ok"}`.
