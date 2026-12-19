@@ -128,3 +128,11 @@ def test_sync_endpoint_without_sign_in_returns_409(monkeypatch, tmp_path):
         response = client.post("/api/gmail/sync")
     assert response.status_code == 409
     assert "gmail_connect" in response.json()["detail"]
+
+def test_sync_keeps_ai_analysis_from_earlier_sync():
+    service = fake_service([DEAL])
+    gmail.sync(service=service)
+    db.upsert_messages([{**db.get_message("gmail-m1"), "analyzed": True, "reply": "Saved reply"}])
+    result = gmail.sync(service=service)
+    assert result["imported"] == 0 and result["skipped"] == 1
+    assert db.get_message("gmail-m1")["reply"] == "Saved reply"

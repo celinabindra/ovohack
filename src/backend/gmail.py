@@ -23,9 +23,11 @@ DEFAULT_QUERY = "in:inbox newer_than:30d"
 
 GMAIL_CREATOR = {
     "id": "gmail-demo",
-    "name": "Gmail Demo Creator",
-    "focus": "Connected Gmail inbox",
-    "minimum": 0,
+    "name": "Ava Monroe",
+    "focus": "Lifestyle & Wellness",
+    "minimum": 1500,
+    "platform": "Instagram & TikTok",
+    "tone": "Warm, friendly and professional",
 }
 MONEY = re.compile(r"\$\s?([\d,]+(?:\.\d+)?)\s*(k)?\b", re.IGNORECASE)
 
@@ -155,14 +157,18 @@ def sync(service=None, query: str = DEFAULT_QUERY, max_results: int = 20) -> dic
     """Copy recent Gmail messages into the database. Safe to run repeatedly."""
     service = service or build_service()
     listing = service.users().messages().list(userId="me", q=query, maxResults=max_results).execute()
-    records = []
+    db.init_db()
+    records, skipped = [], 0
     for item in listing.get("messages", []):
+        existing = db.get_message(f"gmail-{item['id']}")
+        if existing and existing.get("analyzed"):
+            skipped += 1  # keep the AI analysis from an earlier sync
+            continue
         full = service.users().messages().get(userId="me", id=item["id"], format="full").execute()
         records.append(to_inbox_message(parse_message(full)))
-    db.init_db()
     db.upsert_creators([GMAIL_CREATOR])
     db.upsert_messages(records)
-    return {"imported": len(records), "query": query}
+    return {"imported": len(records), "skipped": skipped, "ids": [r["id"] for r in records], "query": query}
 
 
 def status(token_file: Path = TOKEN_FILE) -> dict:
