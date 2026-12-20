@@ -97,7 +97,7 @@ export function inbox(
       ...(delivery?.status
         ? {
             nextAction: delivery.status === "failed" ? "Delivery failed" : "Check delivery",
-            reason: "Check Gmail delivery before continuing.",
+            reason: delivery.status === "failed" ? "Your draft is saved." : "Checking delivery with Gmail…",
           }
         : !delivery?.enabled && edit.approval?.status === "approved" && !solo
           ? { nextAction: "Approved · Not sent", reason: "The reviewed reply is saved. Delivery is off." }

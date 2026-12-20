@@ -42,7 +42,7 @@ const features = [
     "Check the terms",
     "Compare the fee, deliverables and usage rights with the original email.",
   ],
-  [Send, "Reply in your voice", "Draft, review and approve each reply before sending."],
+  [Send, "Reply in your voice", "Send replies from Gmail and request creator approval when needed."],
 ] as const;
 
 function Home() {

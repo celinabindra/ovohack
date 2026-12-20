@@ -1,4 +1,4 @@
-"""Durable send intents and provider reconciliation for approved versions only."""
+"""Durable send intents and provider reconciliation for the current draft."""
 
 import json
 from email.utils import make_msgid
@@ -16,6 +16,22 @@ from backend.models.delivery import (
 from backend.services.inquiry_service import InquiryService, now
 
 router = APIRouter(prefix="/api/messages/{uid}")
+
+
+def delivery_event(status, user):
+    return {"at": now(), "actor": user.name, "status": status}
+
+
+def finish_job(conn, row, user, status, provider_id=None):
+    if row["status"] in ("sent", "failed"):
+        return {"status": row["status"]}
+    log = json.loads(row["log"]) + [delivery_event(status, user)]
+    if status == "sent":
+        saved = json.loads(row["payload"])["next"]
+        saved["sent"][-1]["providerId"] = provider_id
+        conn.update_inquiry(json.dumps(saved), row["inquiry"])
+    conn.update_job(status, json.dumps(log), row["id"])
+    return {"status": status}
 
 
 class DeliveryService:
@@ -44,23 +60,11 @@ class DeliveryService:
             inquiry=inquiry, creator=Creator.model_validate(person), config=config
         )
 
-    def event(self, status, user):
-        return {"at": now(), "actor": user.name, "status": status}
-
     def finish(self, job, user, status, provider_id=None):
         with self.database.connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
             row = conn.job(job).fetchone()
-            if row["status"] in ("sent", "failed"):
-                return {"status": row["status"]}
-            payload = json.loads(row["payload"])
-            log = json.loads(row["log"]) + [self.event(status, user)]
-            if status == "sent":
-                saved = payload["next"]
-                saved["sent"][-1]["providerId"] = provider_id
-                self.inquiries.put(conn, row["inquiry"], saved)
-            conn.update_job(status, json.dumps(log), job)
-            return {"status": status}
+            return finish_job(conn, row, user, status, provider_id)
 
     def deliver(self, user, uid: str, body: Send) -> DeliveryResult:
         with self.database.connect() as conn:
@@ -71,7 +75,12 @@ class DeliveryService:
             config = delivery.config
             if state.get("revision", 0) != body.expectedRevision:
                 raise HTTPException(409, "Refresh before sending")
-            if state.get("approval", {}).get("version") != body.version:
+            creator = delivery.creator.model_dump(exclude_unset=True)
+            # Pin direct sends too, so a rejected attempt belongs to exactly one draft.
+            if state.get("draft") and not state.get("checkpoint"):
+                state = self.inquiries.engine.archive_draft(state, creator, m, user.name)
+                self.inquiries.put(conn, uid, state)
+            if not state.get("draft") or state.get("checkpoint") != body.version:
                 raise HTTPException(409, "Review the current draft")
             prior = conn.version_job(uid, body.version).fetchone()
             if prior and (prior["status"] != "failed" or prior["id"] == body.commandId):
@@ -80,10 +89,11 @@ class DeliveryService:
                 raise HTTPException(409, "Resolve the previous attempt before sending")
             updated = self.inquiries.engine.apply(
                 message=m,
-                patch={**body.model_dump(), "action": "send"},
+                patch={**body.model_dump(), "action": "send", "read": True},
                 actor=user.name,
+                actor_id=user.key,
                 state=state,
-                creator=delivery.creator.model_dump(exclude_unset=True),
+                creator=creator,
                 solo=False,
                 base=delivery.inquiry.initial_terms,
                 reviewerAvailable=delivery.creator.id in self.access.reviewers(user),
@@ -94,7 +104,7 @@ class DeliveryService:
             seen = self.mail.seen(delivery.inquiry)
             if any(p["id"] not in seen for p in parts):
                 raise HTTPException(
-                    409, "New mail has arrived. Sync and review before sending."
+                    409, "New mail has arrived. Review the conversation before sending."
                 )
             identifier = make_msgid(domain=config["mailbox"].split("@")[-1])
             try:
@@ -110,7 +120,7 @@ class DeliveryService:
                 "mailbox": config["mailbox"],
             }
             log = json.loads(prior["log"]) if prior else []
-            log.append(self.event("pending", user))
+            log.append(delivery_event("pending", user))
             conn.save_job(body.commandId, uid, body.version, 'pending', json.dumps(payload), json.dumps(log))
         try:
             result = self.gmail.deliver(config, raw)

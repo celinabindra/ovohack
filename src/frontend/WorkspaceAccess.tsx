@@ -224,7 +224,7 @@ export function Sharing({ uid }: { uid: string }) {
     request("/api/messages/{uid}/managers", "get", { uid }).then(show).catch((e) => report(e.message));
   }, [account, uid]);
   async function change(agency: string, value: string) {
-    if (value === "send" && !confirm("Allow this manager to send approved replies from your mailbox for this inquiry?")) return;
+    if (value === "send" && !confirm("Allow this manager to send replies directly from your mailbox for this inquiry?")) return;
     wait(true);
     report("");
     try {
@@ -246,7 +246,7 @@ export function Sharing({ uid }: { uid: string }) {
         onChange={(e) => change(entry.id, e.target.value)}>
         <option value="private">Private</option>
         <option value="draft">Manage inquiry without sending</option>
-        <option value="send">Manage and send approved replies</option>
+        <option value="send">Manage and send replies</option>
       </Select>
     </label>)}
     {error && <p role="alert">{error}</p>}

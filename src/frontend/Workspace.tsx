@@ -644,6 +644,9 @@ function WorkspaceView() {
                       identity={identity}
                       table={table}
                       save={(...args) => save(mail, ...args)}
+                      onSent={(edit) => {
+                        if (activeMail.current === mail.id) afterSave(mail, {}, "Reply sent", edit);
+                      }}
                       notify={notify}
                       assignment={
                         agency &&

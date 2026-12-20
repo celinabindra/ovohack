@@ -143,7 +143,7 @@ Manual intake and Gmail sync run deterministic sender checks. Every eligible inc
 
 The API lifespan starts a polling worker. A per-mailbox SQLite lease serializes the visible inbox heartbeat, manual sync and background sync across workers. Each poll resolves the workspace owner and sets the same workspace context used by HTTP requests. Changes to the source or permissions invalidate the lease. A failed run retains its previous cursor so retry can resume using the thread and message identifiers.
 
-An owner authorizes one Gmail mailbox and selects Inbox or a specific Gmail label. The server records a history cursor after a successful sync and binds one inquiry to each mailbox and thread pair. It checks provider message IDs on re-import. The original mailbox supplies the sender identity. Assigning a creator only changes who the deal represents. An approved version, current revision and explicit send command are required for delivery. The outbox records the attempt before the provider request. Uncertain attempts remain locked pending reconciliation.
+An owner authorizes one Gmail mailbox and selects Inbox or a specific Gmail label. The server records a history cursor after a successful sync and binds one inquiry to each mailbox and thread pair. It checks provider message IDs on re-import. The original mailbox supplies the sender identity. Delivery requires an explicit send command for the current revision and draft version. The assigned creator’s policy determines whether the linked creator must approve that version first. The outbox records the attempt before the provider request. Automatic sync checks unresolved attempts against the original mailbox, thread and sent Message-ID. Unconfirmed attempts stay locked.
 
 ## Development server
 

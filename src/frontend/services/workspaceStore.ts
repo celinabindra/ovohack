@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { enqueue, hasPending } from "./editQueue.ts";
-import { readWorkspace, request } from "./apiClient.ts";
+import { enqueue, hasPending, waitForEdits } from "./editQueue.ts";
+import { Conflict, readWorkspace, request } from "./apiClient.ts";
 import type { WorkspaceData, PanePreferences, WorkspaceSession } from "../models/workspace.ts";
 import type { ConversationState, Edit } from "../models/inquiry.ts";
 import type { InquiryLayout } from "../models/templateConfiguration.ts";
@@ -81,6 +81,50 @@ export function watchMailbox(preserveSelection: () => void, reportError: (messag
 export function setInquiryLayout(layout: InquiryLayout) {
   update({ layout });
 }
+
+export async function sendReply(
+  uid: string,
+  version: number,
+  expectedRevision: number,
+  expectResponse: boolean,
+  onSent: (edit: ConversationState) => void,
+) {
+  const key = current?.remote.accountKey;
+  await waitForEdits();
+  if (!current || current.remote.accountKey !== key || current.edits[uid]?.revision !== expectedRevision)
+    throw Error("The draft changed. Review it before sending.");
+  const commandId = crypto.randomUUID();
+  let problem: unknown;
+  try {
+    await request("/api/messages/{uid}/deliver", "post", { uid }, {
+      version, expectedRevision, commandId, expectResponse,
+    });
+  } catch (error) {
+    problem = error;
+    // A new Gmail reply can arrive while the editor is holding back inbox refreshes.
+    if (error instanceof Conflict && current?.remote.accountKey === key)
+      await request("/api/messages/{uid}/sync", "post", { uid }).catch(() => {});
+  }
+  const latest = await readWorkspace().catch(() => {
+    throw Error("Couldn’t confirm delivery. Reload the inbox before trying again.");
+  });
+  if (!current || current.remote.accountKey !== key || latest.remote.accountKey !== key) return;
+  const edit = latest.edits[uid];
+  const message = latest.messages.find((item) => item.id === uid);
+  if (!message || !edit || (current.edits[uid]?.revision ?? 0) > (edit.revision ?? 0))
+    throw Error("The inquiry changed. Reload the inbox to check delivery.");
+  // Follow the sent thread before the queue switches to the next inquiry.
+  const sent = edit.sent?.some((reply) => reply.id === commandId);
+  if (sent) onSent(edit);
+  update({
+    messages: current.messages.map((item) => item.id === uid ? message : item),
+    edits: { ...current.edits, [uid]: edit },
+    profiles: latest.profiles,
+    remote: { ...current.remote, reviewers: latest.remote.reviewers },
+  });
+  if (!sent && problem) throw problem;
+}
+
 let saving = Promise.resolve();
 function persistPreferences(report: (message: string) => void) {
   if (!current) return;
@@ -112,6 +156,8 @@ export function saveEdit(id: string, patch: Edit, solo: boolean, saved?: (state:
   edits[id] = { ...previous, revision: expectedRevision + 1 };
   if ("draft" in patch) {
     edits[id].draft = patch.draft;
+    if (patch.draft) edits[id].draftOwner = solo ? "creator" : "manager";
+    else delete edits[id].draftOwner;
     delete edits[id].checkpoint;
   }
   if (related) edits[related] = { ...edits[related], revision: relatedRevision! + 1 };
@@ -122,7 +168,14 @@ export function saveEdit(id: string, patch: Edit, solo: boolean, saved?: (state:
     for (const [uid, state] of Object.entries(receipt.edits)) {
       if ((merged[uid]?.revision ?? 0) <= (state.revision ?? 0)) merged[uid] = state;
     }
-    update({ edits: merged });
+    const failed = current.messages.find((item) => item.id === id && item.delivery?.status === "failed");
+    if (failed && !merged[id].checkpoint) {
+      update({
+        edits: merged,
+        messages: current.messages.map((item) => item === failed
+          ? { ...item, delivery: { ...item.delivery!, status: null } } : item),
+      });
+    } else update({ edits: merged });
     saved?.(merged[id]);
   });
   return true;

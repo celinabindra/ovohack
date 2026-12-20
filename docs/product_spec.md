@@ -81,7 +81,7 @@ the control out of the release.
 | Type a reply or attach a file | Draft saved | Drafts → same conversation | Resume editing or confirm discard |
 | Request a creator’s approval | Awaiting creator approval | Manager’s Waiting tab and creator’s Action needed tab | Review the exact reply and approve it, or edit before another review |
 | Approve a reply | Approved · Not sent | Drafts → Filter inquiries → Approved | Send explicitly or edit to clear approval |
-| Send an approved reply | Provider confirmation adds the sent message and clears the draft | Waiting or All → Filter inquiries → Sent | Inspect the outgoing message or write a follow-up. On failure, reopen the saved draft. |
+| Send a reply | Provider confirmation adds the sent message and clears the draft | Waiting or All → Filter inquiries → Sent | Inspect the outgoing message or write a follow-up. On failure, reopen the saved draft. |
 | Add an internal note | The note shows its author and time | Same inquiry → Notes | Review it with the assigned creator. The brand never receives it. |
 | Restore a reply version | A new unsent draft opens | Same inquiry → History and Drafts | Edit, review or discard the new version. Earlier sends stay intact. |
 | Assign a creator | The roster label and Playbook update. The original mailbox stays linked. | Same thread → Inquiry details → Creator | Change the assignment before the first send |
@@ -292,13 +292,11 @@ invitation or assigning an inquiry grants no mailbox permissions by itself.
 
 1. **Reply** opens a blank composer addressed to the sender. **Reply all** appears when the latest incoming message includes other visible recipients. It keeps the other To and Cc addresses in their original fields and skips your own addresses and duplicates. Show the authorized sending address for the connected mailbox in **From**. The assigned creator determines the Playbook and review requirements.
    - In To, Cc or Bcc, type an address or choose someone from this inquiry. Remove an address with its ×. Past Bcc entries stay out of suggestions and Reply all.
-   - Changes apply to this reply only. Review requires at least one To address and valid, distinct addresses across all three fields.
-2. Type or attach a file to create a draft. **Drafts** collects unfinished replies across conversations. Remove all text and attachments to clear the draft, or use Discard. Opening an editor or previewing a suggestion alone creates no draft.
-3. **Review reply** shows the exact recipients, content and attachments. Choose **Approve reply** if authorized, or request the creator’s approval. Find approved replies in **Drafts → Filter inquiries → Approved**. Editing a recipient, text, file or relevant commercial term invalidates approval.
-4. A linked creator can require approval in Playbook. After **Request approval**, the manager can withdraw the request. The creator can approve that version or request changes with a reason. A revised version needs a new review.
-5. Approval leaves the draft **Approved · Not sent**. An authorized user explicitly selects **Send** to reply on the same mailbox thread. Only provider confirmation adds the sent message and clears the draft. Preserve the draft on failure and check uncertain delivery before retrying. Imported messages without an authorized mailbox thread remain draft-only.
-
-The subject comes from the original conversation. In the hackathon demo, attachments, rich text and approval requests reset on refresh. **Sent · Demo** appends a message locally without contacting a provider.
+   - Changes apply to this reply only. Sending or requesting approval requires at least one To address and valid, distinct addresses across all three fields.
+2. Typing a message saves a draft automatically. **Drafts** collects unfinished replies across conversations. Clear the text or use Discard to remove a draft. Opening an editor or previewing a suggestion alone creates no draft.
+3. Review the recipients and message in the composer. An authorized sender selects **Send** to reply on the original Gmail thread. The subject comes from the conversation. **Expect a response** moves a sent inquiry to Waiting when selected.
+4. If a linked creator requires approval in Playbook, the manager sees **Request approval** first. The creator can approve that version or request changes with a reason. The manager can withdraw a pending request. Approval leaves the draft **Approved · Not sent** until the manager selects **Send**. Changing the recipients, message or relevant commercial terms invalidates approval.
+5. Only Gmail confirmation adds the sent message and clears the draft. An explicit rejection preserves the draft for correction. Automatic sync checks uncertain deliveries without resending. Inquiries without an authorized Gmail thread remain draft-only.
 
 ---
 

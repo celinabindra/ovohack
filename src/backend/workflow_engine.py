@@ -392,9 +392,10 @@ class Transition:
             s["approval"] = dict(status="approved", version=version, by=self.by, reviewer=self.actor, at=self.at)
             self.log("Reply approved", version, self.cid)
         else:
-            self.require(action == "send" and self.handler and self.approval.get("status") == "approved"
-                         and self.approval["version"] == version
-                         and (not required or (self.approval["by"] == "creator" and available)))
+            self.require(action == "send" and self.handler)
+            if required or self.approval:
+                self.require(self.approval.get("status") == "approved" and self.approval["version"] == version
+                             and (not required or (self.approval["by"] == "creator" and available)))
             expect = self.patch.get("expectResponse", True)
             v = s["versions"][-1]
             s.setdefault("sent", []).append({**v["reply"], "from": v["from"], "sentAt": self.at,

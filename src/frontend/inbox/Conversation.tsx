@@ -1,4 +1,3 @@
-import { MailboxAction } from "./MailboxAction";
 import { EmailMessage, threadMessages } from "./EmailMessage";
 import { ConversationHistory, InternalNotes } from "./ConversationHistory";
 import { useEffect, useState, useRef } from "react";
@@ -34,6 +33,7 @@ type Props = {
   identity: string;
   table: boolean;
   save: (patch: Edit, notice?: string) => boolean | void;
+  onSent: (edit: Inquiry["edit"]) => void;
   back: () => void;
   notify: (message: string) => void;
   assignment?: Assignment;
@@ -80,6 +80,7 @@ export function Conversation(props: Props) {
   );
   const selected = candidates.find((row) => row.id === original);
   const active = !["Spam", "Closed"].includes(m.status);
+  const confirming = m.delivery?.status === "pending" || m.delivery?.status === "uncertain";
   const related = props.records.filter(
     (row) => row.id === m.edit.duplicateOf || m.edit.duplicates?.includes(row.id),
   );
@@ -184,7 +185,9 @@ export function Conversation(props: Props) {
           >
             <ArrowLeft />
           </button>
-          {mainLabel && (
+          {confirming ? (
+            <span role="status">{m.reason}</span>
+          ) : mainLabel && (
             <Button size="sm" onClick={primary}>
               {m.destination === "draft" && <Reply />} {mainLabel}
             </Button>
@@ -412,7 +415,6 @@ export function Conversation(props: Props) {
             <InternalNotes key={m.creatorId} m={m} add={(note) => save({ note }, "Internal note added")} />
           </div>
           <div hidden={view !== "Conversation"} className="conversationBody">
-            {m.delivery?.enabled && <MailboxAction key={m.id} m={m} />}
             {["revise", "wait_creator", "wait_manager", "resolve_review", "review_delivery", "review_outcome"].includes(
               m.actionId,
             ) && <p className="assignmentHint">{m.reason}</p>}
@@ -433,14 +435,14 @@ export function Conversation(props: Props) {
                 <Button
                   size="sm"
                   onClick={() =>
-                    save({ action: "acknowledge" }, "Changes reviewed · Fresh approval required for drafts")
+                    save({ action: "acknowledge" }, "Changes reviewed")
                   }
                 >
                   Mark reviewed
                 </Button>
               </div>
             )}
-            {active && m.canHandle && m.risk && !m.flagged && (
+            {active && m.canHandle && m.risk && !m.flagged && !confirming && (
               <div className="tools">
                 <span>
                   Warning cleared by {m.edit.riskReviewedBy} · {evidence(m.risk)}
@@ -496,6 +498,7 @@ export function Conversation(props: Props) {
                   key={m.creatorId + "-" + restored}
                   m={m}
                   save={save}
+                  onSent={props.onSent}
                 />
               )
             )}
