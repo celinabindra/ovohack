@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!index.html
+!vite.config.ts
+!pyproject.toml
+!web.py
+!src/backend/**
+!src/frontend/**
+**/__pycache__/
+**/*.pyc
+**/.env*
