@@ -48,6 +48,12 @@ configure terms or optionally connect Gmail. Manual inquiries support
 drafts and approvals. Sending requires an authorized Gmail thread and
 explicit confirmation of an approved reply.
 
+## Optional inbox suggestions
+
+Use **Suggest** next to Type to classify the inquiry locally. For commercial
+terms and reply drafts, see [Adaption setup](docs/integration.md#inbox-suggestions).
+You review every proposal before it changes the inquiry or draft.
+
 ## Offline competition tools
 
 The web application runs without AI. Historical model evaluation and
