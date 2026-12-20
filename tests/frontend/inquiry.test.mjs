@@ -1,9 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { inquiryStatus, missingOfferLabel, replyStatus, inView, priority, tabs, workflow } from "../../src/frontend/inbox/model.ts";
+import {
+  inquiryStatus,
+  missingOfferLabel,
+  replyStatus,
+  inView,
+  priority,
+  tabs,
+  workflow,
+} from "../../src/frontend/inbox/model.ts";
 import inquiries from "../../src/frontend/mocks/data/conversations.json" with { type: "json" };
 import { getWorkspaceData, resetDemo, saveEdit, setInquiryLayout } from "../../src/frontend/mocks/session.ts";
-import { initialTerms, mentions, revise, suggestRevision } from "../../src/frontend/inbox/terms.ts";
+import { initialTerms, mentions } from "../../src/frontend/inbox/terms.ts";
 import { inbox } from "../../src/frontend/mocks/inbox.ts";
 import { applyEdit } from "../../src/frontend/mocks/history.ts";
 
@@ -74,7 +82,7 @@ test("custom types, display names and status stay independent of mail, risk and 
   assert.deepEqual(getWorkspaceData().layout, layout);
 });
 
-test("missing offer labels distinguish silence, unavailable analysis and unresolved proposals", () => {
+test("missing offer labels distinguish silence, unavailable analysis and ambiguous amounts", () => {
   resetDemo();
   const list = inbox(getWorkspaceData());
   const orbit = list.find((m) => m.brand === "Orbit Audio");
@@ -82,15 +90,12 @@ test("missing offer labels distinguish silence, unavailable analysis and unresol
   assert.equal(missingOfferLabel(list.find((m) => m.brand === "Orchard")), "Not assessed");
   assert.equal(missingOfferLabel(list.find((m) => m.brand === "Reach Club")), "Not applicable");
 
-  const revised = suggestRevision(orbit.commercial, {
-    id: "followup",
-    message: "Our budget is $2,000–$3,000.",
-    sentAt: "2026-06-06T10:00:00Z",
-  });
-  assert.equal(missingOfferLabel({ ...orbit, commercial: revised }), "Unclear");
-  const option = (op, option) => revise(orbit.commercial, { op, option }, "Taylor", []);
-  assert.equal(missingOfferLabel({ ...orbit, commercial: option("alternative", "Video") }), "Multiple options");
-  assert.equal(missingOfferLabel({ ...orbit, commercial: option("withdraw", "Original") }), "Withdrawn");
+  const range = "$2,000–$3,000";
+  const commercial = initialTerms(
+    { id: "incoming", message: range, sentAt: "2026-06-06T10:00:00Z" },
+    { fee: range },
+  );
+  assert.equal(missingOfferLabel({ ...orbit, commercial }), "Unclear");
 });
 
 test("email mentions distinguish publication and delivery without ranking unverified terms", () => {
@@ -185,7 +190,10 @@ test("warnings, missing assignments and failures take priority over ordinary rep
   assert.equal(risk.nextAction, "Verify sender");
   assert.equal(failed.nextAction, "Reply");
   assert.equal(unassigned.nextAction, "Assign creator");
-  assert.deepEqual(tabs.filter((tab) => inView(junk, tab)), ["Spam"]);
+  assert.deepEqual(
+    tabs.filter((tab) => inView(junk, tab)),
+    ["Spam"],
+  );
   assert.ok(inView(risk, "All"));
   assert.ok(inView(view({ lifecycle: "Closed" }), "All"));
   assert.ok(!inView(risk, "Drafts") && !inView(junk, "Drafts"));
@@ -300,13 +308,15 @@ test("closure preserves history, guards pending work and reopens on new mail", (
   assert.equal(closed.closedReason, "Cancelled");
   assert.equal(closed.approval, undefined);
   assert.equal(closed.draft, undefined);
-  const open = run({ inbound: { id: "follow-up", message: "Still interested?", sentAt: new Date().toISOString() } });
+  const open = run({
+    inbound: { id: "follow-up", message: "Still interested?", sentAt: new Date().toISOString() },
+  });
   assert.equal(open.lifecycle, "Open");
   assert.equal(open.stage, "Negotiating");
-  assert.deepEqual(open.activity.map((a) => a.action).filter((s) => s.startsWith("Closed")), [
-    "Closed · No further action",
-    "Closed · Cancelled",
-  ]);
+  assert.deepEqual(
+    open.activity.map((a) => a.action).filter((s) => s.startsWith("Closed")),
+    ["Closed · No further action", "Closed · Cancelled"],
+  );
 });
 
 test("manual clarification, warning recovery and retry keep the draft safe", () => {

@@ -1,6 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { BriefcaseBusiness, CircleCheck, TriangleAlert } from "lucide-react";
-import { Select } from "../components/ui";
+import { Input, Select } from "../components/ui";
 import { useWorkspaceData } from "../services/workspace";
 import {
   deliveryPending,
@@ -13,7 +13,6 @@ import {
 } from "./model";
 
 import { CommercialTerms, canRecord } from "./CommercialTerms";
-import { agreement } from "./terms";
 type Creator = { id: string; name: string };
 export type Assignment = {
   people: Creator[];
@@ -41,7 +40,8 @@ function CreatorField({ m, assignment }: { m: Inquiry; assignment: Assignment })
           !window.confirm(
             `Move this conversation from ${m.creator} to ${person.name}? ${person.name} will see the full thread. This clears the previous creator’s draft, approval and deal stage.`,
           )
-        ) return;
+        )
+          return;
         assignment.assign(person);
       }}
     >
@@ -55,7 +55,6 @@ function CreatorField({ m, assignment }: { m: Inquiry; assignment: Assignment })
   );
 }
 
-
 export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Props) {
   const { layout } = useWorkspaceData();
   const status = inquiryStatus(m);
@@ -67,28 +66,8 @@ export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Pro
     canManageStatus && (!m.edit.draft || m.canCompose || (m.flagged && m.edit.draftAuthor === m.handler));
   const canReopen = m.canHandle && m.status === "Closed" && !m.edit.duplicateOf;
   const canOpen = active && (status === "New" || m.edit.waitingFor === "brand");
-  const [review, setReview] = useState(false);
-  const agreed = agreement(m.commercial);
   const writable = canRecord(m);
   const spam = m.status === "Spam";
-  function changeStage(stage: DealStage) {
-    if (!agreed && ["Confirmed", "Delivered", "Paid"].includes(stage)) {
-      setReview(true);
-      return;
-    }
-    const correction =
-      m.edit.stage &&
-      stages.indexOf(stage) < stages.indexOf(m.edit.stage) &&
-      !(stage === "Delivered" && m.edit.paid && !m.edit.delivered);
-    const reason = correction ? prompt("Explain this stage correction")?.trim() : undefined;
-    if (correction && !reason) return;
-    if (
-      ["Delivered", "Paid"].includes(stage) &&
-      !confirm("Confirm " + stage.toLowerCase() + " independently of other commitments?")
-    )
-      return;
-    save({ stage, confirmed: true, reason }, "Stage changed to " + stage);
-  }
   return (
     <>
       <h3>
@@ -137,12 +116,14 @@ export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Pro
           )}
           <div>
             <dt>Assigned to</dt>
-            <dd>{m.handler}</dd>
+            <dd>
+              <Input className="assignedTo" label="Assigned to" value={m.handler} readOnly />
+            </dd>
           </div>
           <div>
             <dt>Creator</dt>
             <dd>
-              {assignment && active && !agreed ? (
+              {assignment && active ? (
                 <CreatorField m={m} assignment={assignment} />
               ) : (
                 m.creator || "Unassigned"
@@ -172,6 +153,36 @@ export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Pro
               )}
             </dd>
           </div>
+          {!spam && (
+            <div>
+              <dt>Deal stage</dt>
+              <dd>
+                {writable ? (
+                  <Select
+                    label="Deal stage"
+                    value={m.edit.stage ?? "No deal yet"}
+                    onChange={(e) => save({ stage: e.target.value as DealStage | "No deal yet" })}
+                  >
+                    <option>No deal yet</option>
+                    {stages.map((stage) => (
+                      <option key={stage}>{stage}</option>
+                    ))}
+                  </Select>
+                ) : (
+                  (m.edit.stage ?? "No deal yet")
+                )}
+              </dd>
+            </div>
+          )}
+          {(m.edit.paid || m.edit.delivered) && (
+            <div>
+              <dt>Fulfillment</dt>
+              <dd>
+                {m.edit.delivered ? "Delivered" : "Delivery pending"} ·{" "}
+                {m.edit.paid ? "Paid" : "Payment pending"}
+              </dd>
+            </div>
+          )}
         </dl>
       </section>
       {m.flagged && m.risk ? (
@@ -182,44 +193,7 @@ export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Pro
       ) : (
         !spam && (
           <>
-            <CommercialTerms m={m} save={save} review={review} endReview={() => setReview(false)} />
-            {(writable || m.edit.stage) && (
-              <section>
-                <h4>Deal</h4>
-                <dl>
-                  <div>
-                    <dt>Deal stage</dt>
-                    <dd>
-                      {writable ? (
-                        <Select
-                          label="Deal stage"
-                          value={m.edit.stage ?? ""}
-                          onChange={(e) => changeStage(e.target.value as DealStage)}
-                        >
-                          <option disabled value="">
-                            No deal yet
-                          </option>
-                          {stages.map((stage) => (
-                            <option key={stage}>{stage}</option>
-                          ))}
-                        </Select>
-                      ) : (
-                        m.edit.stage
-                      )}
-                    </dd>
-                  </div>
-                  {(m.edit.paid || m.edit.delivered) && (
-                    <div>
-                      <dt>Fulfillment</dt>
-                      <dd>
-                        {m.edit.delivered ? "Delivered" : "Delivery pending"} ·{" "}
-                        {m.edit.paid ? "Paid" : "Payment pending"}
-                      </dd>
-                    </div>
-                  )}
-                </dl>
-              </section>
-            )}
+            <CommercialTerms key={m.id + m.kind} m={m} save={save} />
             {m.creatorId && (m.comparable || m.recommendation) && (
               <section className="advice">
                 <h4>Playbook assessment</h4>

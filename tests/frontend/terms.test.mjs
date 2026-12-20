@@ -1,15 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  activeFields,
   initialTerms,
   revise,
   offer,
-  proposal,
+  currentTerms,
   missingTerms,
-  agreement,
-  suggestRevision,
 } from "../../src/frontend/inbox/terms.ts";
-import { standard, validateTemplate, valid } from "../../src/frontend/inbox/fields.ts";
+import {
+  standard,
+  validateTemplate,
+  valid,
+  initialValue,
+  newRow,
+  prepareTerm,
+} from "../../src/frontend/inbox/fields.ts";
 import {
   getWorkspaceData,
   resetDemo,
@@ -28,15 +34,72 @@ const verified = (value) => ({
   value,
   source: { kind: "manual", reason: "Phone discussion with both parties" },
 });
-const change = (values, op = "decide") => ({
-  op,
-  carry: true,
-  confirmed: true,
-  reason: "Both parties confirmed in writing",
+const change = (values) => ({
+  op: "decide",
   decisions: Object.entries(values).map(([key, value]) => ({ key, entry: verified(value) })),
 });
 const update = (r, c) => revise(r, c, "Taylor", [source]);
 const fee = (basis, values) => offer(update(start(), change({ basis, ...values })));
+test("deliverable titles are editable fields and blank additions do not change saved rows", () => {
+  const f = standard.fields.find((field) => field.key === "deliverables");
+  assert.equal(f.titleField, "item");
+  assert.throws(() => validateTemplate({ version: 1, fields: [{ ...f, titleField: "deadline" }] }));
+  const saved = [{ id: "first", values: { item: "Reel" } }];
+  const row = newRow(f);
+  assert.deepEqual(prepareTerm(f, [row]), { value: undefined, errors: {} });
+  assert.deepEqual(prepareTerm(f, [...saved, row], saved), { value: saved, errors: {} });
+  assert.deepEqual(prepareTerm(f, [row], saved), { value: undefined, errors: {} });
+  row.values.rights = "Organic";
+  assert.deepEqual(Object.keys(prepareTerm(f, [...saved, row], saved).errors), [
+    "deliverables/" + row.id + "/item",
+  ]);
+  row.values.item = "Story";
+  row.values.deadline = "2026-02-29";
+  assert.deepEqual(Object.keys(prepareTerm(f, [...saved, row], saved).errors), [
+    "deliverables/" + row.id + "/deadline",
+  ]);
+  row.values.deadline = "";
+  row.values.rights = "";
+  const result = prepareTerm(f, [...saved, row], saved);
+  assert.deepEqual(result.errors, {});
+  assert.deepEqual(result.value[1].values, { item: "Story" });
+  assert.ok(valid(f, result.value));
+  assert.deepEqual(Object.keys(prepareTerm(f, [{ id: "first", values: {} }], saved).errors), [
+    "deliverables/first/item",
+  ]);
+});
+
+test("cleared optional fields stay empty and invalid entries have specific guidance", () => {
+  for (const [type, value] of [
+    ["money", amount("")],
+    ["duration", { count: "", unit: "days" }],
+    ["multi_select", []],
+    ["url", " "],
+  ]) {
+    assert.deepEqual(prepareTerm({ key: "optional", type }, value), { value: undefined, errors: {} });
+  }
+  assert.match(prepareTerm({ key: "brief", type: "url" }, "bad").errors.brief, /https/);
+  const r = update(start(), {
+    op: "decide",
+    decisions: [{ key: "brief", entry: { status: "verified", state: "unknown" } }],
+  });
+  assert.ok(!missingTerms(currentTerms(r)).some((field) => field.key === "brief"));
+});
+test("only applicable fees affect comparisons and playbook checks", () => {
+  const template = structuredClone(standard);
+  template.fields.find((f) => f.key === "base_fee").inquiryTypes = ["Event"];
+  const r = update(
+    initialTerms(source, undefined, template),
+    change({ ...core, ...ads, base_fee: amount("4000") }),
+  );
+  assert.equal(offer(r, "Event").amount, 4000);
+  assert.equal(offer(r, "Sponsorship").amount, -1);
+  assert.throws(() =>
+    revise(r, change({ base_fee: amount("7000") }), "Taylor", [], undefined, "Sponsorship"),
+  );
+  assert.equal(offer(r, "Event").amount, 4000);
+});
+
 const deliverables = [
   { id: "reel", values: { item: "Two Reels", deadline: "2026-06-12", rights: "Paid ads" } },
   { id: "story", values: { item: "Story", deadline: "2026-06-13", rights: "Organic" } },
@@ -56,6 +119,30 @@ const ads = {
   platforms: ["instagram"],
   licensing: "included",
 };
+test("a money prefill can specify just currency without supplying or verifying a quote", () => {
+  const template = structuredClone(standard);
+  const field = template.fields.find((f) => f.key === "base_fee");
+  field.defaultValue = amount("", "CAD");
+  validateTemplate(template);
+  assert.equal(valid(field, field.defaultValue), false);
+  const empty = initialTerms(source, undefined, template);
+  assert.equal(currentTerms(empty).entries.base_fee, undefined);
+  assert.throws(() => update(empty, change({ base_fee: field.defaultValue })));
+  for (const [fee, currency] of [
+    ["$4,500", ""],
+    ["USD 4,500", "USD"],
+    ["4,500 CAD", "CAD"],
+  ]) {
+    const r = initialTerms({ ...source, message: fee }, { fee }, template);
+    assert.equal(currentTerms(r).entries.base_fee.status, "suggested");
+    assert.deepEqual(currentTerms(r).entries.base_fee.value, amount("4500", currency));
+  }
+  for (const invalid of [amount("", "FAKE"), amount("", ""), amount("123.45", "JPY")]) {
+    field.defaultValue = invalid;
+    assert.throws(() => validateTemplate(template));
+  }
+});
+
 test("amounts reflect the parties and never rank incompatible terms", () => {
   validateTemplate(standard);
   assert.equal(fee("flat", { base_fee: amount("0") }).amount, 0);
@@ -80,33 +167,84 @@ test("amounts reflect the parties and never rank incompatible terms", () => {
   );
   assert.throws(() => fee("flat", { base_fee: amount("10", "") }));
 });
-test("terms require evidence, preserve distinct rows and deactivate hidden conditions", () => {
+test("terms validate optional quotes, preserve distinct rows and deactivate hidden conditions", () => {
   let r = update(start(), change({ ...core, ...ads }));
-  assert.equal(missingTerms(proposal(r)).length, 0);
+  assert.equal(missingTerms(currentTerms(r)).length, 0);
   const cmd = change({ base_fee: amount("5000") });
   cmd.decisions[0].entry.source = { kind: "email", messageId: "m", quote: "$5,000" };
   assert.throws(() => update(r, cmd), /quote/);
   r = update(r, change({ deliverables: deliverables.toReversed(), rights: "organic_only" }));
-  assert.equal(proposal(r).entries.deliverables.value[0].values.rights, "Organic");
-  assert.equal(proposal(r).entries.duration.status, "suggested");
+  assert.equal(currentTerms(r).entries.deliverables.value[0].values.rights, "Organic");
+  assert.ok(!activeFields(currentTerms(r)).some((f) => f.key === "duration"));
   r = update(r, change({ rights: "paid_ads" }));
-  assert.throws(() => update(r, change({}, "agree")), /duration/);
+  assert.deepEqual(currentTerms(r).entries.duration.value, ads.duration);
   const add = change({ travel_note: "Hotel provided" });
   add.decisions[0].field = { key: "travel_note", label: "Travel note", type: "long_text" };
-  r = update(r, add);
-  const revision = proposal(r).revision;
+  assert.throws(() => update(r, add), /published template/);
+  const template = { version: 2, fields: [...standard.fields, add.decisions[0].field] };
+  r = update(
+    initialTerms(source, undefined, template),
+    change({ ...core, ...ads, travel_note: "Hotel provided" }),
+  );
+  const revision = currentTerms(r).revision;
   r = update(r, {
     op: "decide",
     decisions: [{ key: "travel_note", entry: { status: "retired", reason: "Obsolete" } }],
   });
   r = update(r, { op: "restore", key: "travel_note", revision });
-  assert.equal(proposal(r).entries.travel_note.status, "suggested");
-  r = update(r, { op: "alternative", option: "Option B" });
-  assert.equal(offer(r).fee, "Multiple options");
-  r = update(r, { op: "choose", option: "Original" });
+  assert.equal(currentTerms(r).entries.travel_note.status, "verified");
+  assert.equal(currentTerms(r).entries.travel_note.value, "Hotel provided");
   assert.equal(offer(r).amount, 4500);
-  r = update(r, { op: "withdraw", option: "Original" });
-  assert.equal(offer(r).amount, -1);
+  assert.throws(() => update(r, { op: "restore", key: "travel_note", revision }));
+});
+test("only published, applicable terms can be added, updated, removed and added again without a source", () => {
+  const field = {
+    key: "travel_note",
+    label: "Travel note",
+    type: "short_text",
+    defaultValue: "Local",
+    inquiryTypes: ["Event"],
+  };
+  const template = { version: 2, fields: [...standard.fields, field] };
+  validateTemplate(template, standard);
+  for (const invalid of [{ defaultValue: ["no"] }, { inquiryTypes: ["Event", "Event"] }])
+    assert.throws(() => validateTemplate({ ...template, fields: [{ ...field, ...invalid }] }));
+  let r = initialTerms(source, undefined, template);
+  const write = (value, kind = "Event") =>
+    revise(
+      r,
+      {
+        op: "decide",
+        decisions: [
+          {
+            key: field.key,
+            entry:
+              value === undefined
+                ? { status: "retired", state: "unknown" }
+                : { status: "verified", state: "known", value },
+          },
+        ],
+      },
+      "Taylor",
+      [],
+      undefined,
+      kind,
+    );
+  assert.equal(currentTerms(r).entries.travel_note, undefined);
+  assert.equal(activeFields(currentTerms(r), "Event").at(-1).defaultValue, "Local");
+  assert.ok(!activeFields(currentTerms(r), "Sponsorship").includes(field));
+  assert.throws(() => write("Local", "Sponsorship"));
+  r = write("Local");
+  assert.equal(currentTerms(r).entries.travel_note.source, undefined);
+  r = write("Hotel provided");
+  const saved = currentTerms(r);
+  r = write();
+  assert.equal(currentTerms(r).entries.travel_note.status, "retired");
+  assert.equal(saved.entries.travel_note.value, "Hotel provided");
+  assert.throws(() => write());
+  r = write("Hotel covered");
+  assert.equal(currentTerms(r).entries.travel_note.value, "Hotel covered");
+  assert.deepEqual(r.template, template);
 });
 test("all inputs reject invalid data and conditions cannot form a cycle", () => {
   const field = (k) => standard.fields.find((f) => f.key === k);
@@ -129,22 +267,44 @@ test("all inputs reject invalid data and conditions cannot form a cycle", () => 
   broken.fields[0].when = { all: [{ key: "basis", any: ["flat"] }] };
   assert.throws(() => validateTemplate(broken), /cycle/);
 });
-test("Northline handoff, revision and agreement stay separate in the shared session", () => {
+test("stage selection is independent and terms keep fulfillment and prior values intact", () => {
+  resetDemo();
+  const run = (patch) => saveEdit("Northline", patch, false);
+  const initial = run({ stage: "Confirmed" });
+  assert.equal(initial.stage, "Confirmed");
+  const reviewed = run({ terms: change({ ...core, ...ads }) });
+  assert.equal(run({ stage: "Paid", expectedRevision: initial.revision }).revision, reviewed.revision);
+  const first = currentTerms(reviewed.commercial);
+  run({ stage: "Delivered" });
+  run({ stage: "Paid" });
+  const changed = run({ terms: change({ base_fee: amount("5700") }) });
+  assert.equal(changed.stage, "Paid");
+  assert.ok(changed.delivered && changed.paid);
+  assert.deepEqual(changed.commercial.history[first.revision], first);
+  assert.deepEqual(currentTerms(changed.commercial).entries.base_fee.value, amount("5700"));
+  const cleared = run({ stage: "No deal yet" });
+  assert.equal(cleared.stage, undefined);
+  assert.ok(!cleared.paid && !cleared.delivered);
+  assert.deepEqual(cleared.commercial, changed.commercial);
+  resetDemo();
+});
+
+test("Northline handoff and new emails leave manually edited terms intact", () => {
   resetDemo();
   const id = "Northline";
   const row = (solo = false) => inbox(getWorkspaceData(), solo).find((m) => m.id === id);
   const run = (patch, solo = false) => saveEdit(id, patch, solo);
   const ava = getWorkspaceData().profiles.find((p) => p.id === row().creatorId);
-  assert.equal(row().fee, "Review offer");
+  assert.equal(row().fee, "");
   assert.equal(row().verifiedOffer, "");
   run({ terms: change(core) });
   saveCreator({ ...ava, minimum: 5000, approvalRequired: true });
   assert.ok(row().low);
   run({ stage: "Negotiating" });
-  run({ terms: change({ base_fee: amount("6000") }, "counter") });
-  assert.equal(row().fee, "$4,500");
-  assert.equal(row().verifiedOffer, "$4,500");
-  assert.equal(run({ stage: "Confirmed" }).stage, "Negotiating");
+  run({ terms: change({ base_fee: amount("6000") }) });
+  assert.equal(row().fee, "$6,000");
+  assert.equal(row().verifiedOffer, "$6,000");
+  assert.ok(!row().low);
   const draft = { text: "Can you do $6,000? How long is paid usage?", to: row().address };
   run({ draft });
   run({ action: "request" });
@@ -164,16 +324,17 @@ test("Northline handoff, revision and agreement stay separate in the shared sess
   run(command);
   assert.equal(row().edit.sent.length, 1);
   assert.equal(row().edit.stage, "Negotiating");
+  const before = row().commercial;
   run({ inbound: { id: "inbound", message: "We can do $5,500", sentAt: new Date().toISOString() } });
-  assert.equal(row().fee, "Previous $4,500 · Review offer");
-  assert.equal(row().verifiedOffer, "");
-  run({ terms: change({ base_fee: amount("5500") }) });
-  assert.equal(row().fee, "$5,500");
+  assert.deepEqual(row().commercial, before);
+  assert.equal(row().actionId, "review_changes");
   run({ action: "acknowledge" });
+  assert.deepEqual(row().commercial, before);
+  assert.equal(row().verifiedOffer, "$6,000");
   run({ terms: change(ads) });
-  run({ terms: change({ base_fee: amount("5750") }, "agree") });
-  assert.equal(row().fee, "$5,750 agreed");
-  assert.equal(row().verifiedOffer, "$5,750 agreed");
+  run({ terms: change({ base_fee: amount("5750") }) });
+  assert.equal(row().fee, "$5,750");
+  assert.equal(row().verifiedOffer, "$5,750");
   assert.equal(row().edit.stage, "Negotiating");
   assert.equal(run({ stage: "Confirmed" }).stage, "Confirmed");
   run({ stage: "Paid", confirmed: true });
@@ -184,9 +345,9 @@ test("Northline handoff, revision and agreement stay separate in the shared sess
   run({ stage: "Delivered", confirmed: true });
   assert.ok(row().edit.paid && row().edit.delivered);
   assert.equal(run({ close: "Completed" }).lifecycle, "Closed");
-  assert.ok(agreement(row().commercial));
+  assert.deepEqual(currentTerms(row().commercial).entries.base_fee.value, amount("5750"));
   resetDemo();
-  assert.equal(row().fee, "Review offer");
+  assert.equal(row().fee, "");
 });
 
 import { previewTemplate } from "../../src/frontend/inbox/template.ts";
@@ -214,8 +375,8 @@ test("retiring a used option preserves all 75 originals, requires mappings and a
   assert.equal(mapped.conflicts.length, 0);
   for (const [id, state] of Object.entries(mapped.migrated)) {
     assert.equal(state.commercial.history.at(-2).fields.at(-1).options[0].label, "Flight");
-    assert.equal(proposal(records[id].commercial).entries.travel_class.value, "flight");
-    assert.equal(proposal(state.commercial).entries.travel_class.status, "suggested");
+    assert.equal(currentTerms(records[id].commercial).entries.travel_class.value, "flight");
+    assert.equal(currentTerms(state.commercial).entries.travel_class.status, "suggested");
   }
   assert.equal(previewTemplate(v3, { ...v2, version: 4 }, mapped.migrated, {}, true).conflicts.length, 0);
 });
@@ -301,27 +462,60 @@ test("reviewer loss, withdrawal, feedback, and a policy change cannot silently a
   assert.equal(inbox(getWorkspaceData(), false).find((m) => m.id === "Northline").actionId, "review_outcome");
 });
 
-test("revised offers preserve the exact currency quote and require a new decision", () => {
-  const r = update(start(), change(core));
-  for (const [quote, currency] of [
-    ["USD 5,500", "USD"],
-    ["5,500.00 CAD", "CAD"],
-    ["GBP 5500", "GBP"],
-    ["$5,500", ""],
-  ]) {
-    const revised = suggestRevision(r, { ...source, id: "followup", message: "We've revised it to " + quote + "." });
-    const entry = proposal(revised).entries.base_fee;
-    assert.equal(entry.status, "suggested");
-    assert.equal(entry.value.currency, currency);
-    assert.equal(Number(entry.value.amount), 5500);
-    assert.equal(entry.source.quote, quote);
-    assert.equal(offer(revised).fee, "Previous $4,500 · Review offer");
-    assert.equal(offer(revised).amount, -1);
-  }
-  assert.equal(suggestRevision(r, { ...source, message: "We need 5,500 views in 30 days." }), r);
-  const options = suggestRevision(r, { ...source, message: "USD 4,800 or CAD 6,200" });
-  assert.equal(proposal(options).entries.base_fee.state, "unknown");
-  const range = suggestRevision(r, { ...source, message: "Our range is $4,500–6,000." });
-  assert.equal(proposal(range).entries.base_fee.state, "unknown");
-  assert.equal(proposal(range).entries.base_fee.source.quote, "$4,500–6,000");
+test("defaults apply to new fields and nested items without overwriting entered data", () => {
+  const amountField = { key: "fee", label: "Fee", type: "money" };
+  const duration = { key: "length", label: "Length", type: "duration" };
+  const defaults = { currency: "GBP", durationUnit: "weeks" };
+  assert.deepEqual(initialValue(amountField), amount(""));
+  assert.deepEqual(initialValue(duration), { count: "", unit: "days" });
+  assert.deepEqual(initialValue(amountField, defaults), amount("", "GBP"));
+  assert.deepEqual(initialValue(duration, defaults), { count: "", unit: "weeks" });
+  const nested = {
+    key: "work",
+    label: "Work",
+    type: "group",
+    repeatable: false,
+    children: [
+      { ...amountField, defaultValue: amount("750", "CAD") },
+      { ...duration, defaultValue: { count: "", unit: "months" } },
+    ],
+  };
+  const field = { key: "engagement", label: "Engagement", type: "group", children: [nested] };
+  validateTemplate({ version: 1, fields: [field] });
+  const original = initialValue(field, defaults);
+  assert.ok(valid(field, original));
+  original[0].values.work[0].values.fee.amount = "1200";
+  const second = newRow(field, defaults);
+  assert.deepEqual(second.values.work[0].values.fee, amount("750", "CAD"));
+  assert.notEqual(second.id, original[0].id);
+  assert.ok(!valid(nested, [...second.values.work, newRow(nested, defaults)]));
+});
+
+test("one edit records one change, and undo restores the entire group without rolling back other fields", () => {
+  let r = update(start(), change(core));
+  const before = currentTerms(r);
+  assert.equal(update(r, change({ deliverables })), r);
+  r = update(r, {
+    op: "decide",
+    decisions: [{ key: "deliverables", entry: { status: "retired", state: "unknown" } }],
+  });
+  assert.equal(currentTerms(r).entries.deliverables.status, "retired");
+  r = update(r, change({ base_fee: amount("5000") }));
+  assert.match(currentTerms(r).reason, /Updated Base fee.*4,500.*5,000/);
+  r = update(r, { op: "restore", key: "deliverables", revision: before.revision });
+  assert.deepEqual(currentTerms(r).entries.deliverables.value, deliverables);
+  assert.equal(offer(r).amount, 5000);
+  assert.equal(currentTerms(r).actor, "Taylor");
+  assert.match(currentTerms(r).reason, /Restored Deliverables/);
+});
+
+test("restoring a removed bound respects fee changes made after removal", () => {
+  let r = update(start(), change({ basis: "range", base_fee: amount("2000"), upper_fee: amount("2500") }));
+  const revision = currentTerms(r).revision;
+  r = update(r, {
+    op: "decide",
+    decisions: [{ key: "upper_fee", entry: { status: "retired", state: "unknown" } }],
+  });
+  r = update(r, change({ base_fee: amount("3000") }));
+  assert.throws(() => update(r, { op: "restore", key: "upper_fee", revision }), /upper bound/);
 });

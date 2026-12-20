@@ -158,9 +158,8 @@ End with a plain-text lifecycle status on the left and an offer on the right.
 Show the same status in both views and the reader. Keep approval, delivery
 and sender warnings distinct from lifecycle. Reserve commands for controls.
 Show one offer value in both views. Display a quoted amount as **$4,500**.
-Keep the source and verification details in **Commercial terms**. When there
-is no single amount, use a short muted label such as **Not disclosed** or
-**Multiple options**. Keep sender warnings visible even if Status is hidden.
+When there is no single amount, use a short muted label such as **Not disclosed**
+or **Unclear**. Keep sender warnings visible even if Status is hidden.
 Use weight 600 for unread brands, subjects and dates in both inquiry views.
 Use 400 for read items and keep metadata at 400 in either state. The shaded row
 and dark leading edge identify the open inquiry independently. Toggling the
@@ -202,13 +201,22 @@ item by default on desktop. When no items match, clear the detail pane and
 show a small status message in the list.
 
 Use [DealDetails](../src/frontend/inbox/DealDetails.tsx) for the desktop pane
-and the drawer. Lead with **Status**, **Assigned to**, **Creator** and **Type**.
-Keep the desktop pane visible. Put **Close inquiry** under **Status** when eligible.
-Show populated **Commercial terms** in the configured order, with a single
-suggestion count and **Review**. Label individual suggestions when mixed with
-verified terms. **Edit** opens the fields for this inquiry. Keep reusable field
-definitions in Settings. Show the deal stage separately, followed by **Playbook
-assessment**. Keep reply actions and the version under review in the reader.
+and the drawer. Lead with **Status**, **Assigned to**, **Creator**, **Type**
+and **Deal stage**, in that order. Keep the desktop pane visible. Put **Close
+inquiry** under **Status** when eligible. A stage selection takes effect directly.
+
+Under **Commercial terms**, show one label and editable value per included term.
+Keep **+ Add** in the heading. Its searchable menu offers unused, applicable
+terms. Selecting a term inserts the row and focuses its first control. Keep
+amount and currency together. Indent nested values and let repeatable groups
+add and remove items in place.
+
+Save selections immediately. Commit typed values on blur or Enter. In multiline
+text Enter creates a new line. Keep invalid edits visible with an inline error.
+Escape discards the unsaved edit. Use a red circled minus with a term-specific
+accessible name for removal and offer **Undo** in the same pane. Keep definition
+and default controls in **Settings → Inquiry configuration**. Place **Playbook
+assessment** after the terms. Keep reply actions in the reader.
 
 The [workspace layout](../src/frontend/workspace.css) adapts to viewport width.
 

@@ -1,5 +1,6 @@
-import { agreement, proposal, type Commercial, type TermsCommand } from "./terms.ts";
+import { activeFields, currentTerms, type Commercial, type TermsCommand } from "./terms.ts";
 export type InquiryLayout = {
+  defaults?: import("./fields.ts").TermDefaults;
   version: number;
   types: string[];
   summaries: Record<string, string[]>;
@@ -45,7 +46,8 @@ export type Inbound = {
   cc?: string;
 };
 export type Lifecycle = "New" | "Open" | "Waiting" | "Closed";
-export type Edit = ConversationFields & {
+export type Edit = Omit<ConversationFields, "stage"> & {
+  stage?: DealStage | "No deal yet";
   terms?: TermsCommand;
   commandId?: string;
   expectedRevision?: number;
@@ -425,14 +427,13 @@ export function inquiryStatus({ edit }: Inquiry) {
   return edit.lifecycle ?? "New";
 }
 
-export function missingOfferLabel({ commercial, status, analysisState }: Inquiry) {
-  if (commercial.multiple) return "Multiple options";
-  const current = agreement(commercial) ?? proposal(commercial);
-  if (current.withdrawn) return "Withdrawn";
+export function missingOfferLabel({ commercial, status, analysisState, kind }: Inquiry) {
+  const current = currentTerms(commercial);
   const { basis, base_fee } = current.entries;
   if (status === "Spam" || basis?.state === "not_applicable" || base_fee?.state === "not_applicable")
     return "Not applicable";
-  if (base_fee || commercial.pending) return "Unclear";
+  if (!activeFields(current, kind).some((f) => f.key === "base_fee")) return "Not applicable";
+  if ((base_fee && !["retired", "rejected"].includes(base_fee.status))) return "Unclear";
   return analysisState === "ready" ? "Not disclosed" : "Not assessed";
 }
 

@@ -58,6 +58,7 @@
         "all": [
           {
             "key": "basis",
+            "includeUnset": true,
             "any": [
               "flat",
               "hybrid",
@@ -90,11 +91,12 @@
       "key": "deliverables",
       "label": "Deliverables",
       "type": "group",
+      "titleField": "item",
       "required": true,
       "children": [
         {
           "key": "item",
-          "label": "Work and quantity",
+          "label": "Work",
           "type": "short_text",
           "required": true
         },
@@ -105,7 +107,7 @@
         },
         {
           "key": "rights",
-          "label": "Rights for this deliverable",
+          "label": "Usage rights",
           "type": "short_text"
         }
       ]

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Select } from "./components/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import type { Field } from "./inbox/fields";
+import { currencies, standardDefaults, units, type Field } from "./inbox/fields";
 import type { InquiryLayout } from "./inbox/model";
 
 type Props = {
@@ -13,9 +13,15 @@ type Props = {
 
 export default function InquiryLayoutSettings({ layout, fields, busy, save }: Props) {
   const [name, setName] = useState("");
+  const defaults = layout.defaults ?? standardDefaults;
+  function setDefault(key: keyof typeof defaults, value: string) {
+    save({ ...layout, defaults: { ...defaults, [key]: value } }, () => {});
+  }
   const [type, select] = useState(layout.types[0]);
   const [draft, setDraft] = useState<string[] | null>();
-  const keys = fields.filter((f) => !f.retired).map((f) => f.key);
+  const keys = fields
+    .filter((f) => !f.retired && (!f.inquiryTypes || f.inquiryTypes.includes(type)))
+    .map((f) => f.key);
   const saved = Object.hasOwn(layout.summaries, type) ? layout.summaries[type] : undefined;
   // null explicitly restores automatic inclusion of newly published fields.
   const visible = (draft === undefined ? (saved ?? keys) : (draft ?? keys)).filter((key) =>
@@ -32,6 +38,34 @@ export default function InquiryLayoutSettings({ layout, fields, busy, save }: Pr
   }
   return (
     <fieldset disabled={busy}>
+      <h3>Term defaults</h3>
+      <p>New values use these defaults unless a term has its own. Existing values stay unchanged.</p>
+      <div className="valuePair">
+        <label>
+          Currency
+          <Select
+            label="Default currency"
+            value={defaults.currency}
+            onChange={(e) => setDefault("currency", e.target.value)}
+          >
+            {currencies.map((code) => (
+              <option key={code}>{code}</option>
+            ))}
+          </Select>
+        </label>
+        <label>
+          Duration unit
+          <Select
+            label="Default duration unit"
+            value={defaults.durationUnit}
+            onChange={(e) => setDefault("durationUnit", e.target.value)}
+          >
+            {units.map((unit) => (
+              <option key={unit}>{unit}</option>
+            ))}
+          </Select>
+        </label>
+      </div>
       <h3>Inquiry types</h3>
       <p>Types are shared across the workspace. Assign one in Inquiry details or filter the inbox by type.</p>
       <form
@@ -58,10 +92,7 @@ export default function InquiryLayoutSettings({ layout, fields, busy, save }: Pr
         {duplicate && <small role="alert">This type already exists.</small>}
       </form>
       <h3>Inquiry details layout</h3>
-      <p>
-        Choose which populated commercial terms appear for each type. Edit and Review still show the full
-        record.
-      </p>
+      <p>Choose which terms appear first. Other included terms follow.</p>
       <label>
         Layout for
         <Select disabled={draft !== undefined} value={type} onChange={(e) => select(e.target.value)}>

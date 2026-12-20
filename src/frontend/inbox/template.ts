@@ -1,5 +1,5 @@
-import { valid, validateTemplate, visible, type Template, type Value } from "./fields.ts";
-import { proposal, valuesOf, optionsOf, type Commercial, type Revision } from "./terms.ts";
+import { valid, validateTemplate, type Template, type Value } from "./fields.ts";
+import { currentTerms, activeFields, type Commercial, type Revision } from "./terms.ts";
 import type { ConversationState } from "./model.ts";
 
 export type Mapping = Record<string, { key: string; value?: Value }>;
@@ -26,65 +26,52 @@ export function previewTemplate(
     const record = state.commercial;
     if (!record || record.template.version === next.version) continue;
     affected.push(id);
-    const local = proposal(record).fields.filter(
-      (f) => !record.template.fields.some((old) => f.key === old.key),
-    );
-    const fields = [...next.fields, ...local];
-    if (local.some((f) => next.fields.some((g) => g.key === f.key)))
-      conflicts.push(id + " · local field collision");
+    const fields = next.fields;
     const history = [...record.history];
-    for (const option of optionsOf(record)) {
-      const p = proposal(record, option);
-      const entries: Revision["entries"] = {};
-      for (const [key, term] of Object.entries(p.entries)) {
-        const source = p.fields.find((d) => d.key === key);
-        const map = mapping[id + "." + key] ?? mapping[key];
-        const target = fields.find((f) => f.key === (map?.key ?? key) && !f.retired);
-        if (term.status === "retired" || term.status === "rejected") continue;
-        if (
-          !target ||
-          entries[target.key] ||
-          (!map && source?.type !== target.type) ||
-          (term.status === "verified" &&
-            term.state === "known" &&
-            !valid(target, map?.value ?? term.value)) ||
-          (map?.value !== undefined && !valid(target, map.value))
-        ) {
-          conflicts.push(id + " · " + option + " · " + key);
-          continue;
-        }
-        entries[target.key] = map
-          ? {
-              ...term,
-              status: "suggested",
-              state: "known",
-              value: map.value ?? term.value,
-              raw: undefined,
-              actor,
-              at,
-              reason,
-            }
-          : term;
+    const p = currentTerms(record);
+    const entries: Revision["entries"] = {};
+    for (const [key, term] of Object.entries(p.entries)) {
+      const source = p.fields.find((d) => d.key === key);
+      const map = mapping[id + "." + key] ?? mapping[key];
+      const target = fields.find((f) => f.key === (map?.key ?? key) && !f.retired);
+      if (term.status === "retired" || term.status === "rejected") continue;
+      if (
+        !target ||
+        entries[target.key] ||
+        (!map && source?.type !== target.type) ||
+        (term.status === "verified" && term.state === "known" && !valid(target, map?.value ?? term.value)) ||
+        (map?.value !== undefined && !valid(target, map.value))
+      ) {
+        conflicts.push(id + " · " + key);
+        continue;
       }
-      const migrated: Revision = {
-        ...p,
-        fields,
-        entries,
-        previous: p.revision,
-        revision: history.length,
-        actor,
-        at,
-        reason,
-        version: next.version,
-      };
-      const values = valuesOf(migrated, false);
-      const active = fields.filter((f) => visible(fields, values, f));
-      matches[id] = active.filter((f) => changes.includes(f.key)).map((f) => f.key);
-      for (const field of fields)
-        if (!active.includes(field) && entries[field.key]?.status === "verified")
-          entries[field.key] = { ...entries[field.key], status: "suggested" };
-      history.push(migrated);
+      entries[target.key] = map
+        ? {
+            ...term,
+            status: "suggested",
+            state: "known",
+            value: map.value ?? term.value,
+            raw: undefined,
+            actor,
+            at,
+            reason,
+          }
+        : term;
     }
+    const revision: Revision = {
+      ...p,
+      fields,
+      entries,
+      previous: p.revision,
+      revision: history.length,
+      actor,
+      at,
+      reason,
+      version: next.version,
+    };
+    const active = activeFields(revision, state.attributes?.type);
+    matches[id] = active.filter((f) => changes.includes(f.key)).map((f) => f.key);
+    history.push(revision);
     const updated: Commercial = { ...record, template: next, history };
     migrated[id] = {
       ...state,

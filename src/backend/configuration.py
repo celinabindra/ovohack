@@ -89,7 +89,13 @@ def inspect(conn, user, draft, reason="Preview"):
     return result
 
 
+class TermDefaults(Strict):
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+    durationUnit: str = Field(pattern=r"^(days|weeks|months|years)$")
+
+
 class Layout(Strict):
+    defaults: TermDefaults | None = None
     version: int = Field(ge=1)
     types: list[str]
     summaries: dict[str, list[str]]
@@ -103,6 +109,8 @@ def save_layout(request: Request, layout: Layout):
         previous = inquiry_layout(conn)
         if layout.version != previous["version"]:
             raise HTTPException(409, "Inquiry layout changed. Reload before saving.")
+        if layout.defaults and layout.defaults.currency != previous.get("defaults", {}).get("currency"):
+            rules("currency", currency=layout.defaults.currency)
         types = layout.types
         if (
             types[: len(previous["types"])] != previous["types"]
@@ -116,7 +124,7 @@ def save_layout(request: Request, layout: Layout):
                 continue  # A rollback can leave a layout for an older, pinned definition.
             if name not in types or len(set(keys)) != len(keys) or set(keys) - fields:
                 raise HTTPException(422, "Invalid inquiry type or summary fields.")
-        updated = layout.model_dump()
+        updated = layout.model_dump(exclude_none=True)
         updated["version"] += 1
         conn.execute("INSERT OR REPLACE INTO inquiry_layout VALUES(1,?)", (json.dumps(updated),))
         return updated

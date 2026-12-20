@@ -55,6 +55,7 @@ Build one complete workflow first. Keep demo access to one click, use the suppli
 | Optional suggestions | Choose intent and tone on request. Preview, copy, regenerate or dismiss without touching the draft. Insert or append explicitly. Use the correct Playbook and avoid inventing prices or availability. |
 | Inbox | Use a single numbered inquiry across the list, conversation and deal details. Horizontal tabs show Action needed, Waiting, Drafts, All and Spam. All includes closed inquiries. Spam has its own results and count. Creator and search filters update the results and counts. |
 | Creator identity | Show the active creator beside the draft. Managers assign unknown inquiries in Action needed before drafting. Never carry another creator's text, pricing or signature across inquiries. |
+| Commercial terms | Publish a term in Settings and migrate one existing inquiry. Check defaults, edit a nested value inline, remove the term and undo. Check History and verify new mail leaves the values intact. |
 | Review and approval | Approval preserves the exact reviewed text and keeps the conversation open. Show “Approved · Not sent”. Editing the reply clears approval. Route suspicious classifications and failed records to Action needed. Allow retries after failures. The integrated build must retain saved edits after reload. |
 | Arena export | A repeatable command produces `arena/answers.json` from model results in the required format. Check IDs, record coverage and schema against the kit. Exclude manual demo edits. |
 | Evaluation | Record a baseline, inspect errors and rerun after changes. Report accuracy only where labels exist. Keep manual checks separate from official Arena scores. |
@@ -64,7 +65,7 @@ Build one complete workflow first. Keep demo access to one click, use the suppli
 Keep **Inbox**, **Playbook** and **Settings** as the only sidebar destinations.
 The manager can filter the roster and edit one creator at a time. A creator sees
 only their own inbox and opens their Playbook directly. Manage the stage of a
-priced offer in Deal details. Approval does not change the stage.
+priced offer in Inquiry details. Approval does not change the stage.
 
 Use this synthetic example to check the UI before connecting the starter data.
 

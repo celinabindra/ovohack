@@ -1,11 +1,10 @@
 import type { WorkspaceData } from "./session";
 import { workflow, type Inquiry } from "../inbox/model.ts";
 import {
-  agreement,
+  currentTerms,
   initialTerms,
   mentions,
   offer,
-  proposal,
   valuesOf,
   missingTerms,
 } from "../inbox/terms.ts";
@@ -35,16 +34,17 @@ export function inbox(
     const creator = profile?.name ?? "";
     const minimum = profile?.minimum;
     const commercial = edit.commercial ?? initialTerms({ ...message, sentAt: message.received }, result);
-    const current = agreement(commercial) ?? proposal(commercial);
-    const values = valuesOf(current);
+    const current = currentTerms(commercial);
+    const kind = result?.kind === "Spam" && edit.junk === false ? "" : result?.kind ?? "";
+    const inquiryType = edit.attributes?.type ?? kind;
+    const values = valuesOf(current, true, inquiryType);
     const value = (k: string) =>
       describe(
         current.fields.find((f) => f.key === k)!,
         values[k],
       );
-    const summary = offer(commercial);
-    const showCurrent = !current.withdrawn && (!commercial.multiple || current.position === "agreement");
-    const comparable = showCurrent && summary.comparable && !!values.deliverables;
+    const summary = offer(commercial, inquiryType);
+    const comparable = summary.comparable && !!values.deliverables;
     const rightsConflict = !!profile?.organicOnly && values.rights === "paid_ads";
     const low = minimum !== undefined && comparable && summary.amount < minimum;
     const risk =
@@ -55,11 +55,10 @@ export function inbox(
     const flagged = !!risk && !edit.riskReviewedBy;
     const lastSent = edit.sent?.at(-1);
     const analysisState = failed ? "failed" : result ? "ready" : "missing";
-    const kind = result?.kind === "Spam" && edit.junk === false ? "" : result?.kind ?? "";
     const brand = edit.attributes?.brand ?? message.brand;
     const contact = edit.attributes?.contact ?? message.sender;
     const canHandle = !solo || independent;
-    const missing = missingTerms(current).map((f) => f.label.toLowerCase());
+    const missing = missingTerms(current, inquiryType).map((f) => f.label.toLowerCase());
     const received = new Date(item.received);
     return {
       ...item,
@@ -107,17 +106,17 @@ export function inbox(
       creatorTone: profile?.tone ?? "",
       commercial,
       ...summary,
-      ...mentions(commercial, { ...message, sentAt: message.received }, edit.inbound),
+      ...mentions(commercial, { ...message, sentAt: message.received }, edit.inbound, inquiryType),
       brand,
       contact,
       comparable,
-      work: showCurrent ? value("deliverables") : "",
-      date: showCurrent ? value("publication") : "",
+      work: value("deliverables"),
+      date: value("publication"),
       rights: value("rights"),
       exclusive: value("exclusivity"),
       payment: value("payment"),
       low,
-      kind: edit.attributes?.type ?? kind,
+      kind: inquiryType,
       risk,
       analysisState,
       flagged,

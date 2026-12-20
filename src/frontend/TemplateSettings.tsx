@@ -1,6 +1,16 @@
 import { useEffect, useState } from "react";
 import { Select } from "./components/ui";
-import { standard, types, validateFields, type Field, type Template, type Kind } from "./inbox/fields";
+import { FieldInput } from "./inbox/FieldInput";
+import {
+  initialValue,
+  standardDefaults,
+  types,
+  validateFields,
+  type TermDefaults,
+  type Field,
+  type Template,
+  type Kind,
+} from "./inbox/fields";
 import InquiryLayoutSettings from "./InquiryLayoutSettings";
 import { applyDemoTemplate, setInquiryLayout, useWorkspaceData } from "./services/workspace";
 import { previewTemplate } from "./inbox/template";
@@ -57,6 +67,142 @@ function choices(field?: Field) {
         { id: "no", label: "No" },
       ]
     : (field?.options?.filter((option) => !option.retired) ?? []);
+}
+
+function InquiryTypes({ types, selected }: { types: string[]; selected?: string[] }) {
+  return (
+    <fieldset className="termScope">
+      <legend>Available for · leave unchecked for all inquiry types</legend>
+      {types.map((type) => (
+        <label key={type}>
+          <input type="checkbox" name="inquiryTypes" value={type} defaultChecked={selected?.includes(type)} />{" "}
+          {type}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function DefaultEditor({
+  field,
+  defaults,
+  change,
+}: {
+  field: Field;
+  defaults: TermDefaults;
+  change: (next: Field) => void;
+}) {
+  const [enabled, setEnabled] = useState(field.defaultValue !== undefined);
+  if (field.type === "group")
+    return (
+      <fieldset>
+        <legend>{field.label}</legend>
+        <label>
+          <input
+            type="checkbox"
+            checked={field.repeatable !== false}
+            onChange={(e) => change({ ...field, repeatable: e.target.checked })}
+          />{" "}
+          Allow multiple items
+        </label>
+        <Select
+          label={field.label + " title field"}
+          value={field.titleField ?? ""}
+          onChange={(e) => change({ ...field, titleField: e.target.value || undefined })}
+        >
+          <option value="">No title field</option>
+          {field
+            .children!.filter((c) => c.type === "short_text" && !c.retired && !c.when)
+            .map((c) => (
+              <option key={c.key} value={c.key}>
+                Title · {c.label}
+              </option>
+            ))}
+        </Select>
+        {field.children!.map((child) => (
+          <DefaultEditor
+            key={child.key}
+            field={child}
+            defaults={defaults}
+            change={(updated) =>
+              change({
+                ...field,
+                children: field.children!.map((c) => (c === child ? updated : c)),
+              })
+            }
+          />
+        ))}
+      </fieldset>
+    );
+  return (
+    <div>
+      <label>
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(e) => {
+            setEnabled(e.target.checked);
+            const next = { ...field };
+            if (e.target.checked) next.defaultValue = initialValue(field, defaults) ?? "";
+            else delete next.defaultValue;
+            change(next);
+          }}
+        />{" "}
+        Prefill {field.label} when added
+      </label>
+      {enabled && (
+        <FieldInput
+          field={field}
+          defaults={defaults}
+          value={field.defaultValue}
+          change={(defaultValue) => change({ ...field, defaultValue })}
+        />
+      )}
+    </div>
+  );
+}
+
+function TermDefinition({
+  field,
+  inquiryTypes,
+  defaults = standardDefaults,
+  update,
+}: {
+  field: Field;
+  inquiryTypes: string[];
+  defaults?: TermDefaults;
+  update: (field: Field) => void;
+}) {
+  const [draft, setDraft] = useState(field);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const form = new FormData(e.currentTarget);
+        const next = { ...draft, label: String(form.get("label")).trim(), required: form.has("required") };
+        const selected = form.getAll("inquiryTypes").map(String);
+        if (selected.length) next.inquiryTypes = selected;
+        else delete next.inquiryTypes;
+        if (form.has("retired")) next.retired = true;
+        else delete next.retired;
+        update(next);
+      }}
+    >
+      <label>
+        Term name
+        <input required name="label" defaultValue={field.label} maxLength={100} />
+      </label>
+      <label>
+        <input type="checkbox" name="required" defaultChecked={field.required} /> Required for assessment
+      </label>
+      <label>
+        <input type="checkbox" name="retired" defaultChecked={field.retired} /> Retire term
+      </label>
+      <InquiryTypes types={inquiryTypes} selected={field.inquiryTypes} />
+      <DefaultEditor field={draft} defaults={defaults} change={setDraft} />
+      <button>Update draft</button>
+    </form>
+  );
 }
 
 export default function TemplateSettings({
@@ -208,7 +354,7 @@ export default function TemplateSettings({
             show("");
           }}
         >
-          Types and layout
+          General
         </button>
         <button
           aria-pressed={section === "fields"}
@@ -217,7 +363,7 @@ export default function TemplateSettings({
             show("");
           }}
         >
-          Commercial fields
+          Commercial terms
         </button>
       </div>
       <p role="status">{message}</p>
@@ -273,7 +419,7 @@ export default function TemplateSettings({
           <fieldset disabled={busy} onChange={() => setPreview(undefined)}>
             {mode === "publish" ? (
               <>
-                <h4>Draft fields</h4>
+                <h4>Draft terms</h4>
                 {fields.length ? (
                   fields.map((field, i) => (
                     <details key={field.key}>
@@ -282,45 +428,23 @@ export default function TemplateSettings({
                         {field.required && " · Required"}
                         {field.retired && " · Retired"}
                       </summary>
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const form = new FormData(e.currentTarget);
-                          const label = String(form.get("label")).trim();
-                          if (!label) return show("Enter a field label.");
-                          const required =
-                            form.has("required") ||
-                            !!standard.fields.find((f) => f.key === field.key)?.required;
-                          const next = fields.map((item, index) =>
-                            index === i ? { ...item, label, required } : item,
-                          );
-                          edit(pretty(next));
-                          setPreview(undefined);
-                          show("Field updated in draft. Preview before publishing.");
+                      <TermDefinition
+                        key={JSON.stringify(field)}
+                        field={field}
+                        inquiryTypes={config.layout.types}
+                        defaults={config.layout.defaults}
+                        update={(updated) => {
+                          const next = fields.map((item, index) => (index === i ? updated : item));
+                          try {
+                            validateFields(next);
+                            edit(pretty(next));
+                            setPreview(undefined);
+                            show("Term updated in draft. Preview before publishing.");
+                          } catch (error) {
+                            show((error as Error).message);
+                          }
                         }}
-                      >
-                        <label>
-                          Field label
-                          <input
-                            key={field.label}
-                            required
-                            name="label"
-                            defaultValue={field.label}
-                            maxLength={100}
-                          />
-                        </label>
-                        <label>
-                          <input
-                            key={String(field.required)}
-                            type="checkbox"
-                            name="required"
-                            defaultChecked={field.required}
-                            disabled={standard.fields.some((f) => f.key === field.key && f.required)}
-                          />{" "}
-                          Required at agreement
-                        </label>
-                        <button>Update draft</button>
-                      </form>
+                      />
                       <small>
                         Key · {field.key}
                         {field.options &&
@@ -334,7 +458,7 @@ export default function TemplateSettings({
                 ) : (
                   <p role="alert">Check the advanced definitions or discard the draft.</p>
                 )}
-                <h4>Add a field</h4>
+                <h4>Add a term</h4>
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -342,6 +466,8 @@ export default function TemplateSettings({
                     const key = String(form.get("key")).trim(),
                       label = String(form.get("label")).trim();
                     const field: Field = { key, label, type: kind, required: form.has("required") };
+                    const selected = form.getAll("inquiryTypes").map(String);
+                    if (selected.length) field.inquiryTypes = selected;
                     if (kind === "number") field.unit = String(form.get("unit"));
                     if (kind.endsWith("select"))
                       field.options = String(form.get("options"))
@@ -358,7 +484,9 @@ export default function TemplateSettings({
                     if (dependency) {
                       const any = form.getAll("values").map(String);
                       if (!any.length) return show("Select at least one value for " + dependency.label + ".");
-                      field.when = { all: [{ key: dependency.key, any }] };
+                      field.when = {
+                        all: [{ key: dependency.key, any, includeUnset: form.has("includeUnset") }],
+                      };
                     }
                     try {
                       const next = [...fields, field];
@@ -379,11 +507,11 @@ export default function TemplateSettings({
                     <input name="key" required pattern="[a-z][a-z0-9_]{0,63}" placeholder="raw_footage" />
                   </label>
                   <label>
-                    Label
+                    Term name
                     <input required name="label" placeholder="Raw footage rights" />
                   </label>
                   <label>
-                    Control
+                    Data type
                     <Select value={kind} onChange={(e) => type(e.target.value as Kind)}>
                       {types.map((k) => (
                         <option key={k} value={k}>
@@ -420,6 +548,10 @@ export default function TemplateSettings({
                   {dependency && (
                     <fieldset key={parent}>
                       <legend>Matches any</legend>
+                      <label>
+                        <input type="checkbox" name="includeUnset" /> Also show when {dependency.label} is
+                        empty
+                      </label>
                       {choices(dependency).map(({ id, label }) => (
                         <label key={id}>
                           <input type="checkbox" name="values" value={id} /> {label}
@@ -427,15 +559,16 @@ export default function TemplateSettings({
                       ))}
                     </fieldset>
                   )}
+                  <InquiryTypes types={config.layout.types} />
                   <label>
-                    <input type="checkbox" name="required" /> Required at agreement
+                    <input type="checkbox" name="required" /> Required for assessment
                   </label>
                   <button className="plain" disabled={!fields.length}>
                     Add to draft
                   </button>
                 </form>
                 <details>
-                  <summary>Advanced field definitions</summary>
+                  <summary>Advanced term definitions</summary>
                   <label>
                     Draft fields · JSON
                     <textarea
@@ -479,7 +612,7 @@ export default function TemplateSettings({
               </>
             )}
             <details>
-              <summary>Published fields</summary>
+              <summary>Published terms</summary>
               <pre>{pretty(config.current.fields)}</pre>
             </details>
             <button

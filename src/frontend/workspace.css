@@ -503,149 +503,302 @@ header:has(.deskSearch) .account {
 .workflowDialog::backdrop {
   background: rgb(0 0 0 / 25%);
 }
-.terms,
-.termInputs,
-.termInputs fieldset,
-.termOrigin {
+.valuePair {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  min-width: 0;
+  align-items: center;
+  overflow-wrap: anywhere;
 }
-.detailHeading {
+.terms,
+.termGroup {
+  min-width: 0;
+  font-size: var(--text-small);
+}
+.termHeading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
-.dealDetails .detailHeading h4 {
+.dealDetails .termHeading h4 {
   margin: 0;
 }
-.detailHeading + dl {
-  margin-top: 8px;
+.terms > .termHeading {
+  margin-bottom: 6px;
 }
-.detailHeading .plain {
-  padding: 5px 8px;
-  font-size: var(--text-small);
-}
-.terms small,
-.termHistory small {
-  display: block;
+.terms p,
+.termLabel,
+.termChild > span:first-child {
   color: var(--color-muted);
-  font-size: 12px;
-}
-.termRows > button.plain {
-  display: grid;
-  grid-template-columns: 38% minmax(0, 1fr);
-  gap: 8px;
-  padding: 8px 4px;
-  width: 100%;
-  border-radius: 6px;
-  text-align: left;
-  align-items: baseline;
-  line-height: 1.4;
-  font-size: 13px;
   overflow-wrap: anywhere;
 }
-.termRows > button.plain:hover:not(:disabled) {
-  background: #ebebeb;
+.dealDetails dl > div,
+.termRow {
+  display: grid;
+  grid-template-columns: 34% minmax(0, 1fr) 26px;
+  column-gap: 6px;
 }
-.termRows button span:first-child {
-  color: var(--color-muted);
+.termRow,
+.termChild {
+  row-gap: 4px;
+  align-items: start;
+  padding: 2px 0;
 }
-.termRows button span:last-child {
-  font-weight: 520;
+.nested > .termControl:has(> .termGroup),
+.termGroup,
+.termGroupItem,
+.termChild {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
 }
-.terms summary,
-.termHistory summary,
-.multiTerm summary {
-  cursor: pointer;
-  font-weight: 550;
-  font-size: 13px;
-  padding: 6px 0;
+.termLabel,
+.termChild > span:first-child {
+  padding-block: calc((var(--choice-height) - 1.35em) / 2);
+  line-height: 1.35;
 }
-.terms summary:hover,
-.termHistory summary:hover {
-  text-decoration: underline;
+.nested > .termControl {
+  grid-column: 1 / -1;
+  grid-row: 2;
 }
-.termDialog.workflowDialog {
-  width: min(95vw, 600px);
-  background: white;
-  overscroll-behavior: contain;
+.nested > .termControl > [role="alert"] {
+  grid-column: 1 / -1;
 }
-.termDialog header,
-.termDialog footer {
-  position: sticky;
-  background: white;
-  padding: 10px 0;
-  z-index: 1;
+.nested {
+  position: relative;
 }
-.termDialog header {
-  top: -24px;
-  border-bottom: var(--control-border);
+.nested > span:first-child {
+  grid-area: 1 / 1 / 2 / 3;
 }
-.termDialog footer {
-  bottom: -24px;
-  border-top: var(--control-border);
+.nested:has(> .termControl > .termGroup > .addGroup) > span:first-child {
+  padding-inline-end: 32px;
 }
-.termDialog label {
+.termRow.nested > .termLabel {
+  color: var(--color-body);
   font-weight: 500;
 }
-.termDialog :is(input, textarea) {
-  width: 100%;
-  background: white;
-  color: inherit;
+.termGroup {
+  padding-inline-start: 10px;
+  border-inline-start: var(--control-border);
 }
-.termDialog input[type="checkbox"] {
+.termGroupItem + .termGroupItem {
+  padding-top: 6px;
+  margin-top: 6px;
+  border-top: var(--control-border);
+}
+.termGroupItem {
+  position: relative;
+}
+.termGroupItem > .removeTerm {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block: 0;
+  margin-block: auto;
+}
+.terms .termControl [aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+.termControl {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.termControl .valuePair {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.termControl .valuePair select {
   width: auto;
+  padding-inline-end: var(--space-5);
 }
-.termDialog [role="alert"] {
-  color: #a03120;
+.termControl .valuePair select + svg {
+  right: 3px;
 }
-.termOrigin,
-.termInputs fieldset,
-.multiTerm,
-.sourceQuote {
+.termControl select {
+  align-items: center;
+}
+.termControl .valuePair select::picker(select) {
+  min-width: 120px;
+}
+.termControl :is(input:not([type="checkbox"]), textarea),
+.multiTerm summary {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--choice-height);
+  font: inherit;
+  line-height: 1.35;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text);
+  background: var(--color-surface);
   border: var(--control-border);
-  border-radius: 8px;
-  padding: 12px;
+  border-radius: var(--radius-sm);
+  transition: var(--control-transition);
+}
+.termControl .valuePair:has(> .termCurrency) {
+  gap: 0;
+}
+.termControl .valuePair:has(> .termCurrency) input {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.termControl :is(input:not([type="checkbox"]), textarea):hover,
+.multiTerm summary:hover,
+.addTerm summary:hover {
+  background-color: var(--color-subtle);
+}
+.termControl :is(input:not([type="checkbox"]), textarea):focus,
+.multiTerm[open] summary {
+  background: var(--color-surface);
+  border-color: var(--color-muted);
+}
+.termControl .termCurrency select {
+  border-inline-start: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  width: 56px;
+  font-size: var(--text-caption);
+  color: var(--color-muted);
+  padding-inline: 4px 18px;
+}
+.termControl .termCurrency select:has(option[value=""]:checked) {
+  width: 80px;
+}
+.termControl .termCurrency select + svg {
+  width: 13px;
+  height: 13px;
+  color: var(--color-muted);
+}
+.termControl textarea {
+  field-sizing: content;
+  resize: vertical;
+  display: block;
+}
+.termDate {
+  position: relative;
+  display: block;
+}
+.termDate > span {
+  position: absolute;
+  inset: 50% auto auto calc(var(--space-3) + 1px);
+  transform: translateY(-50%);
+  z-index: 1;
+  pointer-events: none;
+}
+.termDate:focus-within > span {
+  display: none;
+}
+.termDate:has(span) input:not(:focus) {
+  color: transparent;
+}
+.terms [role="alert"] {
+  display: block;
+  padding: 4px 6px;
+  color: var(--color-danger);
+}
+.terms .removeTerm,
+.termGroup .removeTerm,
+.addTerm summary,
+.termGroup .addGroup,
+.multiTerm summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  list-style: none;
+}
+.multiTerm summary {
+  justify-content: space-between;
+  padding-inline-end: var(--space-2);
+}
+.multiTerm summary svg {
+  flex-shrink: 0;
 }
 .multiTerm label {
   display: block;
-  padding: 5px 0;
+  padding: 5px;
 }
-.termOrigin {
-  background: var(--color-subtle);
+.terms .removeTerm,
+.termGroup .removeTerm {
+  border: 0;
+  background: none;
+  color: var(--color-danger);
 }
-.termOrigin blockquote,
-.sourceQuote p {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.terms .removeTerm,
+.termGroup .removeTerm,
+.termGroup .addGroup {
+  justify-content: center;
+  padding: 0;
+  width: 26px;
+  height: 26px;
 }
-.sourceQuote p {
-  max-height: 28vh;
-  overflow: auto;
-  padding: 10px 0;
+.termRow > .removeTerm,
+.termGroup .addGroup {
+  margin-top: calc((var(--choice-height) - 26px) / 2);
 }
-.termHistory {
-  margin: 14px var(--thread-pad);
-  font-size: 13px;
+.termRow > .removeTerm {
+  grid-area: 1 / 3;
 }
-.valuePair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  overflow-wrap: anywhere;
+.termGroup .addGroup {
+  position: absolute;
+  grid-area: 1 / 2 / 2 / 3;
+  inset-block-start: 0;
+  inset-inline-end: 0;
 }
-.termHistory .valuePair {
-  padding: 10px;
-  border-bottom: var(--control-border);
+.removeTerm:is(:hover,:focus-visible) {
+  background-color: color-mix(in srgb, var(--color-danger) 10%, transparent);
 }
-.termHistory [data-changed="true"] {
-  background: var(--color-subtle);
+.terms button svg,
+.termGroup button svg,
+.terms summary svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
 }
-.termHistory .valuePair small {
-  margin-top: 4px;
+.addTerm {
+  position: relative;
+}
+.addTerm summary {
+  padding: 6px 8px;
+  color: var(--color-body);
+  font-weight: 500;
+}
+.termPicker {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 5;
+  padding: 6px;
+  background: var(--color-surface);
+  border: var(--control-border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 6px 20px #0001;
+  width: min(240px, 78vw);
+}
+.termPicker input {
+  width: 100%;
+  border: var(--control-border);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  margin-bottom: 4px;
+}
+.termPicker > div {
+  max-height: min(225px, 35vh);
+  overflow-y: auto;
+}
+.termPicker button.plain {
+  display: block;
+  padding: 8px;
+  width: 100%;
+  text-align: left;
+}
+.undoTerm {
+  margin-inline-start: auto;
+}
+.undoTerm button.plain {
+  color: var(--color-muted);
+  font-size: var(--text-caption);
+  padding: 4px;
 }
 .workflowDialog form,
 .workflowDialog label:not(:has(input[type="checkbox"])) {
@@ -1432,6 +1585,7 @@ header:has(.deskSearch) .account {
 }
 .dealDetails {
   width: clamp(320px, 21vw, 380px);
+  scrollbar-gutter: stable;
   flex: none;
   background: var(--color-subtle);
   padding: 24px 20px;
@@ -1445,6 +1599,7 @@ dialog.dealDetails {
   height: 100dvh;
   max-height: 100%;
   width: min(380px, 95vw);
+  max-width: 100%;
 }
 dialog::backdrop,
 .scrim {
@@ -1474,9 +1629,6 @@ dialog.dealDetails > button {
   gap: 10px;
 }
 .dealDetails dl > div {
-  display: grid;
-  grid-template-columns: 38% minmax(0, 1fr);
-  gap: 8px;
   align-items: baseline;
 }
 .dealDetails dt {
@@ -1484,9 +1636,17 @@ dialog.dealDetails > button {
   color: var(--color-muted);
 }
 .dealDetails dd {
+  grid-column: 2 / -1;
+  min-width: 0;
   font-weight: var(--weight-medium);
   overflow-wrap: anywhere;
 }
+.dealDetails .assignedTo {
+  width: 100%;
+  height: var(--choice-height);
+  padding-block: 0;
+}
+.dealDetails dd > .assignedTo,
 .dealDetails dd > :has(> select) {
   max-width: 184px;
   font-weight: 450;
@@ -1786,6 +1946,12 @@ dialog.dealDetails > button {
     margin-inline: var(--space-1);
   }
 }
+@media (max-width: 380px) {
+  dialog.dealDetails {
+    width: 100%;
+    padding-inline: var(--space-3);
+  }
+}
 @media (max-width: 760px) {
   .inboxActions {
     position: relative;
@@ -2027,6 +2193,17 @@ dialog.dealDetails > button {
   border: 0;
   min-width: 0;
   padding: 0;
+}
+.definitionEditor .termScope {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.definitionEditor .termScope legend {
+  font-size: 13px;
+  color: var(--color-muted);
+  margin-bottom: 8px;
 }
 .definitionEditor form {
   display: flex;

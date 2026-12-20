@@ -81,15 +81,21 @@ The `local` workspace uses `OVOHACK_DB` directly. Other workspace slugs use sibl
 | Role | Access |
 | --- | --- |
 | `manager` | Handles inquiries. Optional `creatorIds` limits the roster. |
-| `creator` | Reads assigned records and reviews requests for its `creatorId`. Optional `canCorrectTerms: true` also allows verifying and correcting values on the current proposal. This defaults to off in the API. Ava has this grant in the local demo. Only handlers can add or retire terms, reject suggestions, manage proposals, record agreements or change stages. |
+| `creator` | Reads assigned records and reviews requests for its `creatorId`. Optional `canCorrectTerms: true` allows adding and correcting term values. This defaults to off in the API. Ava has this grant in the local demo. Only handlers can remove and restore terms or change stages. |
 | `admin` | Configures terms. Requires explicit `handler: true` for inbox access. |
 | `integration` | Uses the template API. |
 
 Use unique account names, one handler per workspace and one reviewer login per creator. Removing reviewer access invalidates a pending request and preserves the draft. The server checks scope and expected revision before accepting edits. Use a new command ID per action and reuse it only when retrying that action.
 
-Administrators manage **Settings → Inquiry configuration**. **Types and layout** adds reusable type names and orders visible terms by type. The workspace response includes the layout. `PUT /api/templates/layout` checks the current layout version and preserves existing type names. Reload after a conflicting edit.
+Administrators manage **Settings → Inquiry configuration**. **General** sets workspace defaults, adds reusable type names and orders terms by type. The workspace response includes the layout. `PUT /api/templates/layout` checks the current layout version and preserves existing type names. Reload after a conflicting edit.
 
-Under **Commercial fields**, start with the current version, edit a draft, inspect the preview and supply a publication reason. New records inherit the published definition. Existing records stay pinned unless selected for migration. Resolve incompatible field mappings in the preview. A rollback republishes an earlier definition as a new version. It preserves prior snapshots.
+Under **Commercial terms**, start with the current version, edit a draft, inspect the preview and supply a publication reason. New records inherit the published definition. Existing records stay pinned unless selected for migration. Resolve incompatible field mappings in the preview. A rollback republishes an earlier definition as a new version. It preserves prior snapshots.
+
+A definition can restrict availability with `inquiryTypes` and prefill an input with `defaultValue`. Groups support nested children and repeat unless `repeatable` is false. A complete default becomes the initial value on add. A currency-only default such as `{"amount":"","currency":"CAD"}` leaves the amount empty. Layout `defaults` supplies the fallback currency and duration unit, initially `USD` and `days`. Existing amounts keep their currency. An ambiguous email quote stays unresolved until the user chooses a currency.
+
+Use a `terms` command with `op: "decide"` and a list of `decisions`. Each references a published field by `key` and supplies its `entry`. An added term can start with state `unknown`. Known values must validate against the pinned definition. Manual edits require no source or reason. The API rejects inline `field` definitions.
+
+Removing a term sets its entry status to `retired`. Undo sends `op: "restore"`, the field key and its pre-removal revision. This restores just that entry. Incoming mail preserves current values. The separate `stage` edit accepts a deal stage or `No deal yet` to clear it.
 
 | API route | Purpose |
 | --- | --- |

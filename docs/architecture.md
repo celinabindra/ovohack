@@ -75,12 +75,16 @@ can validate the same transitions, commercial terms and approvals as the UI.
 The workflow derives the next action for each viewer separately. A closed
 inquiry remains discoverable under **All → Closed**. Reopening retains History.
 
-## Commercial terms and evidence
+## Commercial term definitions and values
 
 `inbox/fields.ts` validates controls and conditions. `inbox/terms.ts` keeps
-brand proposals, creator counters and agreements separate. The list and reader
-derive the offer from the same record. A correction records evidence or a
-manual reason. A new proposal requires review before it changes a verified value.
+one set of commercial terms per inquiry. The list and reader derive the offer
+from the same record. Settings owns field definitions and defaults. An inquiry
+stores values against its published version. A complete term default takes
+precedence over workspace defaults when adding a term. Unit and currency
+defaults alone leave the quantity empty. Inline edits and removals create
+revisions in History. Undo restores the removed entry without reverting other
+fields. New mail leaves the terms intact until a user updates them.
 Approval covers the reviewed reply and relevant commercial revision. A material
 edit invalidates the approval. Stage, lifecycle and delivery remain independent.
 

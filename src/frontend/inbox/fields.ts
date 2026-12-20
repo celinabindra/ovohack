@@ -15,12 +15,14 @@ export const types = [
   "group",
 ] as const;
 export type Kind = (typeof types)[number];
-type Test = { key: string; any: string[] };
+type Test = { key: string; any: string[]; includeUnset?: boolean };
 export type Field = {
   key: string;
   label: string;
   type: Kind;
   description?: string;
+  defaultValue?: Value;
+  inquiryTypes?: string[];
   required?: boolean;
   retired?: boolean;
   min?: number;
@@ -31,6 +33,8 @@ export type Field = {
   hint?: string;
   options?: { id: string; label: string; retired?: boolean }[];
   children?: Field[];
+  repeatable?: boolean;
+  titleField?: string;
   when?: { all: Test[] } | { any: Test[] };
 };
 export type Template = { version: number; fields: Field[] };
@@ -41,6 +45,27 @@ export type Amount = { amount: string; currency: string };
 export type Duration = { count: string; unit: string };
 export type Row = { id: string; values: Record<string, Value> };
 export type Value = string | string[] | Amount | Duration | Row[];
+export type TermDefaults = { currency: string; durationUnit: string };
+export const standardDefaults: TermDefaults = { currency: "USD", durationUnit: "days" };
+
+export function newRow(f: Field, defaults: TermDefaults): Row {
+  const values: Record<string, Value> = {};
+  for (const child of f.children ?? []) {
+    if (child.retired || (child.defaultValue === undefined && child.type !== "group")) continue;
+    const value = initialValue(child, defaults);
+    if (value !== undefined && (valid(child, value) || (child.type === "group" && child.required)))
+      values[child.key] = value;
+  }
+  return { id: crypto.randomUUID(), values };
+}
+
+export function initialValue(f: Field, defaults = standardDefaults): Value | undefined {
+  if (f.defaultValue !== undefined) return structuredClone(f.defaultValue);
+  if (f.type === "money") return { amount: "", currency: defaults.currency };
+  if (f.type === "duration") return { count: "", unit: defaults.durationUnit };
+  if (f.type === "group") return [newRow(f, defaults)];
+}
+
 export type Values = Record<string, Value | undefined>;
 export function visible(fields: Field[], values: Values, f: Field): boolean {
   if (f.retired) return false;
@@ -49,6 +74,7 @@ export function visible(fields: Field[], values: Values, f: Field): boolean {
     const parent = fields.find((p) => p.key === t.key);
     if (!parent || !visible(fields, values, parent)) return false;
     const value = values[t.key];
+    if (value === undefined) return !!t.includeUnset;
     return t.any.some((v) => (Array.isArray(value) ? (value as string[]).includes(v) : value === v));
   };
   return "all" in f.when ? f.when.all.every(check) : f.when.any.some(check);
@@ -77,8 +103,12 @@ export function validateFields(fields: Field[], previous: Field[] = [], nested =
             "type",
             "options",
             "children",
+            "repeatable",
+            "titleField",
             "when",
             "description",
+            "inquiryTypes",
+            "defaultValue",
             "min",
             "max",
             "precision",
@@ -105,9 +135,14 @@ export function validateFields(fields: Field[], previous: Field[] = [], nested =
     const old = previous.find((p) => p.key === key);
     if (old && old.type !== type) fail(key + " needs a new key and an explicit migration");
     if (type === "group") {
-      if (nested || !children) fail(key);
+      if (!children || (f.repeatable !== undefined && typeof f.repeatable !== "boolean")) fail(key);
       validateFields(children!, old?.children, true);
-    } else if (children) fail(key);
+      if (
+        f.titleField !== undefined &&
+        !children!.some((c) => c.key === f.titleField && c.type === "short_text" && !c.retired && !c.when)
+      )
+        fail(key + " title");
+    } else if (children || f.repeatable !== undefined || f.titleField !== undefined) fail(key);
     if (type === "single_select" || type === "multi_select") {
       if (
         !options?.some((o) => !o.retired) ||
@@ -124,6 +159,33 @@ export function validateFields(fields: Field[], previous: Field[] = [], nested =
       )
         fail(key);
     } else if (options) fail(key);
+    if (
+      f.inquiryTypes !== undefined &&
+      (nested ||
+        !Array.isArray(f.inquiryTypes) ||
+        !f.inquiryTypes.length ||
+        !f.inquiryTypes.every(validLabel) ||
+        new Set(f.inquiryTypes).size !== f.inquiryTypes.length)
+    )
+      fail(key + " inquiry types");
+    const prefill = f.defaultValue;
+    if (prefill !== undefined) {
+      const currencyOnly =
+        type === "money" &&
+        prefill !== null &&
+        typeof prefill === "object" &&
+        "amount" in prefill &&
+        prefill.amount === "" &&
+        currencies.includes(prefill.currency);
+      const unitOnly =
+        type === "duration" &&
+        prefill &&
+        typeof prefill === "object" &&
+        "count" in prefill &&
+        prefill.count === "" &&
+        units.includes(prefill.unit);
+      if (!currencyOnly && !unitOnly && !valid(f, prefill)) fail(key + " default value");
+    }
     if (when) {
       const tests = "all" in when ? when.all : when.any;
       if (Object.keys(when).length !== 1 || !Array.isArray(tests) || !tests.length) fail(key);
@@ -134,7 +196,8 @@ export function validateFields(fields: Field[], previous: Field[] = [], nested =
             ? ["yes", "no"]
             : parent?.options?.filter((o) => !o.retired).map((o) => o.id);
         if (
-          Object.keys(t).some((k) => k !== "key" && k !== "any") ||
+          Object.keys(t).some((k) => !["key", "any", "includeUnset"].includes(k)) ||
+          (t.includeUnset !== undefined && typeof t.includeUnset !== "boolean") ||
           !ids ||
           !Array.isArray(t.any) ||
           !t.any.length ||
@@ -183,29 +246,14 @@ export function validateFields(fields: Field[], previous: Field[] = [], nested =
     if (!reachable(0, {})) fail(f.key + " unreachable");
   }
 }
-export function validateTemplate(t: Template, previous = standard) {
+export function validateTemplate(t: Template, previous?: Template) {
   if (
     Object.keys(t).some((k) => k !== "version" && k !== "fields") ||
     !Number.isSafeInteger(t.version) ||
     t.version < 1
   )
     throw Error("Invalid version");
-  validateFields(t.fields, previous.fields);
-  for (const base of standard.fields) {
-    const next = t.fields.find((f) => f.key === base.key);
-    if (
-      !next ||
-      next.retired ||
-      next.type !== base.type ||
-      (base.required && !next.required) ||
-      JSON.stringify(next.when) !== JSON.stringify(base.when) ||
-      base.options?.some((o) => !next.options?.some((n) => n.id === o.id && !n.retired)) ||
-      (base.options && next.options?.length !== base.options.length) ||
-      JSON.stringify(base.children) !== JSON.stringify(next.children) ||
-      (base.min ?? 0) > (next.min ?? 0)
-    )
-      throw Error("Preserve core rule · " + base.label);
-  }
+  validateFields(t.fields, previous?.fields);
 }
 function decimal(s: unknown, precision: number, min = 0, max = 999999999999) {
   return (
@@ -277,11 +325,13 @@ export function valid(f: Field, v: Value | undefined): boolean {
       return (
         Array.isArray(v) &&
         v.length > 0 &&
+        (f.repeatable !== false || v.length === 1) &&
         new Set((v as Row[]).map((r) => r.id)).size === v.length &&
         (v as Row[]).every(
           (r) =>
             !!r.id &&
             !!r.values &&
+            Object.values(r.values).some((v) => !!v) &&
             Object.keys(r.values).every((k) => f.children!.some((c) => c.key === k)) &&
             f.children!.every(
               (c) =>
@@ -293,6 +343,85 @@ export function valid(f: Field, v: Value | undefined): boolean {
       );
   }
 }
+function fieldError(f: Field, value: Value | undefined): string {
+  if (value === undefined) return "Enter a value for " + f.label + ".";
+  switch (f.type) {
+    case "money":
+      return (value as Amount).currency ? "Enter a valid amount for this currency." : "Choose a currency.";
+    case "duration":
+      return "Enter a whole number from 1 to 10,000.";
+    case "number":
+    case "percentage": {
+      const max = f.max ?? (f.type === "percentage" ? 100 : undefined);
+      const range = max === undefined ? "of at least " + (f.min ?? 0) : "from " + (f.min ?? 0) + " to " + max;
+      if (f.precision === 0) return "Enter a whole number " + range + ".";
+      return "Enter a number " + range + " with up to " + (f.precision ?? 2) + " decimal places.";
+    }
+    case "short_text":
+    case "long_text":
+      return "Use at most " + (f.max ?? (f.type === "short_text" ? 160 : 10000)) + " characters.";
+    case "date":
+      return "Enter a valid calendar date.";
+    case "url":
+      return "Enter a valid URL beginning with http:// or https://.";
+    case "group":
+      return "Complete at least one item.";
+    default:
+      return "Choose an available option.";
+  }
+}
+
+// Blank new rows are editor placeholders. Clearing a saved row still validates its required fields.
+export function prepareTerm(field: Field, draft: Value, saved?: Value) {
+  const errors: Record<string, string> = {};
+  function visit(
+    f: Field,
+    value: Value | undefined,
+    before: Value | undefined,
+    path: string,
+  ): Value | undefined {
+    if (f.type === "group" && Array.isArray(value)) {
+      const rows: Row[] = [];
+      for (const row of value as Row[]) {
+        const previous = (before as Row[] | undefined)?.find((r) => r.id === row.id);
+        if (!previous && !Object.keys(row.values).length) continue;
+        const values = { ...row.values };
+        for (const child of f.children!) {
+          if (!visible(f.children!, row.values, child)) continue;
+          const next = visit(
+            child,
+            values[child.key],
+            previous?.values[child.key],
+            path + "/" + row.id + "/" + child.key,
+          );
+          if (next === undefined) delete values[child.key];
+          else values[child.key] = next;
+        }
+        if (Object.keys(values).length) rows.push({ id: row.id, values });
+      }
+      if (rows.length) return rows;
+      if (field === f) return undefined;
+      value = undefined;
+    }
+    if (
+      (typeof value === "string" && !value.trim()) ||
+      (Array.isArray(value) && !value.length) ||
+      (value &&
+        typeof value === "object" &&
+        (("amount" in value && !value.amount.trim()) || ("count" in value && !value.count.trim())))
+    )
+      value = undefined;
+    if (
+      (f.required || value !== undefined) &&
+      !valid(f, value) &&
+      !Object.keys(errors).some((key) => key.startsWith(path + "/"))
+    )
+      errors[path] = fieldError(f, value);
+    return value;
+  }
+  return { value: visit(field, draft, saved, field.key), errors };
+}
+
 export function describe(f: Field, v: Value | undefined): string {
   if (!v) return "";
   if (typeof v === "string")

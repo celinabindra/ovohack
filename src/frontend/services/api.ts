@@ -128,8 +128,8 @@ export async function reviewPending(local: WorkspaceData) {
         if (patch.action) unsaved.push(patch.action);
       }
       if (patch.terms && "decisions" in patch.terms) {
-        for (const { field, key, entry } of patch.terms.decisions) {
-          const def = field ?? edited.commercial?.history.at(-1)?.fields.find((f) => f.key === key);
+        for (const { key, entry } of patch.terms.decisions) {
+          const def = edited.commercial?.history.at(-1)?.fields.find((f) => f.key === key);
           const value =
             entry.state !== "known"
               ? entry.state.replaceAll("_", " ")

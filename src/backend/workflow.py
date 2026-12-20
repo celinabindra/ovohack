@@ -441,32 +441,23 @@ def transition(conn, uid, patch, user):
 
 
 def validate_decisions(change):
-    if change.get("op") not in (
-        "decide",
-        "counter",
-        "agree",
-        "alternative",
-        "choose",
-        "withdraw",
-        "retain",
-        "restore",
-    ):
+    if change.get("op") not in ("decide", "restore") or "option" in change or "confirmStage" in change:
         raise HTTPException(422, "Unsupported terms operation")
-    if ("option" in change) != (change["op"] in ("alternative", "withdraw", "choose")):
-        raise HTTPException(422, "Invalid proposal option")
     decisions = change.get("decisions", [])
     if not isinstance(decisions, list) or len(decisions) > 100:
         raise HTTPException(422, "Invalid term decisions")
     for decision in decisions:
-        if not isinstance(decision, dict) or not isinstance(
-            decision.get("entry"), dict
+        if (
+            not isinstance(decision, dict)
+            or "field" in decision
+            or not isinstance(decision.get("entry"), dict)
         ):
             raise HTTPException(422, "Invalid term decision")
         entry = decision["entry"]
         if not isinstance(entry.get("source", {}), dict):
-            raise HTTPException(422, "Invalid evidence")
+            raise HTTPException(422, "Invalid term entry")
         if entry.get("status") == "verified" and (
             entry.get("state") not in ("known", "unknown", "not_applicable")
-            or entry.get("source", {}).get("kind") not in ("manual", "email")
+            or ("source" in entry and entry["source"].get("kind") not in ("manual", "email"))
         ):
             raise HTTPException(422, "Invalid evidence")

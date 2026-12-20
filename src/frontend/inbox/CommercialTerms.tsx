@@ -1,729 +1,274 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { CircleMinus, Plus } from "lucide-react";
 import { useWorkspaceData } from "../services/workspace";
-import { Button, Select } from "../components/ui";
 import { FieldInput } from "./FieldInput";
-import { threadMessages } from "./EmailMessage";
-import { describe, types, type Field, type Value } from "./fields";
-import {
-  activeFields,
-  agreement,
-  missingTerms,
-  optionsOf,
-  proposal,
-  revise,
-  termText,
-  type Term,
-  type TermsCommand,
-  type Revision,
-} from "./terms";
-import type { Inquiry, Edit } from "./model";
+import { initialValue, prepareTerm, valid, type Field, type Value, type TermDefaults } from "./fields";
+import { activeFields, currentTerms, revise, termText, type Term, type TermsCommand } from "./terms";
+import { deliveryPending, type Inquiry, type Edit } from "./model";
 
 type Props = { m: Inquiry; save: (edit: Edit, message?: string) => boolean | void };
-const names = {
-  brand_proposal: "Brand proposal",
-  creator_counter: "Creator counter",
-  agreement: "Agreement",
-};
+
 function canCorrect(m: Inquiry) {
-  return !!m.creatorId && m.canCorrectTerms && !m.flagged && !["Spam", "Closed"].includes(m.status);
+  return (
+    !!m.creatorId &&
+    !deliveryPending(m.edit) &&
+    m.canCorrectTerms &&
+    !m.flagged &&
+    !["Spam", "Closed"].includes(m.status)
+  );
 }
 export function canRecord(m: Inquiry) {
   return m.canHandle && canCorrect(m);
 }
-function snapshot(p: Revision) {
-  return names[p.position] + " r" + p.revision + " · " + p.option;
+
+function decision(f: Field, entry: Term): TermsCommand {
+  return { op: "decide", decisions: [{ key: f.key, entry }] };
 }
-export function TermHistory({ m, save }: Props) {
-  const r = m.commercial;
-  const [left, setLeft] = useState(Math.max(0, r.history.length - 2));
-  const [right, setRight] = useState<number>();
-  const a = r.history[left] ?? r.history[0],
-    b = r.history[right ?? r.history.length - 1] ?? proposal(r);
-  function select(p: Revision, change: (n: number) => void, label: string) {
-    return (
-      <div>
-        <Select label={label} value={p.revision} onChange={(e) => change(Number(e.target.value))}>
-          {r.history.map((v) => (
-            <option key={v.revision} value={v.revision}>
-              {snapshot(v)}
-            </option>
-          ))}
-        </Select>
-        <small>
-          {p.actor} · {new Date(p.at).toLocaleString()} · Template v{p.version}
-        </small>
-        <p>{p.reason}</p>
-      </div>
-    );
+
+function TermRow({
+  m,
+  save,
+  field,
+  entry,
+  remove,
+  focus,
+  defaults,
+}: Props & {
+  field: Field;
+  entry: Term;
+  remove: () => void;
+  focus: boolean;
+  defaults?: TermDefaults;
+}) {
+  const control = useRef<HTMLDivElement>(null);
+  const [draft, setDraft] = useState<Value>();
+  const [empty] = useState(() => initialValue({ ...field, defaultValue: undefined }, defaults));
+  const [error, setError] = useState("");
+  const [issues, setIssues] = useState<Record<string, string>>({});
+  const editable = canCorrect(m);
+  useEffect(() => {
+    if (focus) control.current?.querySelector<HTMLElement>("input,select,textarea,summary")?.focus();
+  }, [focus]);
+
+  function discard() {
+    setDraft(undefined);
+    setError("");
+    setIssues({});
   }
-  function cell(p: Revision, key: string) {
-    const f = p.fields.find((f) => f.key === key),
-      t = p.entries[key];
-    if (!t || !f) return <span>—</span>;
-    const source = t.source;
-    return (
-      <div>
-        <b>{f.label}</b>
-        <div>
-          {termText(f, t)} · {t.status}
-        </div>
-        <small>
-          {source?.kind === "email" ? "“" + source.quote + "”" : source?.reason} {t.reason}
-        </small>
-        {canRecord(m) &&
-          p.position === "brand_proposal" &&
-          p.option === r.option &&
-          t.status !== "retired" &&
-          proposal(r).entries[key]?.status === "retired" && (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() =>
-                save({ terms: { op: "restore", key, revision: p.revision } }, "Restored for review")
-              }
-            >
-              Restore for review
-            </Button>
-          )}
-      </div>
-    );
+  function commit(input = draft) {
+    if (input === undefined) return;
+    const { value, errors } = prepareTerm(field, input, entry.value);
+    setIssues(errors);
+    if (Object.keys(errors).length) return;
+    const placeholders = field.type === "group" && JSON.stringify(value) !== JSON.stringify(input);
+    if (placeholders && JSON.stringify(value) === JSON.stringify(entry.value)) return;
+    if (entry.status === "verified" && JSON.stringify(entry.value) === JSON.stringify(value)) {
+      discard();
+      return;
+    }
+    const terms = decision(field, {
+      status: "verified",
+      state: value === undefined ? "unknown" : "known",
+      value,
+    });
+    try {
+      revise(m.commercial, terms, "", [], undefined, m.kind);
+    } catch (e) {
+      setError((e as Error).message);
+      return;
+    }
+    if (save({ terms }) === false) setError("Unable to save. Check the inquiry and try again.");
+    else if (!placeholders) discard();
   }
   return (
-    <details className="termHistory">
-      <summary>Commercial history · {r.history.length} versions</summary>
-      <div className="valuePair">
-        {select(a, setLeft, "Compare from")}
-        {select(b, setRight, "Compare with")}
+    <div className={"termRow" + (field.type === "group" ? " nested" : "")}>
+      <span className="termLabel">{field.label}</span>
+      <div
+        className="termControl"
+        ref={control}
+        onBlur={(e) => {
+          if (e.target.closest(".valuePair")?.contains(e.relatedTarget)) return;
+          commit();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            if (draft !== undefined) e.preventDefault();
+            e.stopPropagation();
+            discard();
+            const multi = e.target instanceof HTMLElement && e.target.closest("details");
+            if (multi) multi.open = false;
+          } else if (
+            e.key === "Enter" &&
+            e.target instanceof HTMLInputElement &&
+            e.target.type !== "checkbox"
+          ) {
+            e.preventDefault();
+            e.target.blur();
+          }
+        }}
+      >
+        {editable ? (
+          <FieldInput
+            field={field}
+            issues={issues}
+            defaults={defaults}
+            value={draft ?? entry.value ?? (entry.status === "verified" ? empty : undefined)}
+            raw={draft === undefined ? entry.raw : undefined}
+            change={(value, immediate) => {
+              setError("");
+              setDraft(value);
+              if (immediate) commit(value);
+              else if (Object.keys(issues).length) setIssues(prepareTerm(field, value, entry.value).errors);
+            }}
+          />
+        ) : (
+          termText(field, entry)
+        )}
+        {error && <small role="alert">{error}</small>}
       </div>
-      {Array.from(new Set([...Object.keys(a.entries), ...Object.keys(b.entries)])).map((key) => (
-        <div
-          key={key}
-          className="valuePair"
-          data-changed={JSON.stringify(a.entries[key]) !== JSON.stringify(b.entries[key])}
+      {canRecord(m) && (
+        <button
+          className="removeTerm"
+          type="button"
+          title="Remove term"
+          aria-label={"Remove " + field.label}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={remove}
         >
-          {cell(a, key)}
-          {cell(b, key)}
+          <CircleMinus />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function AddTerm({ fields, add }: { fields: Field[]; add: (field: Field) => void }) {
+  const [query, setQuery] = useState("");
+  const menu = useRef<HTMLDetailsElement>(null);
+  const matches = fields.filter((f) => f.label.toLowerCase().includes(query.trim().toLowerCase()));
+  function close() {
+    menu.current!.open = false;
+    menu.current!.querySelector("summary")?.focus();
+  }
+  return (
+    <details
+      className="addTerm"
+      ref={menu}
+      onToggle={(e) => {
+        if (e.currentTarget.open) e.currentTarget.querySelector("input")?.focus();
+        else setQuery("");
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          close();
+        }
+      }}
+    >
+      <summary aria-label="Add term">
+        <Plus /> Add
+      </summary>
+      <div className="termPicker">
+        <input
+          type="search"
+          placeholder="Search terms"
+          aria-label="Search terms"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <div>
+          {matches.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              className="plain"
+              onClick={() => {
+                close();
+                add(f);
+              }}
+            >
+              {f.label}
+            </button>
+          ))}
+          {!matches.length && <p>No matching terms.</p>}
         </div>
-      ))}
+      </div>
     </details>
   );
 }
 
-type Mode = "decide" | "add" | "counter" | "agree" | "alternative";
-function TermDialog({
-  m,
-  save,
-  mode,
-  field,
-  close,
-}: Props & { mode: Mode; field: Field; close: () => void }) {
-  const r = m.commercial,
-    p = proposal(r),
-    before = p.entries[field.key];
-  const writable = !p.withdrawn && (mode === "decide" ? canCorrect(m) : canRecord(m));
-  const adding = mode === "add",
-    packageReview = mode === "counter" || mode === "agree";
-  const [revision] = useState(m.edit.revision ?? 0);
-  const [error, setError] = useState("");
-  const [label, setLabel] = useState("");
-  const [custom, setCustom] = useState<Field>({
-    key: "local_" + crypto.randomUUID().replaceAll("-", ""),
-    label: "",
-    type: "short_text",
-  });
-  const [choice, setChoice] = useState("");
-  const f = adding ? { ...custom, label: label.trim() } : field;
-  const [value, setValue] = useState<Value | undefined>(
-    adding || mode === "counter" ? undefined : before?.value,
-  );
-  const [state, setState] = useState<Term["state"]>(
-    before?.state === "not_applicable" && !adding ? "not_applicable" : "known",
-  );
-  const [reason, setReason] = useState("");
-  const [carry, setCarry] = useState(false);
-  const [basis, setBasis] = useState((p.entries.basis?.value as string) ?? "");
-  const [confirmed, setConfirmed] = useState(false);
-  const [changeFee, setChangeFee] = useState(mode === "counter");
-  const [action, setAction] = useState<Term["status"]>("verified");
-  const messages = threadMessages(m).map((msg) => ({ ...msg, message: msg.text }));
-  const original = before?.source;
-  const [messageId, setMessageId] = useState(
-    !packageReview && !adding && original?.kind === "email" ? original.messageId : "",
-  );
-  const [quote, setQuote] = useState(original?.kind === "email" ? original.quote : "");
-  const msg = messages.find((x) => x.id === messageId);
-  const index = quote ? (msg?.text.indexOf(quote) ?? -1) : -1;
-  const decisions: Extract<TermsCommand, { op: "decide" }>["decisions"] = [];
-  if (!packageReview || changeFee) {
-    const entry: Term = {
-      status: action,
-      state,
-      value,
-      reason,
-      source: messageId ? { kind: "email", messageId, quote } : { kind: "manual", reason },
-    };
-    if (f.key === "base_fee" && !p.entries.basis && basis && action === "verified")
-      decisions.push({ key: "basis", entry: { ...entry, state: "known", value: basis } });
-    decisions.push({ key: f.key, entry, field: adding ? f : undefined });
-  }
-  function submit() {
-    try {
-      const terms: TermsCommand =
-        mode === "alternative"
-          ? { op: mode, option: label }
-          : packageReview
-            ? { op: mode, decisions, reason, carry, confirmed }
-            : { op: "decide", decisions, carry };
-      revise(r, terms, "Preview", messages);
-      if ((m.edit.revision ?? 0) !== revision)
-        throw Error("This inquiry changed. Copy your edits and review the latest version before retrying.");
-      if (save({ terms, expectedRevision: revision }, "Commercial history updated") === false)
-        throw Error("Change unavailable. Review the current inquiry.");
-      close();
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
-  const title =
-    mode === "agree"
-      ? r.agreed
-        ? "Confirm amendment"
-        : "Record agreement"
-      : mode === "counter"
-        ? "Record counter"
-        : mode === "alternative"
-          ? "New alternative"
-          : adding
-            ? "Add term"
-            : field.label;
-  return (
-    <dialog
-      className="workflowDialog termDialog"
-      aria-label={title}
-      ref={(node) => {
-        if (node && !node.open) node.showModal();
-      }}
-      onClose={close}
-    >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-      >
-        <header>
-          <small>
-            #{m.number} · {m.brand} · {snapshot(p)}
-          </small>
-          <h3>{title}</h3>
-        </header>
-        {mode === "alternative" ? (
-          <label>
-            Option name
-            <input required value={label} onChange={(e) => setLabel(e.target.value)} />
-          </label>
-        ) : (
-          <>
-            {packageReview && (
-              <>
-                <p>
-                  {mode === "agree"
-                    ? "Confirm exactly what both parties accepted. Deal stage and reply stay separate."
-                    : "Record your proposed terms. This does not change the brand’s offer or send a message."}
-                </p>
-                <dl>
-                  {activeFields(p).map((d) => (
-                    <div key={d.key}>
-                      <dt>{d.label}</dt>
-                      <dd>
-                        {changeFee && d.key === "base_fee"
-                          ? describe(d, value)
-                          : termText(d, p.entries[d.key])}{" "}
-                        <small>{d.key === "base_fee" && changeFee ? "New" : p.entries[d.key]?.status}</small>
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-                {activeFields(p).some((d) => d.key === "base_fee") && (
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={changeFee}
-                      onChange={(e) => setChangeFee(e.target.checked)}
-                    />{" "}
-                    Change base fee for this {mode === "agree" ? "agreement" : "counter"}
-                  </label>
-                )}
-              </>
-            )}
-            {adding && (
-              <>
-                <label>
-                  Label
-                  <input required value={label} onChange={(e) => setLabel(e.target.value)} />
-                </label>
-                <label>
-                  Control
-                  <Select
-                    value={custom.type}
-                    onChange={(e) => {
-                      const type = e.target.value as Field["type"];
-                      setValue(undefined);
-                      setChoice("");
-                      setCustom({
-                        key: custom.key,
-                        label,
-                        type,
-                        ...(type === "group"
-                          ? {
-                              children: [
-                                {
-                                  key: "description",
-                                  type: "long_text",
-                                  label: "Description",
-                                  required: true,
-                                },
-                              ],
-                            }
-                          : {}),
-                      });
-                    }}
-                  >
-                    {types.map((t) => (
-                      <option key={t} value={t}>
-                        {t.replaceAll("_", " ")}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                {custom.type === "number" && (
-                  <label>
-                    Unit
-                    <input
-                      required
-                      value={custom.unit ?? ""}
-                      onChange={(e) => setCustom({ ...custom, unit: e.target.value })}
-                    />
-                  </label>
-                )}
-                {custom.type.endsWith("_select") && (
-                  <label>
-                    Options, separated by commas
-                    <input
-                      required
-                      value={choice}
-                      onChange={(e) => {
-                        setChoice(e.target.value);
-                        setValue(undefined);
-                        setCustom({
-                          ...custom,
-                          options: e.target.value
-                            .split(",")
-                            .map((s, i) => ({ id: "o_" + i, label: s.trim() })),
-                        });
-                      }}
-                    />
-                  </label>
-                )}
-                <small>Applies only to this inquiry and proposal.</small>
-              </>
-            )}
-            {!adding && !packageReview && before && (
-              <div className="termOrigin">
-                <b>
-                  {before.status} · {termText(f, before)}
-                </b>
-                <small>
-                  {before.actor ?? "Deal Desk"}
-                  {before.at && " · " + new Date(before.at).toLocaleString()}{" "}
-                  {original?.kind === "manual" && " · " + original.reason} {before.reason}
-                </small>
-                {original?.kind === "email" && <blockquote>“{original.quote}”</blockquote>}
-                {field.key === "publication" && before?.status === "suggested" && !m.publicationMention && (
-                  <p>
-                    {m.deliveryMention
-                      ? "This appears to be a delivery deadline. Record it under Deliverables."
-                      : "The email does not identify this as a publication date."}{" "}
-                    Verify only if the posting date is confirmed.
-                  </p>
-                )}
-                {writable && m.canHandle && (
-                  <label>
-                    Decision
-                    <Select value={action} onChange={(e) => setAction(e.target.value as Term["status"])}>
-                      <option value="verified">Verify or correct</option>
-                      {before.status === "suggested" && <option value="rejected">Reject suggestion</option>}
-                      <option value="retired">Retire term</option>
-                    </Select>
-                  </label>
-                )}
-              </div>
-            )}
-            {writable && (!packageReview || changeFee) && action === "verified" && (
-              <>
-                {!packageReview && (
-                  <label>
-                    Value state
-                    <Select value={state} onChange={(e) => setState(e.target.value as Term["state"])}>
-                      <option value="known">Known</option>
-                      <option value="unknown">Unknown</option>
-                      <option value="not_applicable">Not applicable</option>
-                    </Select>
-                  </label>
-                )}
-                {f.key === "base_fee" && !p.entries.basis && (
-                  <FieldInput
-                    field={p.fields.find((d) => d.key === "basis")!}
-                    value={basis}
-                    change={(v) => setBasis(String(v))}
-                  />
-                )}
-                {state === "known" && <FieldInput field={f} value={value} change={setValue} />}
-                {f.description && <small>{f.description}</small>}
-                {before && !adding && state === "known" && value && (
-                  <small>New value · {describe(f, value)}</small>
-                )}
-              </>
-            )}
-            {!packageReview && action === "verified" && (
-              <label>
-                Source
-                <Select
-                  disabled={!writable}
-                  value={messageId}
-                  onChange={(e) => {
-                    setMessageId(e.target.value);
-                    setQuote("");
-                  }}
-                >
-                  <option value="">Manual entry</option>
-                  {messages
-                    .filter((s) => !s.outgoing)
-                    .map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.sender} · {new Date(s.sentAt).toLocaleString()}
-                      </option>
-                    ))}
-                </Select>
-              </label>
-            )}
-            {messageId && action === "verified" && (
-              <>
-                <label>
-                  Exact quote
-                  <textarea
-                    rows={2}
-                    readOnly={!writable}
-                    value={quote}
-                    onChange={(e) => setQuote(e.target.value)}
-                  />
-                </label>
-                <details className="sourceQuote">
-                  <summary>View source message</summary>
-                  <p>
-                    {!msg ? (
-                      "Source unavailable"
-                    ) : index < 0 ? (
-                      msg.text
-                    ) : (
-                      <>
-                        {msg.text.slice(0, index)}
-                        <mark>{quote}</mark>
-                        {msg.text.slice(index + quote.length)}
-                      </>
-                    )}
-                  </p>
-                </details>
-              </>
-            )}
-            {writable && (
-              <label>
-                {packageReview
-                  ? "Supporting evidence"
-                  : !messageId
-                    ? "Source and reason"
-                    : "Correction reason"}
-                <textarea
-                  required={packageReview || !messageId || action !== "verified"}
-                  value={reason}
-                  rows={2}
-                  onChange={(e) => setReason(e.target.value)}
-                />
-              </label>
-            )}
-            {(r.pending || packageReview) && writable && (
-              <label>
-                <input type="checkbox" checked={carry} onChange={(e) => setCarry(e.target.checked)} /> I
-                reviewed and retained the unchanged terms.
-              </label>
-            )}
-            {packageReview && (
-              <label>
-                <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />{" "}
-                {mode === "agree" ? "Both parties agreed to this exact package." : "I confirm this counter."}
-              </label>
-            )}
-          </>
-        )}
-        {m.edit.approval && writable && <small>Saving withdraws the current approval or request.</small>}
-        {error && <p role="alert">{error}</p>}
-        <footer className="tools">
-          {(writable || mode === "alternative") && (
-            <Button size="sm" type="submit">
-              {packageReview ? title : "Save"}
-            </Button>
-          )}
-          <Button size="sm" variant="secondary" onClick={close}>
-            {writable ? "Cancel" : "Close"}
-          </Button>
-        </footer>
-      </form>
-    </dialog>
-  );
-}
-export function CommercialTerms({
-  m,
-  save,
-  review,
-  endReview,
-}: Props & { review: boolean; endReview: () => void }) {
-  const r = m.commercial,
-    p = proposal(r),
-    a = agreement(r),
-    writable = canRecord(m),
-    correctable = canCorrect(m);
-  const [editor, setEditor] = useState<{ field: Field; mode: Mode }>();
-  const [view, setView] = useState<"summary" | "edit" | "review">("summary");
+export function CommercialTerms({ m, save }: Props) {
   const { layout } = useWorkspaceData();
-  const fields = activeFields(p);
-  const suggestions = p.withdrawn ? [] : fields.filter((f) => p.entries[f.key]?.status === "suggested");
-  const display = a ?? p;
-  const available = activeFields(display).filter((f) => {
-    const term = display.entries[f.key];
-    return term?.status === "suggested"
-      ? !!term.raw || term.state === "known"
-      : term?.status === "verified" && term.state === "known";
-  });
-  const order = Object.hasOwn(layout.summaries, m.kind) ? layout.summaries[m.kind] : undefined;
-  const summary = order
-    ? available
-        .filter((f) => order.includes(f.key))
-        .sort((left, right) => order.indexOf(left.key) - order.indexOf(right.key))
-    : available;
-  function label(f: Field) {
-    if (f.key === "publication" && display.entries.publication?.status === "suggested") {
-      if (m.deliveryMention) return "Delivery deadline";
-      if (!m.publicationMention) return "Date mentioned";
-    }
-    return f.label;
+  const [focused, setFocused] = useState("");
+  const [removed, setRemoved] = useState<{ field: Field; revision: number }>();
+  useEffect(() => {
+    if (!removed) return;
+    const timer = setTimeout(() => setRemoved(undefined), 6500);
+    return () => clearTimeout(timer);
+  }, [removed]);
+
+  const p = currentTerms(m.commercial);
+  const fields = activeFields(p, m.kind);
+  const order = layout.summaries[m.kind] ?? [];
+  const included = (f: Field) => ["suggested", "verified"].includes(p.entries[f.key]?.status);
+  const rank = (f: Field) => (order.includes(f.key) ? order.indexOf(f.key) : order.length);
+  const rows = fields.filter(included).sort((a, b) => rank(a) - rank(b));
+  const unused = fields.filter((f) => !included(f));
+  function add(field: Field) {
+    const value = initialValue(field, layout.defaults);
+    const entry: Term = valid(field, value)
+      ? { status: "verified", state: "known", value }
+      : { status: "verified", state: "unknown" };
+    if (save({ terms: decision(field, entry) }) === false) return;
+    setFocused(field.key);
+    if (removed?.field.key === field.key) setRemoved(undefined);
   }
-  const fee = p.fields.find((f) => f.key === "base_fee")!;
-  function open(mode: Mode, field = fee) {
-    setEditor({ mode, field });
+  function remove(field: Field) {
+    if (save({ terms: decision(field, { status: "retired", state: "unknown" }) }) === false) return;
+    setRemoved({ field, revision: p.revision });
+    setFocused("");
   }
-  const choice = optionsOf(r).filter((o) => !proposal(r, o).withdrawn);
   return (
     <section className="terms">
-      <div className="detailHeading">
+      <div className="termHeading">
         <h4>Commercial terms</h4>
-        <button className="plain" onClick={() => setView(view === "summary" ? "edit" : "summary")}>
-          {view === "summary" ? (correctable ? "Edit" : "View all") : "Done"}
-        </button>
+        {removed && canRecord(m) && fields.some((f) => f.key === removed.field.key && !included(f)) && (
+          <div className="undoTerm" role="status">
+            <button
+              type="button"
+              className="plain"
+              title={`Undo removal of ${removed.field.label}`}
+              onClick={() => {
+                const terms: TermsCommand = {
+                  op: "restore",
+                  key: removed.field.key,
+                  revision: removed.revision,
+                };
+                if (save({ terms }) !== false) setRemoved(undefined);
+              }}
+            >
+              Undo
+            </button>
+          </div>
+        )}
+        {canCorrect(m) && unused.length > 0 && <AddTerm fields={unused} add={add} />}
       </div>
-      {view === "summary" ? (
-        <>
-          {a && <small>Agreed terms</small>}
-          {!a && (p.withdrawn || r.multiple) ? (
-            <p>{p.withdrawn ? "Proposal withdrawn" : "Multiple proposal options"}</p>
-          ) : summary.length ? (
-            <dl>
-              {summary.map((f) => (
-                <div key={f.key}>
-                  <dt>{label(f)}</dt>
-                  <dd>
-                    {termText(f, display.entries[f.key])}
-                    {display.entries[f.key].status === "suggested" &&
-                      summary.some((field) => display.entries[field.key].status === "verified") && (
-                        <small>Suggested</small>
-                      )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <small>{available.length ? "Values hidden by layout" : "No terms recorded"}</small>
-          )}
-          {r.pending && <small>A newer proposal needs review.</small>}
-          {!!suggestions.length && !r.multiple && (
-            <div className="detailHeading">
-              <small>
-                {suggestions.length} suggested {suggestions.length === 1 ? "value" : "values"}
-              </small>
-              <button className="plain" onClick={() => setView("review")}>
-                Review
-              </button>
-            </div>
-          )}
-        </>
-      ) : view === "review" ? (
-        <div className="termRows">
-          {suggestions.length === 0 && <small>All suggestions reviewed.</small>}
-          {suggestions.map((f) => {
-            const entry = p.entries[f.key];
-            return (
-              <button className="plain" key={f.key} onClick={() => open("decide", f)}>
-                <span>{label(f)}</span>
-                <span>
-                  {termText(f, entry)}
-                  <small>
-                    {entry.source?.kind === "email" ? "In email · “" + entry.source.quote + "”" : "Suggested"}
-                  </small>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      ) : (
-        <>
-          {a && (
-            <details>
-              <summary>Agreement r{a.revision}</summary>
-              <dl>
-                {activeFields(a)
-                  .filter((f) => a.entries[f.key])
-                  .map((f) => (
-                    <div key={f.key}>
-                      <dt>{f.label}</dt>
-                      <dd>{termText(f, a.entries[f.key])}</dd>
-                    </div>
-                  ))}
-              </dl>
-            </details>
-          )}
-          <small>
-            {snapshot(p)} {p.withdrawn ? "· Withdrawn" : r.pending ? "· Review changes" : ""}
-          </small>
-          {r.multiple && writable && (
-            <label>
-              Choose proposal
-              <Select
-                value=""
-                onChange={(e) =>
-                  save({ terms: { op: "choose", option: e.target.value } }, "Selected proposal")
-                }
-              >
-                <option value="">Multiple options</option>
-                {choice.map((o) => (
-                  <option key={o}>{o}</option>
-                ))}
-              </Select>
-            </label>
-          )}
-          {!p.withdrawn && (
-            <div className="termRows">
-              {fields
-                .filter((f) => f.required || p.entries[f.key] || correctable)
-                .map((f) => {
-                  const entry = p.entries[f.key];
-                  return (
-                    <button
-                      className="plain"
-                      key={f.key}
-                      onClick={() => open("decide", f)}
-                      disabled={!correctable && !entry}
-                    >
-                      <span>{f.label}</span>
-                      <span>
-                        {termText(f, entry)}
-                        {entry && <small>{entry.status}</small>}
-                      </span>
-                    </button>
-                  );
-                })}
-            </div>
-          )}
-          {writable && (
-            <>
-              {!p.withdrawn && (
-                <>
-                  <div className="tools">
-                    <Button size="sm" variant="secondary" onClick={() => open("add")}>
-                      Add term
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => open("counter")}>
-                      Record counter
-                    </Button>
-                  </div>
-                  <details>
-                    <summary>Agreement review · {missingTerms(p).length} unresolved</summary>
-                    <p>
-                      {missingTerms(p)
-                        .map((f) => f.label)
-                        .join(", ") || "Ready for confirmation"}
-                    </p>
-                    <Button size="sm" onClick={() => open("agree")}>
-                      {a ? "Record amendment" : "Record agreement"}
-                    </Button>
-                  </details>
-                </>
-              )}
-              <details>
-                <summary>Proposal options</summary>
-                {choice
-                  .filter((o) => o !== r.option)
-                  .map((o) => (
-                    <Button
-                      key={o}
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => save({ terms: { op: "choose", option: o } }, "Selected " + o)}
-                    >
-                      Select {o}
-                    </Button>
-                  ))}
-                <Button size="sm" variant="ghost" onClick={() => open("alternative")}>
-                  Add alternative
-                </Button>
-                {!p.withdrawn && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      if (confirm("Withdraw this offer? The revision stays in History."))
-                        save({ terms: { op: "withdraw", option: r.option } }, "Offer withdrawn");
-                    }}
-                  >
-                    Withdraw offer
-                  </Button>
-                )}
-                {r.pending && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      const reason = prompt("Why should the previous verified offer stand?");
-                      if (reason) save({ terms: { op: "retain", reason } }, "Previous proposal retained");
-                    }}
-                  >
-                    Keep previous offer
-                  </Button>
-                )}
-              </details>
-            </>
-          )}
-        </>
-      )}
-      {(editor || review) && (
-        <TermDialog
-          {...(editor ?? { mode: "agree", field: fee })}
+      {!rows.length && <p>No terms added.</p>}
+      {rows.map((field) => (
+        <TermRow
+          key={field.key}
+          field={field}
+          entry={p.entries[field.key]}
           m={m}
           save={save}
-          close={() => {
-            setEditor(undefined);
-            endReview();
-          }}
+          defaults={layout.defaults}
+          focus={focused === field.key}
+          remove={() => remove(field)}
         />
-      )}
+      ))}
     </section>
   );
 }

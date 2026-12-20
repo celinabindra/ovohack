@@ -1,12 +1,16 @@
 // FastAPI uses the same pure rules as the browser. stdin carries data only.
 import { readFileSync } from "node:fs";
 import { applyEdit } from "../src/frontend/mocks/history.ts";
-import { initialTerms, agreement } from "../src/frontend/inbox/terms.ts";
+import { initialTerms } from "../src/frontend/inbox/terms.ts";
 import { previewTemplate } from "../src/frontend/inbox/template.ts";
-import { validateTemplate } from "../src/frontend/inbox/fields.ts";
+import { currencies, validateTemplate } from "../src/frontend/inbox/fields.ts";
 
 function run(data) {
   const { operation, template, actor, reason, records, mapping } = data;
+  if (operation === "currency") {
+    if (!currencies.includes(data.currency)) throw Error("Choose a supported default currency.");
+    return data.currency;
+  }
   if (operation === "access") {
     return applyEdit(
       data.state,
@@ -51,7 +55,6 @@ function run(data) {
     blocked:
       (state.junk ?? m.kind === "Spam") ||
       (!!(m.risk || state.inbound?.some((i) => i.risk)) && !state.riskReviewedBy),
-    agreement: !!agreement(state.commercial),
     sources: [
       {
         id: m.id,

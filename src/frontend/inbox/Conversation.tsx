@@ -1,5 +1,4 @@
 import { MailboxAction } from "./MailboxAction";
-import { TermHistory } from "./CommercialTerms";
 import { DealDetails, type Assignment } from "./DealDetails";
 import { EmailMessage, threadMessages } from "./EmailMessage";
 import { ReplyComposer, type OpenComposer } from "./ReplyComposer";
@@ -393,7 +392,6 @@ export function Conversation(props: Props) {
         >
           {view === "History" && (
             <>
-              <TermHistory m={m} save={save} />
               <ConversationHistory m={m} restore={restore} />
             </>
           )}

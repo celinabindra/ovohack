@@ -313,11 +313,12 @@ active role determines which records and actions are available.
 | Playbook | Select a creator in the directory, edit preferences and open their inbox. | Edit their own preferences directly. |
 | Settings | View account details and manage workspace defaults and sample data. | View personal account and mailbox information. |
 
-Deal stage lives in **Inbox → Inquiry details**. For an assigned, active
-offer with a stated amount, either role can choose Proposed, Negotiating,
-Confirmed, Delivered, Paid or Declined. Hide the control for spam, risk flags,
-and failed analysis. Changing the stage updates the recommended next step.
-Approving or sending a reply preserves the stage. Changing the stage leaves the draft and approval intact.
+The inquiry handler manages **Deal stage** in **Inbox → Inquiry details**.
+Choose a stage directly below **Type**. Select **No deal yet** to clear it.
+Stage changes are recorded in History and leave the commercial terms intact.
+
+Approving or sending a reply preserves the stage. A stage change alone leaves
+the draft and approval intact. Revising commercial terms requires a fresh draft review.
 A separate deal pipeline is deferred.
 
 ### Proposed routes
@@ -354,12 +355,12 @@ Action needed   Waiting   Drafts   All  │  Spam                 Table   Sort  
   Summer campaign partnership│ ────────────────────────────────────────────────── │ Status      Open
   Creator · Ava Chen         │ #1042  Summer campaign partnership                 │ Creator     Ava Chen
   Open                $4,500 │ Contact     Brand       Email                      │ Type        Sponsorship
-─────────────────────────────│ Mia Ellis   Northline   mia@northline.example  ⧉   │
-☆ Forma      #1041     Jun 5 │ Conversation    Notes    History                   │ Commercial terms
-  Studio tour collaboration  │ ────────────────────────────────────────────────── │ Offer       $4,500
+─────────────────────────────│ Mia Ellis   Northline   mia@northline.example  ⧉   │ Deal stage  Proposed
+☆ Forma      #1041     Jun 5 │ Conversation    Notes    History                   │ Commercial terms  + Add
+  Studio tour collaboration  │ ────────────────────────────────────────────────── │ Base fee    4,500 USD
   Creator · Leo Park         │ Mia Ellis                                          │ Deliverables 2 Reels
   Open                $2,800 │ to Ava Chen                                        │ First post  June 12
-                             │ Could we discuss a summer travel campaign?         │ Stage       Proposed
+                             │ Could we discuss a summer travel campaign?         │
 ```
 
 ## 9.2 Horizontal inbox tabs
@@ -408,7 +409,7 @@ The filter icon shows an active count. Reopen the menu to uncheck a filter or cl
 |---|---|
 | Left | Brand, number, last email date, subject, creator when relevant, status, warnings and offer summary |
 | Center | Left-aligned actions, number and subject, contact information, conversation, manual reply composer, internal notes and history |
-| Right | Inquiry details with status, assignment, type, commercial terms, deal stage and Playbook assessment |
+| Right | Inquiry details with status, assignment, type, deal stage, commercial terms and Playbook assessment |
 
 The center pane receives the greatest available width. The action bar stays visible while scrolling. **Reply** opens a blank editor, **Continue drafting** returns to existing work and **Review reply** opens the requested version.
 
@@ -489,17 +490,21 @@ Extract relevant commercial information from unstructured email content.
 | Payment terms | Net 60 |
 | Revision allowance | Two revisions |
 
-The inbox shows a quoted amount on its own. Review its source in **Inquiry details → Commercial terms**. When no amount is available, the list and table show **Not disclosed** for an inquiry without a stated budget, **Unclear** for ambiguous terms or **Not assessed** when analysis failed or is unavailable. Use **Multiple options**, **Withdrawn** or **Not applicable** when those describe the offer.
+Both inbox views show the current fee or a short label such as **Not disclosed**, **Unclear** or **Not assessed**. Only verified, comparable USD fees enter ranking. Publication dates and delivery deadlines stay separate.
 
-Keep publication dates separate from delivery deadlines. Only verified, comparable flat USD offers enter ranking. A creator counter stays separate. A revised proposal hides the earlier figure from the queue until review.
+The reader header shows the contact name, brand and original email address. Copy the address there and manage recipients in the reply composer. Choosing a **Type** in **Inquiry details** updates the inquiry and its summary layout. It leaves the underlying terms, risk checks and mailbox intact.
 
-The reader header shows the contact name, brand and original email address. Copy the address there and manage recipients in the reply composer. Choosing a **Type** in **Inquiry details** updates the inquiry and its summary layout. It leaves the underlying terms, risk checks and mailbox intact. **Review** shows the suggestions and their sources. **Edit** reveals the applicable fields, including missing values.
+### Commercial terms
 
-In **Settings → Inquiry configuration**, the demo manager or workspace administrator can add a shared type, choose and order its summary fields, and restore the default layout. The new type becomes available in the inbox filter and inquiry editor. Commercial field definitions have a separate preview, publication and migration workflow. Hiding a field from the summary preserves its value and agreement requirements.
+**Settings → Inquiry configuration** defines what the workspace can track. Under **General**, the manager or administrator sets the default currency and duration unit, adds inquiry types and orders terms by type. Under **Commercial terms**, define each reusable term's name, control, options, conditions, nested fields and optional default. Preview and publish the definition. Existing inquiries keep their version until explicitly migrated.
 
-Users can verify, correct, reject or add terms, including a one-off clause. Keep the original quote or a manual reason with each decision. Unresolved material terms permit a clarification reply and prevent confirmation of an agreement. Recording an agreement requires its own decision. Each inquiry keeps its definition version and prior revisions in History.
+**Inquiry details** shows the terms included on this inquiry. The configured order places preferred terms first. Other included terms follow.
 
-Unknown values remain explicitly missing.
+1. Choose **+ Add**, search for an available term and select it. The new row appears inline. A nested term such as **Deliverables** can hold multiple items, each with its own quantity, due date and rights.
+2. Enter the value directly. Choices save immediately. For text and amounts, leave the control or press Enter. Enter adds a newline in long text. Invalid input stays visible for correction. Escape discards an unsaved edit.
+3. A new money control starts in USD and a new duration starts in days unless Settings specifies otherwise. A term-specific default takes precedence. Override the unit or currency beside the value. Changing defaults leaves recorded values alone. When an existing email quotes "$4,500" with no currency code, choose the currency only when known.
+4. Use the red minus to remove a term from this inquiry. **Undo** restores its prior value. Adding it again later starts with the current defaults. The definition remains available to other inquiries.
+5. When an email changes the terms, update the affected rows manually. History records the changes. A term edit leaves the stage alone and requires a fresh review of any existing draft. No email is sent.
 
 The system preserves currencies, compensation ranges, conditional terms, and distinctions between requested and confirmed commitments.
 
@@ -509,7 +514,7 @@ The system preserves currencies, compensation ranges, conditional terms, and dis
 
 **P1**
 
-Every extracted commercial term should be traceable to its source.
+When a suggestion includes an email excerpt, keep it available for review.
 
 Selecting a linked term in Inquiry details highlights the supporting passage in the original email.
 

@@ -6,7 +6,7 @@ import conversations from "./data/conversations.json" with { type: "json" };
 import analyses from "./data/analyses.json" with { type: "json" };
 import replies from "./data/replies.json" with { type: "json" };
 import { applyEdit, sampleReply } from "./history.ts";
-import { initialTerms, agreement } from "../inbox/terms.ts";
+import { initialTerms } from "../inbox/terms.ts";
 import defaults from "./data/inquiry.json" with { type: "json" };
 import { standard, type Template } from "../inbox/fields.ts";
 import type { Changes, Edit, InquiryLayout } from "../inbox/model";
@@ -217,12 +217,10 @@ export function saveEdit(id: string, patch: Edit, solo: boolean) {
     assignedTo: profiles.find((p) => p.id === patch.creatorId)?.name,
     subject: message.subject,
     messageId: id,
-    agreement: !!previous.commercial && !!agreement(previous.commercial),
     base: current.remote
       ? previous.commercial && {
           template: previous.commercial.template,
           history: [previous.commercial.history[0]],
-          option: "Original",
         }
       : patch.creatorId
         ? initial(message, previous.commercial?.template)

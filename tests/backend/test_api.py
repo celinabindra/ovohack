@@ -145,7 +145,12 @@ def test_inquiry_types_layout_and_status(client):
     invalid = {**layout, "types": [*layout["types"], name.upper()]}
     assert client.put(path, json=invalid).status_code == 422
     assert client.put(path, json={**layout, "summaries": {name: ["bad_key"]}}).status_code == 422
+    for currency, unit in [("XYZ", "days"), ("CAD", "hours")]:
+        defaults = {"currency": currency, "durationUnit": unit}
+        assert client.put(path, json={**layout, "defaults": defaults}).status_code == 422
+    layout["defaults"] = {"currency": "CAD", "durationUnit": "months"}
     saved = client.put(path, json=layout)
+    assert saved.json()["defaults"] == layout["defaults"]
     assert saved.is_success, saved.text
     assert client.put(path, json=layout).status_code == 409
     assert change(client, 0, attributes={"type": "Unknown type"}).status_code == 422
@@ -453,6 +458,41 @@ def test_configuration_does_not_grant_correspondence_access(client, monkeypatch)
     assert edit["draft"]["text"] == "Counter" and edit["revision"] == 3
 
 
+def test_terms_and_stage_are_independent(client):
+    agreement = {
+        "op": "agree",
+        "confirmStage": True,
+        "carry": True,
+        "confirmed": True,
+        "reason": "Both parties agreed",
+        "decisions": [],
+    }
+    assert change(client, 0, terms=agreement).status_code == 422
+    values = {
+        "basis": "flat",
+        "base_fee": {"amount": "4500", "currency": "CAD"},
+        "deliverables": [{"id": "work", "values": {"item": "Two Reels"}}],
+        "publication": "2026-06-12",
+        "rights": "organic_only",
+        "exclusivity": "None",
+        "payment": "Net 30",
+    }
+    decisions = [
+        {"key": key, "entry": {"status": "verified", "state": "known", "value": value}}
+        for key, value in values.items()
+    ]
+    proposal = {"op": "decide", "decisions": decisions}
+    assert change(client, 0, terms={**proposal, "confirmStage": True}).status_code == 422
+    assert change(client, 0, terms=proposal).is_success
+    assert change(client, 1, stage="Confirmed").is_success
+    assert change(client, 1, stage="Confirmed").json()["replay"]
+    edit = client.get("/api/messages/Northline").json()["edit"]
+    assert edit["revision"] == 2 and edit["stage"] == "Confirmed"
+    assert len(edit["commercial"]["history"]) == 2
+    assert edit["commercial"]["history"][-1]["entries"]["base_fee"]["value"] == values["base_fee"]
+    assert change(client, 2, stage="No deal yet").is_success
+
+
 def test_creator_term_grant_preserves_handler_authority(client, monkeypatch):
     from hashlib import sha256
 
@@ -481,7 +521,6 @@ def test_creator_term_grant_preserves_handler_authority(client, monkeypatch):
         "status": "verified",
         "state": "known",
         "value": {"amount": "4500", "currency": "USD"},
-        "source": {"kind": "manual", "reason": "Confirmed currency with Mia"},
     }
     decision = {"key": "base_fee", "entry": entry}
     correction = {"op": "decide", "decisions": [decision]}
@@ -490,6 +529,8 @@ def test_creator_term_grant_preserves_handler_authority(client, monkeypatch):
     creator["canCorrectTerms"] = True
     monkeypatch.setenv("OVOHACK_ACCOUNTS", json.dumps(accounts))
     assert client.get("/api/workspace").json()["account"]["canCorrectTerms"]
+    injected = {**decision, "field": {"key": "base_fee", "type": "short_text"}}
+    assert change(client, 2, terms={"op": "decide", "decisions": [injected]}).status_code == 422
     assert change(client, 2, terms=correction).is_success
     edit = client.get("/api/messages/Northline").json()["edit"]
     assert "approval" not in edit and edit["draft"]["text"] == "Counter"

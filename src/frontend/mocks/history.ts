@@ -10,7 +10,7 @@ import {
 } from "../inbox/model.ts";
 
 import { recipientError } from "../inbox/recipients.ts";
-import { revise, suggestRevision, type SourceMessage, type Commercial } from "../inbox/terms.ts";
+import { revise, type SourceMessage, type Commercial } from "../inbox/terms.ts";
 type Person = { id: string; name: string; address: string; approvalRequired: boolean };
 type Context = {
   actor: string;
@@ -25,10 +25,9 @@ type Context = {
   policyChanged?: boolean;
   subject?: string;
   messageId?: string;
-  agreement?: boolean;
   sources?: SourceMessage[];
   base?: Commercial;
-  analysis?: Parameters<typeof suggestRevision>[2];
+  analysis?: { kind?: string };
 };
 
 function copy(reply: ReplyData) {
@@ -170,11 +169,6 @@ export function applyEdit(previous: ConversationState, patch: Edit, ctx: Context
       return previous;
     if (state.lifecycle !== "New" && !state.duplicateOf)
       invalidate("A new message arrived. Check the latest terms before replying.");
-    if (state.commercial && !state.duplicateOf) {
-      state.commercial = suggestRevision(state.commercial, inbound);
-      state.termRevision = state.commercial.history.length - 1;
-      if (state.commercial.pending) state.change = "The brand proposed new terms. Check the revised offer.";
-    }
     state.inbound = [...(state.inbound ?? []), inbound];
     if (inbound.risk) state.riskReviewedBy = undefined;
     state.viewerFlags = Object.fromEntries(
@@ -236,7 +230,6 @@ export function applyEdit(previous: ConversationState, patch: Edit, ctx: Context
     return previous;
   else if (assignedTo && handler && patch.creatorId && !solo) {
     if (
-      ctx.agreement ||
       state.sent?.length ||
       (creator && !patch.confirmed) ||
       creator?.id === patch.creatorId
@@ -255,11 +248,8 @@ export function applyEdit(previous: ConversationState, patch: Edit, ctx: Context
     log(creator ? "Reassigned from " + creator.name + " to " + assignedTo : "Assigned to " + assignedTo);
   } else if (patch.retry && handler) {
     state.retry = patch.retry;
-    if (patch.retry === "complete" && ctx.analysis && state.commercial && ctx.sources?.[0]) {
-      if (state.draft) invalidate("Analysis updated. Check your draft against the latest terms.");
-      state.commercial = suggestRevision(state.commercial, ctx.sources[0], ctx.analysis);
-      state.termRevision = state.commercial.history.length - 1;
-    }
+    if (patch.retry === "complete" && state.draft)
+      invalidate("Analysis updated. Check your draft against the latest terms.");
     log(patch.retry === "pending" ? "Analysis retried" : "Analysis completed");
   } else if (action === "start" && handler && state.lifecycle === "New") {
     set("Open");
@@ -303,29 +293,29 @@ export function applyEdit(previous: ConversationState, patch: Edit, ctx: Context
       !handler &&
       (!ctx.canCorrectTerms ||
         patch.terms.op !== "decide" ||
-        patch.terms.decisions.some((d) => d.field || d.entry.status !== "verified"))
+        patch.terms.decisions.some((d) => d.entry.status !== "verified"))
     )
       return previous;
     let record;
     try {
-      record = revise(state.commercial, patch.terms, actor, ctx.sources ?? [], at);
+      record = revise(
+        state.commercial,
+        patch.terms,
+        actor,
+        ctx.sources ?? [],
+        at,
+        state.attributes?.type ?? ctx.analysis?.kind ?? "",
+      );
     } catch {
       return previous;
     }
+    if (state.commercial === record) return previous;
     if (state.draft) invalidate("Commercial terms changed. Review the draft against the new terms.");
     if (state.lifecycle === "New") set("Open");
     state.commercial = record;
     const p = record.history.at(-1)!;
     state.termRevision = p.revision;
-    log(
-      { brand_proposal: "Proposal", creator_counter: "Counter", agreement: "Agreement" }[p.position] +
-        " r" +
-        p.revision +
-        " · " +
-        p.reason,
-      undefined,
-      creator.id,
-    );
+    log(p.reason, undefined, creator.id);
   } else if (action === "acknowledge" && state.change && handler) {
     state.change = undefined;
     state.reviewedInbound = state.inbound?.at(-1)?.id ?? ctx.messageId;
@@ -334,27 +324,14 @@ export function applyEdit(previous: ConversationState, patch: Edit, ctx: Context
     state.restoreWait = true;
     set("Open");
     log("Follow-up started");
-  } else if (patch.stage && handler && stages.includes(patch.stage)) {
-    const next = patch.stage;
-    if (
-      state.stage === next ||
-      (["Confirmed", "Delivered", "Paid"].includes(next) && !ctx.agreement) ||
-      (["Paid", "Delivered"].includes(next) && !patch.confirmed) ||
-      (state.stage &&
-        stages.indexOf(next) < stages.indexOf(state.stage) &&
-        !reason?.trim() &&
-        !(next === "Delivered" && state.paid && !state.delivered))
-    )
-      return previous;
+  } else if (patch.stage && handler && (patch.stage === "No deal yet" || stages.includes(patch.stage))) {
+    const next = patch.stage === "No deal yet" ? undefined : patch.stage;
+    if (state.stage === next) return previous;
     state.stage = next;
-    if (next === "Paid") state.paid = true;
-    if (next === "Delivered") state.delivered = true;
+    state.paid = next === "Paid" || (next === "Delivered" && !!state.paid);
+    state.delivered = next === "Delivered" || (next === "Paid" && !!state.delivered);
     if (state.lifecycle === "New") set("Open");
-    log(
-      "Stage changed from " + (previous.stage ?? "None") + " to " + next + (reason ? " · " + reason : ""),
-      undefined,
-      creator.id,
-    );
+    log("Stage changed from " + (previous.stage ?? "No deal yet") + " to " + patch.stage, undefined, creator.id);
   } else if (ctx.policyChanged) {
     if (!state.draft || state.draftOwner !== "manager") return previous;
     const version = state.approval?.version;

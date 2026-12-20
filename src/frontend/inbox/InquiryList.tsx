@@ -1,6 +1,6 @@
 import { Columns3 } from "lucide-react";
 import { MenuButton } from "./MenuButton";
-import { activeFields, agreement, proposal, termText } from "./terms";
+import { activeFields, currentTerms, termText } from "./terms";
 import { StarButton } from "./StarButton";
 import { MailTime } from "./MailTime";
 import { inquiryStatus, missingOfferLabel, replyStatus, type Edit, type Inquiry } from "./model";
@@ -122,9 +122,8 @@ function cell(m: Inquiry, key: string) {
       return <MailTime date={m.received} compact />;
     default: {
       const fieldKey = key === "Deliverables" ? "deliverables" : key.slice(5);
-      const p = agreement(m.commercial) ?? proposal(m.commercial);
-      if (p.withdrawn || (m.commercial.multiple && p.position !== "agreement")) return;
-      const field = activeFields(p).find((f) => f.key === fieldKey);
+      const p = currentTerms(m.commercial);
+      const field = activeFields(p, m.kind).find((f) => f.key === fieldKey);
       const entry = p.entries[fieldKey];
       if (!field || !entry) return;
       if (entry.status === "verified") return termText(field, entry);

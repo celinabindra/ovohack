@@ -1,127 +1,246 @@
-import { currencies, units, visible, type Field, type Value, type Row } from "./fields";
-import { Button, Select } from "../components/ui";
+import { useId } from "react";
+import { CircleMinus, Plus, ChevronDown } from "lucide-react";
+import { Select } from "../components/ui";
+import {
+  currencies,
+  units,
+  visible,
+  newRow,
+  initialValue,
+  standardDefaults,
+  type Field,
+  type Value,
+  type Row,
+  type TermDefaults,
+  type Amount,
+  type Duration,
+} from "./fields";
 
-type Props = { field: Field; value?: Value; change: (value: Value) => void };
-export function FieldInput({ field: f, value, change }: Props) {
+type Props = {
+  field: Field;
+  value?: Value;
+  raw?: string;
+  nested?: boolean;
+  issues?: Record<string, string>;
+  path?: string;
+  defaults?: TermDefaults;
+  change: (value: Value, immediate?: boolean) => void;
+};
+
+export function FieldInput(props: Props) {
+  const id = useId();
+  const error = props.issues?.[props.path ?? props.field.key];
+  return (
+    <>
+      <Control {...props} errorId={error ? id : undefined} />
+      {error && (
+        <small id={id} role="alert">
+          {error}
+        </small>
+      )}
+    </>
+  );
+}
+
+function Control({
+  field: f,
+  value,
+  raw,
+  nested,
+  change,
+  defaults = standardDefaults,
+  path = f.key,
+  issues,
+  errorId,
+}: Props & { errorId?: string }) {
+  const validation = { "aria-invalid": errorId ? true : undefined, "aria-describedby": errorId };
   const text = typeof value === "string" ? value : "";
   const choices = f.options?.filter((o) => !o.retired) ?? [];
   const label = f.label;
   if (f.type === "group") {
     const rows = (value ?? []) as Row[];
-    const move = (i: number, j: number) => {
-      const next = [...rows];
-      next.splice(j, 0, ...next.splice(i, 1));
-      change(next);
-    };
+    const children = f.children!;
+    const ordered = f.titleField
+      ? [...children].sort((a, b) => Number(b.key === f.titleField) - Number(a.key === f.titleField))
+      : children;
+    const item = f.key === "deliverables" ? "deliverable" : "item";
+    const addLabel = item === "deliverable" ? "Add deliverable" : "Add item to " + label;
     return (
-      <div className="termInputs">
-        {rows.map((row, i) => (
-          <fieldset key={row.id}>
-            <legend>
-              {label} · {i + 1}
-            </legend>
-            {f
-              .children!.filter((c) => visible(f.children!, row.values, c))
-              .map((c) => (
-                <FieldInput
-                  key={c.key}
-                  field={c}
-                  value={row.values[c.key]}
-                  change={(v) =>
-                    change(rows.map((r) => (r === row ? { ...r, values: { ...r.values, [c.key]: v } } : r)))
-                  }
-                />
-              ))}
-            <div className="tools">
-              <Button variant="ghost" size="sm" disabled={!i} onClick={() => move(i, i - 1)}>
-                Move up
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={i === rows.length - 1}
-                onClick={() => move(i, i + 1)}
+      <div className="termGroup">
+        {(!rows.length || f.repeatable !== false) && (
+          <button
+            type="button"
+            className="plain addGroup"
+            title={addLabel}
+            aria-label={addLabel}
+            onClick={(event) => {
+              const group = event.currentTarget.parentElement;
+              change([...rows, newRow(f, defaults)], true);
+              requestAnimationFrame(() =>
+                group
+                  ?.querySelector<HTMLElement>(
+                    ":scope > .termGroupItem:last-of-type :is(input,select,textarea,summary)",
+                  )
+                  ?.focus(),
+              );
+            }}
+          >
+            <Plus />
+          </button>
+        )}
+        {rows.map((row, index) => (
+          <div key={row.id} className="termGroupItem" role="group" aria-label={label + " " + (index + 1)}>
+            {(rows.length > 1 || (nested && !f.required)) && (
+              <button
+                type="button"
+                className="removeTerm"
+                title={"Remove " + item}
+                aria-label={"Remove " + item + " " + (index + 1)}
+                onClick={() =>
+                  change(
+                    rows.filter((r) => r.id !== row.id),
+                    true,
+                  )
+                }
               >
-                Move down
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => change(rows.filter((r) => r !== row))}>
-                Remove
-              </Button>
-            </div>
-          </fieldset>
+                <CircleMinus />
+              </button>
+            )}
+            {ordered
+              .filter((child) => visible(children, row.values, child))
+              .map((child) => (
+                <div
+                  key={child.key}
+                  className={"termChild" + (child.type === "group" ? " nested" : "")}
+                >
+                  <span>{child.label}</span>
+                  <div className="termControl">
+                    <FieldInput
+                      nested
+                      issues={issues}
+                      path={path + "/" + row.id + "/" + child.key}
+                      field={child}
+                      value={row.values[child.key]}
+                      defaults={defaults}
+                      change={(next, immediate) => {
+                        const values = { ...row.values };
+                        if (typeof next === "string" ? !next.trim() : Array.isArray(next) && !next.length)
+                          delete values[child.key];
+                        else values[child.key] = next;
+                        change(
+                          rows.map((r) => (r.id === row.id ? { ...row, values } : r)),
+                          immediate,
+                        );
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+          </div>
         ))}
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => change([...rows, { id: crypto.randomUUID(), values: {} }])}
-        >
-          Add row
-        </Button>
       </div>
     );
   }
-  const numeric = (value: string, set: (v: string) => void) => (
-    <label>
-      {label}
-      {f.type === "percentage" ? " (%)" : f.unit ? " (" + f.unit + ")" : ""}
-      <input inputMode="decimal" value={value} onChange={(e) => set(e.target.value)} />
-    </label>
-  );
   if (f.type === "money") {
-    const v = value && typeof value === "object" && "amount" in value ? value : { amount: "", currency: "" };
+    const { amount, currency } = (value ?? initialValue(f, defaults)) as Amount;
     return (
       <div className="valuePair">
-        {numeric(v.amount, (amount) => change({ ...v, amount }))}
-        <label>
-          Currency
-          <Select value={v.currency} onChange={(e) => change({ ...v, currency: e.target.value })}>
-            <option value="">Choose currency</option>
-            {currencies.map((code) => (
-              <option key={code}>{code}</option>
-            ))}
-          </Select>
-        </label>
+        <input
+          aria-label={label}
+          {...validation}
+          inputMode="decimal"
+          placeholder="Amount"
+          value={amount}
+          onChange={(e) => change(nested && !e.target.value ? "" : { amount: e.target.value, currency })}
+        />
+        <Select
+          className="termCurrency"
+          title="Choose currency"
+          label={label + " currency"}
+          value={currency}
+          onChange={(e) => change({ amount, currency: e.target.value })}
+        >
+          {!currency && (
+            <option disabled value="">
+              Currency
+            </option>
+          )}
+          {currencies.map((code) => (
+            <option key={code}>{code}</option>
+          ))}
+        </Select>
       </div>
     );
   }
   if (f.type === "duration") {
-    const v = value && typeof value === "object" && "count" in value ? value : { count: "", unit: "" };
+    const { count, unit } = (value ?? initialValue(f, defaults)) as Duration;
     return (
       <div className="valuePair">
-        {numeric(v.count, (count) => change({ ...v, count }))}
-        <label>
-          Unit
-          <Select value={v.unit} onChange={(e) => change({ ...v, unit: e.target.value })}>
-            <option value="">Choose unit</option>
-            {units.map((u) => (
-              <option key={u}>{u}</option>
-            ))}
-          </Select>
-        </label>
+        <input
+          aria-label={label}
+          {...validation}
+          inputMode="numeric"
+          placeholder="Count"
+          value={count}
+          onChange={(e) => change(nested && !e.target.value ? "" : { count: e.target.value, unit })}
+        />
+        <Select
+          label={label + " unit"}
+          value={unit}
+          onChange={(e) => change({ count, unit: e.target.value })}
+        >
+          {units.map((u) => (
+            <option key={u}>{u}</option>
+          ))}
+        </Select>
       </div>
     );
   }
-  if (f.type === "number" || f.type === "percentage") return numeric(text, change);
-  if (f.type === "long_text")
+  if (f.type === "single_select" || f.type === "boolean") {
+    const options =
+      f.type === "boolean"
+        ? [
+            { id: "yes", label: "Yes" },
+            { id: "no", label: "No" },
+          ]
+        : choices;
     return (
-      <label>
-        {label}
-        <textarea rows={4} value={text} onChange={(e) => change(e.target.value)} />
-      </label>
+      <Select {...validation} label={label} value={text} onChange={(e) => change(e.target.value, true)}>
+        <option value="" disabled={!!f.required}>
+          {raw || "Select…"}
+        </option>
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.label}
+          </option>
+        ))}
+      </Select>
     );
+  }
   if (f.type === "multi_select") {
-    const ids = (value ?? []) as string[];
+    const selected = (value ?? []) as string[];
     return (
-      <details className="multiTerm">
-        <summary>
-          {label} · {ids.length} selected
+      <details
+        className="multiTerm"
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
+        }}
+      >
+        <summary aria-label={label} {...validation}>
+          {choices
+            .filter((o) => selected.includes(o.id))
+            .map((o) => o.label)
+            .join(", ") || "Select…"}
+          <ChevronDown />
         </summary>
         {choices.map((o) => (
           <label key={o.id}>
             <input
               type="checkbox"
-              checked={ids.includes(o.id)}
-              onChange={(e) => change(e.target.checked ? [...ids, o.id] : ids.filter((id) => id !== o.id))}
+              checked={selected.includes(o.id)}
+              onChange={(e) =>
+                change(e.target.checked ? [...selected, o.id] : selected.filter((id) => id !== o.id), true)
+              }
             />{" "}
             {o.label}
           </label>
@@ -129,34 +248,48 @@ export function FieldInput({ field: f, value, change }: Props) {
       </details>
     );
   }
-  if (f.type === "single_select" || f.type === "boolean")
+  if (f.type === "long_text")
     return (
-      <label>
-        {label}
-        <Select value={text} onChange={(e) => change(e.target.value)}>
-          <option value="">Unknown</option>
-          {(f.type === "boolean"
-            ? [
-                { id: "yes", label: "Yes" },
-                { id: "no", label: "No" },
-              ]
-            : choices
-          ).map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.label}
-            </option>
-          ))}
-        </Select>
-      </label>
-    );
-  return (
-    <label>
-      {label}
-      <input
-        type={f.type === "date" ? "date" : f.type === "url" ? "url" : "text"}
+      <textarea
+        rows={1}
+        aria-label={label}
+        {...validation}
         value={text}
+        placeholder="Enter text"
         onChange={(e) => change(e.target.value)}
       />
-    </label>
+    );
+  if (f.type === "date")
+    return (
+      <span className="termDate">
+        {!text && raw && <span>{raw}</span>}
+        <input
+          type="date"
+          aria-label={label}
+          {...validation}
+          value={text}
+          onChange={(e) => change(e.target.value, true)}
+        />
+      </span>
+    );
+  const unit = f.type === "percentage" ? "%" : f.unit;
+  const input = (
+    <input
+      aria-label={label}
+      {...validation}
+      value={text}
+      type={f.type === "url" ? "url" : "text"}
+      inputMode={unit ? "decimal" : undefined}
+      placeholder={f.type === "url" ? "https://" : "Enter value"}
+      onChange={(e) => change(e.target.value)}
+    />
+  );
+  return unit ? (
+    <div className="valuePair">
+      {input}
+      <span>{unit}</span>
+    </div>
+  ) : (
+    input
   );
 }
