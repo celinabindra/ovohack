@@ -93,10 +93,9 @@ For a live acceptance check use two authorized test mailboxes. Place one genuine
 
 ## Inbox suggestions
 
-**Type** uses local Naive Bayes classification. The server trains once per process on the first request using the repository's `tools/offline/data/adaption/train.jsonl`. It only proposes enabled inquiry types. Keep this file available when running from an editable installation.
+To enable inbox suggestions, run `python -m pip install -e ".[ai]"` in the server environment. Create a key in [Adaption settings](https://adaptionlabs.ai/app/settings?tab=api_keys). In the ignored `.env` for the working directory where you launch Deal Desk, set `ADAPTION_API_KEY` and optionally `ADAPTION_MODEL` (default `gemma-4-31b-it`). Keep credentials server-side. Each hosted request can consume API credits.
 
-For optional term extraction and reply drafting, run `python -m pip install -e ".[ai]"` in the server environment. Create a key in [Adaption settings](https://adaptionlabs.ai/app/settings?tab=api_keys). In the ignored `.env` for the working directory where you launch Deal Desk, set `ADAPTION_API_KEY` and optionally `ADAPTION_MODEL` (default `gemma-4-31b-it`). Keep credentials server-side. Each hosted request can consume API credits.
-
+- Next to **Type**, click **Suggest** to send the current workspace's type names, the subject and up to five recent incoming message bodies to Adaption. New types are available as soon as you save them under **Settings → Inquiry configuration**. A preview requires an exact type name and a matching quote from the inquiry. If the match is unclear, choose a type manually. The check mark applies the type.
 - In **Commercial terms**, add a field, then click the sparkle beside it. Adaption receives that field's definition and up to five recent incoming message bodies. Check the quote on hover or focus. The check mark saves the value and source using the normal term edit. X or Escape discards the preview.
 - In the composer, choose **Suggest reply**, select an intent, adjust the tone and optionally add instructions. **Generate** sends up to six recent message bodies, active verified terms and the writing options to Adaption. Message text can contain personal information. The app excludes separate recipient headers, attachments, internal notes, private drafts and profile minimums. It requests `store=false`.
 - **Insert** fills an empty draft. **Append** preserves existing text and formatting. Review, approval and sending stay separate. Syncing Gmail, opening a message and manual edits never trigger hosted inference.

@@ -17,15 +17,56 @@ def inquiry(desk, monkeypatch):
     return desk.import_one()
 
 
-def test_local_suggestion_only_uses_enabled_types(desk, inquiry, monkeypatch):
+def add_type(client, name):
+    layout = client.get("/api/templates").raise_for_status().json()["layout"]
+    layout["types"].append(name)
+    return client.put("/api/templates/layout", json=layout).raise_for_status().json()["types"]
+
+
+def test_classification_uses_current_workspace_types_and_only_saves_on_acceptance(desk, inquiry, monkeypatch):
     c = desk.client
     before = c.get(inquiry).json()
     path = inquiry + "/suggestions"
-    result = c.post(path, json=dict(expectedRevision=0)).raise_for_status().json()
-    assert result["value"] == "Sponsorship"
-    monkeypatch.setattr(ai, "classify", lambda *_: "gifting_only")
-    assert c.post(path, json=dict(expectedRevision=0)).json()["value"] is None
+    name = "Paid video production"
+    calls = []
+
+    def generate(task, data):
+        assert task == provider.CLASSIFY
+        calls.append(data)
+        return dict(value=name, quote="two videos")
+
+    monkeypatch.setattr(ai, "generate", generate)
+    body = dict(expectedRevision=0)
+    assert c.post(path, json={**body, "types": [name]}).status_code == 422
+    assert c.post(path, json=body).raise_for_status().json()["value"] is None
+    types = add_type(c, name)
+    result = c.post(path, json=body).raise_for_status().json()
+    assert result["value"] == name and result["reason"] == "two videos"
+    assert len(calls) == 2 and name not in calls[0]["types"]
+    assert calls[1] == dict(types=types, subject=before["subject"], messages=[OFFER])
     assert c.get(inquiry).json() == before
+    edit = dict(commandId="accept-type", expectedRevision=0, attributes=dict(type=result["value"]))
+    c.patch(inquiry + "/edit", json=edit).raise_for_status()
+    assert c.get(inquiry).json()["edit"]["attributes"]["type"] == name
+
+
+def test_no_type_for_unclear_or_unsupported_classification(desk, inquiry, monkeypatch):
+    output = {}
+    monkeypatch.setattr(ai, "generate", lambda *_: output)
+    for value, quote in [(None, ""), ("sponsorship", OFFER), ("Sponsorship", "invented evidence")]:
+        output.update(value=value, quote=quote)
+        result = desk.client.post(inquiry + "/suggestions", json=dict(expectedRevision=0)).raise_for_status()
+        assert result.json()["value"] is None
+
+
+def test_type_list_change_during_classification_discards_result(desk, inquiry, monkeypatch):
+    def generate(*_):
+        add_type(desk.client, "Paid video production")
+        return dict(value="Sponsorship", quote="flat fee")
+
+    monkeypatch.setattr(ai, "generate", generate)
+    response = desk.client.post(inquiry + "/suggestions", json=dict(expectedRevision=0))
+    assert response.status_code == 409 and "Sponsorship" not in response.text
 
 
 def test_only_acceptance_saves_quote_then_reply_uses_verified_terms(desk, inquiry, monkeypatch):

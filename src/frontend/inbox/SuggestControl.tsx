@@ -55,7 +55,9 @@ function Action({ m, field, types, accept }: Props & { types: string[] }) {
   }
 
   if (!error && !value) {
-    const hint = field ? "Send recent incoming messages and this field to Adaption" : "Classify locally";
+    const hint = field
+      ? "Send recent incoming messages and this field to Adaption"
+      : "Send the subject, recent incoming messages and workspace inquiry types to Adaption";
     return (
       <button
         type="button"

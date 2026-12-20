@@ -40,6 +40,12 @@ test("previews hide unsupported types, missing evidence and invalid values", () 
   assert.equal(preview({ value: { ...value, currency: "EUR" }, source }, types, fee), "");
 });
 
+test("a custom type is available only when the current workspace lists it", () => {
+  const value = "Paid video production";
+  assert.equal(preview({ value }, ["Sponsorship", value]), value);
+  assert.equal(preview({ value }, ["Sponsorship"]), "");
+});
+
 test("previews reset on edits, reassignment, inquiry switch or workspace switch", () => {
   const original = suggestionKey(m, "a");
   for (const change of [{ edit: { revision: 7 } }, { creatorId: "c2" }, { id: "other" }, { kind: "Other" }]) {

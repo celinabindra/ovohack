@@ -50,8 +50,9 @@ explicit confirmation of an approved reply.
 
 ## Optional inbox suggestions
 
-Use **Suggest** next to Type to classify the inquiry locally. For commercial
-terms and reply drafts, see [Adaption setup](docs/integration.md#inbox-suggestions).
+Use **Suggest** next to Type to choose from your workspace's current inquiry
+types. See [Adaption setup](docs/integration.md#inbox-suggestions) to enable
+classification, commercial term extraction and reply drafting.
 You review every proposal before it changes the inquiry or draft.
 
 ## Offline competition tools

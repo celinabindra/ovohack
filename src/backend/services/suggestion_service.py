@@ -1,28 +1,14 @@
 """Read-only, on-demand suggestions. Only normal inquiry edits can apply them."""
 import re
 from decimal import Decimal
-from functools import cache
-from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
 
-from backend.adaption import KIND_BY_CATEGORY, read_rows
 from backend.models.suggestion import ReplySuggestion, ReplySuggestionRequest, Suggestion, SuggestionRequest
-from backend.prediction import classify, train
-from backend.services.analysis_service import build_prompt
 from backend.services.inquiry_service import InquiryService
-from backend.services.suggestion_provider import EXTRACT, REPLY, generate
+from backend.services.suggestion_provider import CLASSIFY, EXTRACT, REPLY, generate
 
 router = APIRouter(prefix="/api/messages/{uid}/suggestions")
-
-
-@cache
-def classifier():
-    path = Path(__file__).resolve().parents[3] / "tools/offline/data/adaption/train.jsonl"
-    try:
-        return train(read_rows(path))
-    except (OSError, ValueError):
-        raise HTTPException(503, "Local classification data is unavailable.") from None
 
 
 def incoming(inquiry):
@@ -30,6 +16,23 @@ def incoming(inquiry):
     parts = [*message.get("history", []), message, *inquiry.state.get("inbound", [])]
     return [(part["id"], part["message"][:6000]) for part in reversed(parts)
             if not part.get("outgoing") and part.get("message")][:5]
+
+
+def suggest_type(inquiry, types):
+    if not types:
+        return Suggestion(value=None, reason="No inquiry types are configured.")
+    subject = inquiry.message.get("subject", "")
+    messages = [text for _, text in incoming(inquiry)]
+    output = generate(CLASSIFY, {"types": types, "subject": subject, "messages": messages})
+    kind, quote = output.get("value"), output.get("quote")
+    if "value" not in output or (kind is not None and not isinstance(kind, str)):
+        raise HTTPException(502, "Adaption returned an invalid inquiry type.")
+    if kind not in types:
+        return Suggestion(value=None, reason="No clear match among the workspace's inquiry types.")
+    if (not isinstance(quote, str) or not quote.strip() or len(quote) > 200
+            or not any(quote in text for text in [subject, *messages])):
+        return Suggestion(value=None, reason="No supporting quote found for this type.")
+    return Suggestion(value=kind, reason=quote)
 
 
 def conversation(inquiry):
@@ -129,17 +132,15 @@ class SuggestionService:
         elif body.field is not None:
             result = extract(context, incoming(inquiry), self.terms.validator)
         else:
-            category = classify(build_prompt(inquiry.message, {}), classifier())
-            kind = KIND_BY_CATEGORY.get(category)
-            if kind not in context or category in ("scam", "spam"):
-                return Suggestion(value=None, reason="No matching inquiry type is enabled.")
-            return Suggestion(value=kind, reason="Local classification · " + category.replace("_", " "))
+            result = suggest_type(inquiry, context)
 
         # Do not hold a SQLite transaction during inference. Recheck membership and revision afterwards.
         user = self.inquiries.access.authenticate(request)
         if user.workspace != request.state.user.workspace or user.key != request.state.user.key:
             raise HTTPException(409, "Workspace changed. Try again.")
-        self.context(user, uid, body)
+        _, latest = self.context(user, uid, body)
+        if isinstance(body, SuggestionRequest) and body.field is None and latest != context:
+            raise HTTPException(409, "Inquiry types changed. Refresh and try again.")
         return result
 
 
