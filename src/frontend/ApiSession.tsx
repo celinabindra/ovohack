@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { History } from "lucide-react";
+import { Navigate } from "react-router";
 import { readWorkspace, request, selectWorkspace, SignedOut } from "./services/apiClient";
 import {
   reviewPending,
@@ -13,7 +14,7 @@ import {
 import { connectWorkspace, disconnectWorkspace, useWorkspaceData } from "./services/workspaceStore";
 import type { Schema } from "./models/api.generated";
 import { switchWorkspace } from "./services/session";
-import { AccountForm, InvitationForm } from "./AccountForms";
+import { InvitationForm } from "./AccountForms";
 
 type Review = Awaited<ReturnType<typeof reviewPending>>;
 
@@ -163,7 +164,7 @@ export function ApiSession({ children }: { children: ReactNode }) {
   const [status, show] = useState<"loading" | "login" | "invited" | "ready">("loading");
   const [error, report] = useState("");
   const [link] = useState(() => new URLSearchParams(location.hash.slice(1)));
-  const [invited, setInvited] = useState<Schema["Session"]>();
+  const [account, setAccount] = useState<Schema["Session"]>();
   useEffect(() => {
     let active = true;
     function warn(e: BeforeUnloadEvent) {
@@ -173,15 +174,19 @@ export function ApiSession({ children }: { children: ReactNode }) {
       }
     }
     async function load() {
-      if (link.has("invite")) sessionStorage.setItem("invite", link.get("invite")!);
-      if (link.has("verify") || link.has("reset")) return show("login");
+      if (link.has("invite")) {
+        sessionStorage.setItem("invite", link.get("invite")!);
+        history.replaceState(history.state, "", location.pathname);
+      }
       const session = await request("/api/auth/me", "get");
       if (!active) return;
+      const owner = session.workspaces.find((w) => w.access === "owner");
+      if (!owner) throw Error("Your workspace is unavailable.");
       const selected = session.workspaces.find((w) => w.id === sessionStorage.getItem("workspace"))
-        ?? session.workspaces.find((w) => w.access === "owner")!;
+        ?? owner;
       selectWorkspace(session.userId, selected.id);
       if (sessionStorage.getItem("invite")) {
-        setInvited(session);
+        setAccount(session);
         show("invited");
         return;
       }
@@ -192,7 +197,7 @@ export function ApiSession({ children }: { children: ReactNode }) {
       }
     }
     function followLink() {
-      if (/^#(verify|reset|invite)=/.test(location.hash)) location.reload();
+      if (location.hash.startsWith("#invite=")) location.reload();
     }
     window.addEventListener("hashchange", followLink);
     window.addEventListener("beforeunload", warn);
@@ -210,13 +215,13 @@ export function ApiSession({ children }: { children: ReactNode }) {
     };
   }, [link]);
   if (status === "ready") return children;
+  if (status === "login") return <Navigate to="/login" replace />;
   return (
     <main className="apiLogin accountPanel">
-      {status === "login" ? <AccountForm link={link} /> :
-       status === "invited" && invited ? <InvitationForm session={invited} /> :
+      {status === "invited" && account ? <InvitationForm session={account} /> :
        error ? <>
          <p role="alert">{error}</p>
-         <button onClick={() => switchWorkspace("")}>Reload my workspace</button>
+         <button className="plain" onClick={() => switchWorkspace("")}>Reload my workspace</button>
        </> : <p role="status">Opening Deal Desk…</p>}
     </main>
   );

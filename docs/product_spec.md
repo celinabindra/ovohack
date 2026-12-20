@@ -202,25 +202,18 @@ The application opens to a branded welcome page introducing Deal Desk and provid
 
 ### Account access
 
-Start with email registration, sign-in and sign-out. New users create an
-empty workspace or accept an invitation to an existing one. Returning users
-resume their workspace. Google and Microsoft sign-in can follow later.
+**Get started** and **Sign up** open the role chooser. After selecting a
+role, new users verify a personal or company Google account once and set a
+Deal Desk password to create their workspace. **Log in** opens a separate
+email and password form. Connecting Gmail is a separate choice and can use
+a different mailbox.
 
-During testing, accept personal and company addresses, including custom
-domains and plus aliases. Apply basic address syntax checks to registration,
-invitations and reply recipients. Avoid provider allowlists and work-email
-requirements. A user can sign in with a different address from the mailbox
-they authorize for sponsorships.
-
-### Hackathon entry
-
-**Explore demo** opens Taylor Morgan's synthetic manager inbox. Taylor can
-work across the roster. **Switch to Ava Chen** in the account menu opens
-Ava's view of the same data. Ava can return to Taylor's view from that menu.
-The remaining roster members demonstrate profiles managed without a separate login.
-
-These are simulated roles in one browser tab. Switching changes the visible
-records and controls. Refreshing restores the original sample data.
+Managers can create a private invitation link in Playbook and share it
+directly with the creator. Only the invited Google account's verified email
+can accept or decline. Use the exact sign-in address, even if the creator
+receives mail through another alias. Links work once, expire after seven days
+and can be cancelled or replaced. Invitations and reply recipients accept
+personal and company addresses without a domain allowlist.
 
 ## 6.2 Registration
 
@@ -252,20 +245,17 @@ creator's account to the profile already on the manager's roster.
 
 ```mermaid
 flowchart TD
-    A[Welcome] --> B[Sign In or Register]
-    B --> L{Accepted a creator invitation?}
-    L -->|Yes| M[Link existing creator profile]
-    L -->|No| C{Existing workspace?}
-    C -->|Yes| K[Inbox]
-    C -->|No| D[Choose Account Type]
-    D --> E[Creator]
-    D --> F[Talent Manager]
-    E --> G[Configure Creator Profile]
-    M --> K
-    F --> H[Create Empty Workspace]
-    H --> K
-    G --> J[Set up Playbook]
-    J --> K
+    A[Welcome] -->|Log in| B[Deal Desk email and password]
+    A -->|Sign up or Get started| D[Choose Creator or Talent manager]
+    D --> E[Verify email with Google]
+    E -->|Already registered| B
+    E -->|New account| G[Set Deal Desk password and create workspace]
+    B --> L{Invitation link?}
+    G --> L
+    L -->|No| K[Own inbox]
+    L -->|Yes| I{Matching account accepts?}
+    I -->|Yes| M[Assigned agency inquiries]
+    I -->|No| K
 ```
 
 An invited creator uses the linked profile and its existing Playbook. A

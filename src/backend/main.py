@@ -49,7 +49,7 @@ async def membership(request: Request, call_next):
     services = request.app.state.services
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         if (request.headers.get("x-deal-desk") != "1"
-                or request.headers.get("origin", services.notifications.origin) != services.notifications.origin):
+                or request.headers.get("origin", services.origin) != services.origin):
             return JSONResponse({"detail": "Invalid request origin."}, status_code=403)
     if path.startswith("/api/auth/") or path in ("/api/health", "/api/scam-check", "/api/gmail/callback"):
         response = await call_next(request)
@@ -72,7 +72,7 @@ async def membership(request: Request, call_next):
 
 @app.exception_handler(RequestValidationError)
 async def invalid_input(request: Request, exc: RequestValidationError):
-    # Validation details can otherwise include passwords, grants and full messages.
+    # Validation details can otherwise include passwords, invitation tokens and full messages.
     errors = [{k: error[k] for k in ("loc", "msg", "type")} for error in exc.errors()]
     return JSONResponse({"detail": errors}, status_code=422)
 

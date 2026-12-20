@@ -16,7 +16,8 @@ context. Its demo steps and scoring requirements are outside this release.
 
 ### Product decisions
 
-- Each person signs in with a verified personal or company email. A creator
+- Each person verifies their email once with Google during sign-up, then
+  logs in with their email and Deal Desk password. A creator
   profile can exist before its owner joins. Only accepting an invitation with
   the matching verified address grants access to assigned agency inquiries.
 - Each owner may connect one Gmail mailbox to their workspace. The mailbox
@@ -38,7 +39,7 @@ context. Its demo steps and scoring requirements are outside this release.
 | [1. Domain and contracts](phase_1.md) | Define backend models and generate TypeScript from the API. | Regenerate the contracts and build the frontend. |
 | [2. Persistence](phase_2.md) | Keep each workspace's records in SQLite. Save Playbooks, settings, terms, drafts and history on the server. | Restart the API and reopen a draft. Rehearse migration on a copy. |
 | 2.5. Product boundaries | Separate login, profile, workspace membership and Gmail authorization. | Register an independent creator and an agency. Confirm their inboxes start empty. |
-| 3. Identity and access | Verify email, sign in and recover access. Add, invite, link, unlink and remove creators. | Exercise an expired or reused link, revoke a grant and check that unrelated inquiries stay private. |
+| 3. Identity and access | Choose a role, verify once with Google, set a password, sign out and log back in. Add, invite by private link, unlink and remove creators. | Exercise an expired or reused link, revoke a grant and check that unrelated inquiries stay private. |
 | 4. Manual inbox | Create, assign and triage inquiries. Edit terms, write replies, request review and record approval. | Run the [first milestone](#first-milestone) with Gmail disconnected. |
 | 5. Connected mail | Connect a Gmail source, sync conversations, download attachments and send reviewed replies. | Sync twice, check one copy, confirm external receipt and match the next reply to the same inquiry. |
 | 6. Release | Check recovery, isolation, upgrade and elapsed time with authorized accounts. | Pass the [release checks](#release-checks) and record the results before claiming live readiness. |
@@ -68,8 +69,8 @@ context. Its demo steps and scoring requirements are outside this release.
 ### Release checks
 
 Follow the [run guide](integration.md) for credentials and the two-mailbox
-walkthrough. Complete registration, an invitation and password recovery through
-real SMTP. Verify Gmail consent, label intake, external delivery, a threaded
+walkthrough. Verify both accounts at sign-up, log back in with passwords, share a creator invitation
+link and verify acceptance. Verify Gmail consent, label intake, external delivery, a threaded
 response and disconnection. Time the manager and independent creator workflows.
 Check that a different account cannot open a private inquiry or its files,
 and that stale edits and repeated clicks cannot send an unreviewed second copy.
@@ -79,13 +80,13 @@ Keep the live checks open until verified with authorized accounts.
 
 | Check | Result |
 | --- | --- |
-| Registration and recovery | A local SMTP receiver accepted verification, invitation and reset emails over STARTTLS. Both users registered in the browser. The wrong account could not accept the invitation. The intended creator accepted it. The manager signed in after resetting their password. |
+| Sign-up, login and invitations | The live sign-up redirect reached Google. An isolated browser run with a local test issuer exercised both roles and email/password login. Repeating verification granted no session. The invitation survived an account switch, rejected the wrong address and blocked reuse after acceptance. |
 | Restart and review | Restarting FastAPI preserved the session, rate, assigned creator, fee, nested deliverable, draft and approval. Requiring creator approval put the relevant drafts back in review. The manager saw the creator's decision. |
 | Personal workspace | The linked creator started with an empty personal inbox. A single shared inquiry appeared for the manager. Revoking the grant removed access. Changing the work reopened review and preserved the draft. |
 | Timing | An automated browser entered a prepared inquiry, fee, deliverable and reply and waited for saved approval in 3.92 seconds as a manager and 3.91 seconds as an independent creator. Copy returned the reviewed text in both cases. These runs exclude human reading and writing time. |
 | Delivery logic | With the Gmail network calls intercepted locally, a repeat sync added zero messages. Two concurrent confirmations reached the send operation once. An uncertain attempt stayed locked until reconciliation. An unrelated account could not fetch the attachment. |
 
-**Still open** — Verify external SMTP delivery, Google authorization and the
+**Still open** — Complete real Google verification, password login, Gmail authorization and the
 two-mailbox walkthrough. Measure both workflows with people reading a genuine
 inquiry and composing their own reply before claiming the five-minute target.
 

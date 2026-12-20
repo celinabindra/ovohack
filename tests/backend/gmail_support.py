@@ -96,19 +96,21 @@ class Google:
 
 
 class Desk:
-    def __init__(self, client, google, links):
+    def __init__(self, client, google):
         self.client = client
         self.google = google
-        self.links = links
         self.sessions = {}
 
     def register(self, email="owner@gmail.com", kind="personal"):
         self.client.cookies.clear()
         self.client.headers.pop("X-Workspace", None)
-        self.client.post("/api/auth/register", json={"email": email}).raise_for_status()
-        body = dict(token=self.links[email, "verify"], name=email.split("@")[0], kind=kind,
-                    workspaceName="Agency", password="local-only-test")
-        self.client.post("/api/auth/verify", json=body).raise_for_status()
+        url = self.client.post("/api/auth/google", json={"kind": kind}).raise_for_status().json()["url"]
+        params = parse_qs(urlparse(url).query)
+        self.google.identity = dict(sub=email, email=email, email_verified=True, nonce=params["nonce"][0])
+        assert self.callback(params["state"][0]).headers["location"] == ORIGIN + "/onboarding"
+        body = dict(self.client.get("/api/auth/signup").raise_for_status().json(),
+                    workspaceName="Agency", password="local-only-test-password")
+        self.client.post("/api/auth/workspace", json=body).raise_for_status()
         self.sessions[email] = self.client.cookies[auth_service.COOKIE]
         return self.client.get("/api/auth/me").json()["workspaces"][0]["id"]
 
@@ -155,10 +157,10 @@ def desk(tmp_path, monkeypatch):
     monkeypatch.setenv("GOOGLE_CLIENT_SECRET", "test-secret")
     monkeypatch.setenv("DEALDESK_MAIL_KEY", Fernet.generate_key().decode())
     install_storage(tmp_path, monkeypatch)
-    google, links = Google(), {}
+    google = Google()
     monkeypatch.setattr(gmail, "urlopen", google.gmail)
     monkeypatch.setattr(mailbox_service, "urlopen", google.oauth)
-    monkeypatch.setattr(auth_service.TransactionalMail, "send",
-                        lambda self, email, subject, purpose, token: links.update({(email, purpose): token}))
+    monkeypatch.setattr(auth_service, "urlopen", lambda *a, **kw: google.response({"id_token": "test-id"}))
+    monkeypatch.setattr(auth_service, "verify_oauth2_token", lambda *a, **kw: google.identity)
     with TestClient(app, headers=HEADERS) as client:
-        yield Desk(client, google, links)
+        yield Desk(client, google)

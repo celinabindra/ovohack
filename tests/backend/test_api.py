@@ -24,10 +24,10 @@ def client(desk):
 
 def link_reviewer(desk):
     client = desk.client
-    client.post("/api/creators/ava-chen/invite").raise_for_status()
+    link = client.post("/api/creators/ava-chen/invite").raise_for_status().json()["invitationUrl"]
     desk.register(REVIEWER)
     client.post("/api/invitations/respond", json={
-        "token": desk.links[REVIEWER, "invite"], "accept": True,
+        "token": link.split("#invite=")[1], "accept": True,
     }).raise_for_status()
     desk.switch(OWNER)
 

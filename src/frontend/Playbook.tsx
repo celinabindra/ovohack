@@ -11,24 +11,39 @@ export function Playbook() {
   const [adding, add] = useState(agency && !profiles.length);
   const [id, select] = useState(profiles[0]?.id ?? "");
   const [status, report] = useState("");
+  const [link, showLink] = useState("");
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "manual">("idle");
   const [saving, setSaving] = useState(false);
   const profile = profiles.find((entry) => entry.id === id);
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("manual");
+    }
+  }
 
   async function manage(action: "add" | "invite" | "cancel" | "unlink" | "remove", fields?: FormData) {
     if (hasPending()) return report("Wait for inquiry changes to save first.");
     if (action === "remove" && !confirm("Remove this creator? Access will end. Active inquiries will become unassigned and their drafts and approvals will be cleared. History will be kept.")) return;
     if (action === "unlink" && !confirm("End shared access? The agency keeps its inquiries and creator profile.")) return;
+    if (action === "invite" && profile?.access === "Invited" && !confirm("Replace this invitation? The previous link will stop working.")) return;
     report("");
+    setCopyStatus("idle");
     setSaving(true);
     try {
       let selected = id;
+      let invitation = "";
       const params = { cid: id };
       if (action === "add" && fields) {
         const created = await request("/api/creators", "post", {
           name: String(fields.get("name")).trim(), email: String(fields.get("email")).trim(), invite: fields.has("invite"),
         });
         selected = created.id;
-        report(fields.has("invite") ? "Creator added and invitation sent." : "Creator added.");
+        invitation = created.invitationUrl ?? "";
+        report("Creator added.");
       } else if (action === "unlink") {
         report((await request("/api/creators/{cid}/link", "delete", params)).message);
         if (remote.solo) {
@@ -38,7 +53,8 @@ export function Playbook() {
         }
       } else if (action === "remove") report((await request("/api/creators/{cid}", "delete", params)).message);
       else if (action === "cancel") report((await request("/api/creators/{cid}/invite", "delete", params)).message);
-      else report((await request("/api/creators/{cid}/invite", "post", params)).message);
+      else invitation = (await request("/api/creators/{cid}/invite", "post", params)).invitationUrl;
+      showLink(invitation);
       const latest = await readWorkspace();
       connectWorkspace(latest);
       select(latest.profiles.find((p) => p.id === selected)?.id ?? latest.profiles[0]?.id ?? "");
@@ -79,33 +95,43 @@ export function Playbook() {
 
   return (
     <section className="accountPanel">
-      {agency && !adding && <Button onClick={() => { add(true); report(""); }}>Add creator</Button>}
+      {agency && !adding && <Button disabled={saving} onClick={() => { add(true); showLink(""); report(""); }}>Add creator</Button>}
       {adding ? (
         <form onSubmit={(e) => { e.preventDefault(); void manage("add", new FormData(e.currentTarget)); }}>
           <h3>Add creator</h3>
           <label>Name<input name="name" required maxLength={100} /></label>
           <label>Email<input type="email" name="email" required /></label>
-          <label><input type="checkbox" name="invite" /> Invite to review assigned inquiries</label>
-          <p>You can invite them later. Their personal inbox stays private.</p>
+          <label><input type="checkbox" name="invite" /> Create an invitation link</label>
+          <p>You can share a link now or later. Creators sign in with this email to review assigned inquiries.</p>
           <div className="tools">
             <Button type="submit" disabled={saving}>Add creator</Button>
-            {!!profiles.length && <Button type="button" variant="secondary" onClick={() => add(false)}>Cancel</Button>}
+            {!!profiles.length && <Button type="button" variant="secondary" disabled={saving} onClick={() => add(false)}>Cancel</Button>}
           </div>
         </form>
       ) : profile && <>
       {agency && <label>
         Creator
-        <Select value={id} disabled={saving} onChange={(e) => { select(e.target.value); report(""); }}>
+        <Select value={id} disabled={saving} onChange={(e) => { select(e.target.value); showLink(""); report(""); }}>
           {profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </Select>
       </label>}
       {agency && <div className="tools">
         <span>{profile.access}</span>
         {profile.access !== "Linked" && <Button variant="secondary" disabled={saving} onClick={() => manage("invite")}>
-          {profile.access === "Invited" ? "Resend invitation" : "Invite creator"}
+          {profile.access === "Invited" ? "Replace link" : "Create invitation link"}
         </Button>}
         {profile.access === "Invited" && <button className="plain" disabled={saving} onClick={() => manage("cancel")}>Cancel invitation</button>}
       </div>}
+      {agency && profile.access === "Invited" && link && <section className="invitationLink">
+        <div>
+          <input aria-label="Invitation link" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
+          <Button size="sm" variant="secondary" disabled={saving} onClick={copyLink}>
+            {copyStatus === "copied" ? "Copied" : "Copy link"}
+          </Button>
+        </div>
+        <p>Only {profile.address} can use this link. It expires in 7 days.</p>
+        {copyStatus === "manual" && <p role="status">Select the link and copy it manually.</p>}
+      </section>}
       <form key={id} onSubmit={save}>
         <fieldset disabled={saving}>
           <label>Name<input name="name" defaultValue={profile.name} required /></label>

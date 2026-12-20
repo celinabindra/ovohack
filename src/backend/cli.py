@@ -69,8 +69,8 @@ def main():
         count = check_ready(identities)
         print(f"Storage ready ({count} workspaces).")
         if args.command == "status":
-            print("SMTP", "configured" if settings.smtp_host else "disabled")
-            print("Gmail", "configured" if settings.google_client_id else "disabled")
+            print("Google sign-up verification", "configured" if settings.google_client_id else "disabled")
+            print("Gmail", "configured" if settings.google_client_id and settings.dealdesk_mail_key else "disabled")
         return 0
     except ValidationError as exc:
         for error in exc.errors(include_input=False):

@@ -8,7 +8,7 @@ from backend.gmail import GmailAdapter
 from backend.term_rules import CommercialTerms
 from backend.workflow_engine import WorkflowEngine
 
-from .auth_service import AuthenticationService, SessionService, TransactionalMail
+from .auth_service import AuthenticationService, SessionService
 from .configuration_service import ConfigurationService
 from .delivery_service import DeliveryService
 from .inquiry_service import InquiryService
@@ -23,9 +23,9 @@ class Services:
     def __init__(self, database: Database, mailbox=None):
         self.database = database
         self.identities = IdentityDatabase(database)
-        self.notifications = TransactionalMail(database.settings)
-        self.sessions = SessionService(self.identities, self.notifications)
-        self.auth = AuthenticationService(self.identities, self.sessions, self.notifications)
+        self.origin = database.settings.dealdesk_origin
+        self.sessions = SessionService(self.identities, self.origin)
+        self.auth = AuthenticationService(self.identities, self.sessions, database.settings)
         self.access = AccessPolicy(self.identities, self.sessions)
         self.roster = RosterService(database)
         self.mailbox = mailbox if mailbox is not None else GmailAdapter()
@@ -34,7 +34,7 @@ class Services:
         self.engine = WorkflowEngine(self.terms)
         self.connections = MailboxService(self.access, database.settings)
         self.inquiries = InquiryService(database, self.access, self.engine, self.connections)
-        self.management = ManagementService(self.inquiries, self.notifications)
+        self.management = ManagementService(self.inquiries, self.origin)
         self.settings = SettingsService(self.inquiries, self.fields)
         self.configuration = ConfigurationService(self.inquiries, self.terms)
         self.mail = MailService(self.inquiries, self.roster, self.connections)

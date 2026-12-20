@@ -59,7 +59,7 @@ def test_creator_view_only_sees_own_emails(desk):
     assert client.get("/api/team").json()["manager"]["name"] == "manager"
     desk.register(reviewer)
     client.post("/api/invitations/respond", json={
-        "token": desk.links[reviewer, "invite"], "accept": True,
+        "token": profile["invitationUrl"].split("#invite=")[1], "accept": True,
     }).raise_for_status()
     desk.switch(reviewer, agency)
     jordan = client.get("/api/workspace").raise_for_status().json()

@@ -11,5 +11,5 @@ export async function signOut() {
   if (hasPending()) throw Error("Wait for edits to save before signing out.");
   await request("/api/auth/logout", "post");
   sessionStorage.removeItem("workspace");
-  location.replace("/inbox");
+  location.replace("/login");
 }

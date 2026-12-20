@@ -92,7 +92,7 @@ function MailboxSettings() {
     <section>
       <h3>Gmail</h3>
       {info && <>
-        {!info.configured && <p>Google sign-in for mail needs to be configured on the server.</p>}
+        {!info.configured && <p>Gmail connections are disabled on this server.</p>}
         {info.connected ? <>
           <p>{info.email}</p>
           {info.error ? <p role="alert">{info.error}</p> : <>

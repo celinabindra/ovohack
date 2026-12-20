@@ -6,8 +6,10 @@ from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Request
 
-from backend.models.creator import Creator
-from backend.models.identity import AddCreator, Grant, Invitation, InvitationDecision, Link, ManagerAccess, Result
+from backend.models.creator import CreatedCreator
+from backend.models.identity import (
+    AddCreator, Grant, Invitation, InvitationDecision, InvitationLink, Link, ManagerAccess, Result,
+)
 from backend.services.auth_service import clean, digest
 from backend.services.inquiry_service import now
 
@@ -15,9 +17,9 @@ router = APIRouter(prefix="/api")
 
 
 class ManagementService:
-    def __init__(self, inquiries, mail):
+    def __init__(self, inquiries, origin):
         self.inquiries = inquiries
-        self.mail = mail
+        self.origin = origin
         self.db = inquiries.access.db
 
     @staticmethod
@@ -31,14 +33,14 @@ class ManagementService:
             raise HTTPException(422, "Choose a different email for the creator.")
         if body.invite:
             self.limit_invitations(user)
-        profile = Creator(id=uuid4().hex, name=clean(body.name), address=body.email, minimum=0,
-                          tone="", organicOnly=False, approvalRequired=False)
+        profile = CreatedCreator(id=uuid4().hex, name=clean(body.name), address=body.email, minimum=0,
+                                 tone="", organicOnly=False, approvalRequired=False)
         with self.db.joint() as conn:
             if any(p["address"].casefold() == body.email for p in self.inquiries.profiles(conn).values()):
                 raise HTTPException(409, "This email is already on the roster.")
             conn.save_creator(profile.model_dump(exclude={"access"}))
             if body.invite:
-                self._issue(conn, user, profile.id, body.email)
+                profile.invitationUrl = self._issue(conn, user, profile.id, body.email)
                 profile.access = "Invited"
         return profile
 
@@ -50,7 +52,7 @@ class ManagementService:
         token = secrets.token_urlsafe(32)
         conn.execute("INSERT OR REPLACE INTO invitations VALUES(?,?,?,?,?)",
                      (digest(token), user.workspace, cid, email.casefold(), int(time.time()) + 7 * 86400))
-        self.mail.send(email, f"Join {user.workspaceName} on Deal Desk", "invite", token)
+        return f"{self.origin}/inbox#invite={token}"
 
     def limit_invitations(self, user):
         if not self.db.throttle("invite:" + user.key, 50, 3600):
@@ -63,8 +65,8 @@ class ManagementService:
             profile = self.inquiries.profiles(conn).get(cid)
             if not profile:
                 raise HTTPException(404, "Creator unavailable.")
-            self._issue(conn, user, cid, profile["address"])
-        return Result(message="Invitation sent. The link expires in seven days.")
+            url = self._issue(conn, user, cid, profile["address"])
+        return InvitationLink(invitationUrl=url)
 
     def invitation(self, user, body, decide=False):
         with self.db.connect() as conn:
@@ -160,12 +162,12 @@ class ManagementService:
 
 
 @router.post("/creators")
-def create(request: Request, body: AddCreator) -> Creator:
+def create(request: Request, body: AddCreator) -> CreatedCreator:
     return request.app.state.services.management.create(request.state.user, body)
 
 
 @router.post("/creators/{cid}/invite")
-def invite(request: Request, cid: str) -> Result:
+def invite(request: Request, cid: str) -> InvitationLink:
     return request.app.state.services.management.invite(request.state.user, cid)
 
 

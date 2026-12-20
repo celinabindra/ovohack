@@ -1,7 +1,9 @@
-import { createBrowserRouter, RouterProvider } from "react-router";
+import { createBrowserRouter, Link, RouterProvider } from "react-router";
 import { ArrowRight, Inbox, ScanText, Send } from "lucide-react";
 import Workspace from "./Workspace";
+import { guestOnly, LoginPage, RegistrationPage, OnboardingPage } from "./AccountForms";
 import { AppFooter } from "./components/layout/AppFooter";
+import { HeaderActions } from "./components/layout/AppHeader";
 import { AppLayout } from "./components/layout/AppLayout";
 import { ButtonLink } from "./components/ui";
 
@@ -46,6 +48,12 @@ const features = [
 function Home() {
   return (
     <>
+      <HeaderActions>
+        <nav className="row" aria-label="Account">
+          <Link to="/login">Log in</Link>
+          <ButtonLink variant="contrast" size="sm" href="/register">Sign up</ButtonLink>
+        </nav>
+      </HeaderActions>
       <main>
         <section className="stage">
           <Waves />
@@ -60,10 +68,14 @@ function Home() {
               for yourself or your entire roster.
             </p>
             <div className="actions">
-              <ButtonLink size="lg" href="/inbox">
-                Open inbox <ArrowRight />
+              <ButtonLink size="lg" href="/register">
+                Get started <ArrowRight />
               </ButtonLink>
             </div>
+          </div>
+          <div className="inboxPreview">
+            <img src="/inbox-preview.png" width="2490" height="1166"
+              alt="Deal Desk showing a sponsorship inquiry, its email thread, the proposed fee and deliverables side by side" />
           </div>
         </section>
         <section className="steps">
@@ -89,8 +101,12 @@ function Home() {
 const router = createBrowserRouter([
   {
     Component: AppLayout,
+    HydrateFallback: AppLayout,
     children: [
       { index: true, Component: Home },
+      { path: "login", loader: guestOnly, Component: LoginPage },
+      { path: "register", loader: guestOnly, Component: RegistrationPage },
+      { path: "onboarding", loader: guestOnly, Component: OnboardingPage },
       { path: "inbox", Component: Workspace },
       { path: "*", Component: Home },
     ],

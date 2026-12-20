@@ -6,10 +6,10 @@ CREATOR = "owner@gmail.com"
 
 def link(desk):
     agency = desk.register(MANAGER, "agency")
-    desk.client.post("/api/creators", json=dict(name="Ava", email=CREATOR, invite=True)).raise_for_status()
+    created = desk.client.post("/api/creators", json=dict(name="Ava", email=CREATOR, invite=True)).raise_for_status()
+    token = created.json()["invitationUrl"].split("#invite=")[1]
     personal = desk.register(CREATOR)
-    desk.client.post("/api/invitations/respond", json=dict(token=desk.links[CREATOR, "invite"],
-                                                          accept=True)).raise_for_status()
+    desk.client.post("/api/invitations/respond", json=dict(token=token, accept=True)).raise_for_status()
     return agency, personal
 
 
