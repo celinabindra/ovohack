@@ -41,7 +41,7 @@ class Settings(BaseSettings):
         return self
 
 
-class OfflineSettings(BaseSettings):
+class AdaptionSettings(BaseSettings):
     model_config = Settings.model_config
     adaption_model: str = "gemma-4-31b-it"
     adaption_api_key: SecretStr | None = None

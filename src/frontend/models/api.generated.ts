@@ -124,6 +124,14 @@ export interface paths {
     /** Sync */
     post: operations["sync_api_messages__uid__sync_post"];
   };
+  "/api/messages/{uid}/suggestions": {
+    /** Suggest Field */
+    post: operations["suggest_field_api_messages__uid__suggestions_post"];
+  };
+  "/api/messages/{uid}/suggestions/reply": {
+    /** Suggest Reply */
+    post: operations["suggest_reply_api_messages__uid__suggestions_reply_post"];
+  };
   "/api/health": {
     /** Health */
     get: operations["health_api_health_get"];
@@ -1097,6 +1105,31 @@ export interface components {
       /** Bcc */
       bcc?: string;
     };
+    /** ReplySuggestion */
+    ReplySuggestion: {
+      /** Text */
+      text: string;
+    };
+    /** ReplySuggestionRequest */
+    ReplySuggestionRequest: {
+      /** Expectedrevision */
+      expectedRevision: number;
+      /**
+       * Intent
+       * @enum {string}
+       */
+      intent: "negotiate" | "clarify" | "interest" | "decline";
+      /**
+       * Tone
+       * @default
+       */
+      tone?: string;
+      /**
+       * Instructions
+       * @default
+       */
+      instructions?: string;
+    };
     /** ReplyVersion */
     ReplyVersion: {
       /** Number */
@@ -1253,6 +1286,20 @@ export interface components {
        * @enum {string}
        */
       kind: "personal" | "agency";
+    };
+    /** Suggestion */
+    Suggestion: {
+      value: components["schemas"]["Value"] | null;
+      /** Reason */
+      reason: string;
+      source?: components["schemas"]["EmailEvidence"] | null;
+    };
+    /** SuggestionRequest */
+    SuggestionRequest: {
+      /** Expectedrevision */
+      expectedRevision: number;
+      /** Field */
+      field?: string | null;
     };
     /** Team */
     Team: {
@@ -2082,6 +2129,60 @@ export interface operations {
       200: {
         content: {
           "application/json": components["schemas"]["DeliveryResult"] | components["schemas"]["Received"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Suggest Field */
+  suggest_field_api_messages__uid__suggestions_post: {
+    parameters: {
+      path: {
+        uid: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SuggestionRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Suggestion"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Suggest Reply */
+  suggest_reply_api_messages__uid__suggestions_reply_post: {
+    parameters: {
+      path: {
+        uid: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReplySuggestionRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ReplySuggestion"];
         };
       };
       /** @description Validation Error */

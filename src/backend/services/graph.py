@@ -17,6 +17,7 @@ from .mail_service import MailService
 from .mailbox_service import MailboxService
 from .roster_service import RosterService
 from .settings_service import SettingsService
+from .suggestion_service import SuggestionService
 
 
 class Services:
@@ -39,3 +40,4 @@ class Services:
         self.configuration = ConfigurationService(self.inquiries, self.terms)
         self.mail = MailService(self.inquiries, self.roster, self.connections)
         self.delivery = DeliveryService(self.inquiries, self.mailbox, self.mail)
+        self.suggestions = SuggestionService(self.inquiries)

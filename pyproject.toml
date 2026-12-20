@@ -20,6 +20,7 @@ dependencies = [
 dealdesk = "backend.cli:main"
 
 [project.optional-dependencies]
+ai = ["adaption>=0.21,<1"]
 offline = ["adaption>=0.21"]
 test = ["pytest", "httpx2"]
 

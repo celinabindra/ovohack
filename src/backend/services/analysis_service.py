@@ -13,7 +13,7 @@ import json
 import re
 
 from backend import db
-from backend.config import OfflineSettings
+from backend.config import AdaptionSettings
 from backend.adaption import KIND_BY_CATEGORY, _as_list, _text
 from backend.scam_rules import check_email, merge_risk
 
@@ -52,7 +52,7 @@ class AIUnavailable(Exception):
 
 
 def make_client():
-    key = OfflineSettings().adaption_api_key
+    key = AdaptionSettings().adaption_api_key
     if not key:
         raise AIUnavailable("ADAPTION_API_KEY is not set")
     from adaption import Adaption
@@ -81,7 +81,7 @@ def build_prompt(email: dict, creator: dict) -> str:
 
 
 def model_name() -> str:
-    return OfflineSettings().adaption_model
+    return AdaptionSettings().adaption_model
 
 
 def parse_json(text: str) -> dict:
@@ -239,7 +239,7 @@ class AnalysisService:
 
     @staticmethod
     def status() -> dict:
-        config = OfflineSettings()
+        config = AdaptionSettings()
         return {"model": config.adaption_model, "keySet": bool(config.adaption_api_key)}
 
 
