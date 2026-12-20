@@ -122,3 +122,14 @@ class ScamCheckResult(BaseModel):
     risk: str
     score: int
     reasons: list[str]
+
+
+class NewEmail(BaseModel):
+    """A pasted email to add to the inbox and analyze."""
+
+    sender: str = ""
+    address: str = ""
+    subject: str = ""
+    message: str
+    to: str = ""
+    creatorId: str | None = None

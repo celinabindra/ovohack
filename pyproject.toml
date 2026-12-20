@@ -9,6 +9,9 @@ requires-python = ">=3.13"
 dependencies = [
     "fastapi==0.168.3",
     "uvicorn==0.58.0",
+    "google-api-python-client>=2.204",
+    "google-auth-oauthlib>=1.6",
+    "adaption>=0.21",
 ]
 
 [project.optional-dependencies]

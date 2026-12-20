@@ -126,6 +126,9 @@ def test_membership_and_scope(client, monkeypatch):
         assert response.is_success == (name == "owner")
         assert change(client, 0, star=True).is_success == (name == "owner")
         if name == "owner":
+            assert client.get("/api/messages?creatorId=leo-park").json() == []
+            assert client.post("/api/messages/Forma/analyze").status_code == 404
+            assert client.get("/api/gmail/status").status_code == 403
             assert {m["creatorId"] for m in client.get("/api/messages").json()} == {
                 "ava-chen"
             }

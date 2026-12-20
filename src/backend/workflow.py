@@ -180,6 +180,23 @@ def pin(conn):
         )
 
 
+def save_analysis(message: dict) -> None:
+    """Update analysis and seed suggestions only while the inquiry is untouched."""
+    uid = message["id"]
+    with db.connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        require_editable(conn, uid)
+        row = conn.execute("SELECT * FROM inquiries WHERE id=?", (uid,)).fetchone()
+        initial = json.loads(row["initial_terms"])
+        if json.loads(row["data"]) == {"commercial": initial}:
+            terms = rules("pin", template=initial["template"], messages=[message])[uid]
+            conn.execute(
+                "UPDATE inquiries SET data=?, initial_terms=? WHERE id=?",
+                (json.dumps({"commercial": terms}), json.dumps(terms), uid),
+            )
+        conn.execute("UPDATE messages SET data=? WHERE id=?", (json.dumps(message), uid))
+
+
 def profiles(conn):
     result = {}
     for row in conn.execute("SELECT id,data FROM creators ORDER BY id"):
@@ -261,9 +278,13 @@ def filtered(state, user):
     return result
 
 
-def workspace(user):
+def workspace(user, creator_id: str | None = None):
     if user.role == "integration":
         raise HTTPException(403, "Configuration access only")
+
+    def visible(cid):
+        return user.permits(cid) and (not creator_id or cid == creator_id)
+
     with db.connect() as conn:
         conn.execute("BEGIN")
         if user.role == "admin" and not user.handler:
@@ -298,13 +319,13 @@ def workspace(user):
                 None,
             )
         )
-        roster = [p for cid, p in profiles(conn).items() if user.permits(cid)]
+        roster = [p for cid, p in profiles(conn).items() if visible(cid)]
         messages, edits = [], {}
         for row in conn.execute(
             "SELECT m.rowid,m.*,i.data AS state FROM messages m JOIN inquiries i ON i.id=m.id ORDER BY received DESC,m.id"
         ):
             state = json.loads(row["state"])
-            if not user.permits(state.get("creatorId", row["creator"])):
+            if not visible(state.get("creatorId", row["creator"])):
                 continue
             message = normalize(row)
             if user.role in ("manager", "admin") and gmail.binding(
@@ -330,7 +351,7 @@ def workspace(user):
             "messages": messages,
             "edits": edits,
             "account": user.model_dump(),
-            "reviewers": [cid for cid in reviewers(user) if user.permits(cid)],
+            "reviewers": [cid for cid in reviewers(user) if visible(cid)],
             "templateVersion": current_template(conn)["version"],
         }
 
