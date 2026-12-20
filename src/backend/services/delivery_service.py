@@ -92,7 +92,7 @@ class DeliveryService:
             if updated["sent"][-1]["from"] != config["mailbox"]:
                 raise HTTPException(409, "Review the sending address.")
             seen = self.mail.seen(delivery.inquiry)
-            if any(p["id"] not in seen and "DRAFT" not in p.get("labelIds", []) for p in parts):
+            if any(p["id"] not in seen for p in parts):
                 raise HTTPException(
                     409, "New mail has arrived. Sync and review before sending."
                 )

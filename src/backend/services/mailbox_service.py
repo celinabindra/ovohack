@@ -5,6 +5,7 @@ import json
 import secrets
 import sqlite3
 import time
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
@@ -58,6 +59,15 @@ class MailboxService:
         try:
             with urlopen("https://oauth2.googleapis.com/token", data=data, timeout=15) as response:
                 result = json.load(response)
+        except HTTPError as exc:
+            if exc.code == 400:
+                try:
+                    error = json.load(exc)
+                except (ValueError, OSError):
+                    error = {}
+                if isinstance(error, dict) and error.get("error") == "invalid_grant":
+                    raise HTTPException(409, "Gmail authorization expired or was revoked. Reconnect Gmail.") from exc
+            raise HTTPException(502, "Unable to authorize Gmail. Try again later.") from exc
         except (OSError, ValueError) as exc:
             raise HTTPException(502, "Unable to authorize Gmail. Reconnect or try again.") from exc
         scopes = result.get("scope")
