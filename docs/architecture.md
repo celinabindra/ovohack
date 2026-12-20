@@ -1,8 +1,50 @@
-# Deal Desk · Current architecture
+# Deal Desk · Architecture
 
-Deal Desk supports an in-memory demo and a persistent API workspace. See the
-[run guide](integration.md) for setup, [product spec](product_spec.md) for product
-decisions and [MVP roadmap](mvp_roadmap.md) for competition scope.
+Deal Desk currently supports an in-memory demo and a persistent API workspace.
+The [backend migration](mvp_roadmap.md#backend-migration) moves the running
+product to a single API-backed workspace. See the [run guide](integration.md)
+for current setup and the [product spec](product_spec.md) for user workflows.
+
+## Backend ownership
+
+**Migration target** — FastAPI owns the application data and business rules.
+React can render a cached response immediately and track edits while a save
+is pending. The server confirms what was saved and who may access it.
+
+| React and TypeScript | FastAPI and the database |
+| --- | --- |
+| Active tab, selected inquiry, search, filters and open menus | Workspace membership, permissions, creator profiles and Playbooks |
+| Temporary input, pending saves, loading and recovery states | Inquiries, messages, attachments, notes, drafts, approvals and History |
+| Rendering fields from published definitions and showing validation feedback | Term definitions, defaults, validation, revisions and values |
+| Temporary pane sizes and cached API responses | Saved preferences, mailbox authorization, sync progress and delivery records |
+
+Define request and response models in Pydantic. Generate the frontend types
+from FastAPI's OpenAPI document and use them in `src/frontend/services/`.
+The generated types describe the supported field shapes. Each workspace's
+published configuration supplies the actual term names, options and defaults.
+Adding a term that uses an existing control should require no frontend changes.
+
+### Dependencies to migrate
+
+1. Move the initial term and inquiry definitions loaded by `src/backend/db.py`
+   and `src/backend/workflow.py` out of `src/frontend/mocks/data/`. Provision
+   these as workspace settings independently of sample records.
+2. Move the validation and edit rules called through `scripts/workflow.mjs`
+   into the backend. Compare the results for nested terms, assignment,
+   approvals and History before removing the Node dependency.
+3. Replace the demo roster in `src/backend/team.py` with workspace records.
+   Both manual import in `main.py` and Gmail sync in `gmail.py` currently
+   insert `team.CREATORS`. Use the workspace's own roster for routing and
+   Playbook lookups in `ai.py`. An import must never create sample profiles.
+4. Replace the mock exports in `src/frontend/services/workspace.ts` with the
+   API client. Let `src/frontend/services/api.ts` return a valid empty roster for onboarding.
+   Preserve command IDs, revision checks and recovery of unsaved edits.
+5. Replace operator-configured account tokens with user sign-in and workspace
+   memberships. Keep server-side authorization checks. Replace manual Gmail
+   thread bindings with mailbox connections that track the provider's thread
+   and message IDs. Reuse delivery reconciliation for uncertain sends.
+
+The remaining sections describe the current implementation.
 
 ## Demo workspace
 

@@ -12,9 +12,15 @@
 
 ---
 
-**Start here** — The weekend demo uses synthetic inquiries. Open the inbox, classify an email, check extracted terms, write or review a creator-specific reply and approve it locally. No account, live mailbox or delivery is required.
+**Start here** — The [backend migration](mvp_roadmap.md#backend-migration)
+is the next delivery plan. Start with an empty workspace, one real inquiry
+and an autosaved draft. The [architecture](architecture.md#backend-ownership)
+defines which data and rules move to FastAPI.
 
-The [MVP roadmap](mvp_roadmap.md) defines P0 (required), P1 (optional), P2 (at most one stretch feature) and deferred work. The diagrams and designs below describe the full product. See [current architecture](architecture.md) for what runs today.
+The [hackathon scope](mvp_roadmap.md#hackathon-scope) covers the synthetic
+demo, P0–P2 priorities and competition checks. References to demo behavior
+below apply only to that build. See the [run guide](integration.md) for what
+runs today.
 
 # 1. Executive summary
 
@@ -75,16 +81,16 @@ the control out of the release.
 | Type a reply or attach a file | Draft saved | Drafts → same conversation | Resume editing or confirm discard |
 | Request a creator’s approval | Awaiting creator approval | Manager’s Waiting tab and creator’s Action needed tab | Review the exact reply and approve it, or edit before another review |
 | Approve a reply | Approved · Not sent | Drafts → Filter inquiries → Approved | Send explicitly or edit to clear approval |
-| Simulate sending | Sent · Demo appears and the draft clears | Waiting or All → Filter inquiries → Sent | Open the original conversation to inspect the outgoing message or write a follow-up |
+| Send an approved reply | Provider confirmation adds the sent message and clears the draft | Waiting or All → Filter inquiries → Sent | Inspect the outgoing message or write a follow-up. On failure, reopen the saved draft. |
 | Add an internal note | The note shows its author and time | Same inquiry → Notes | Review it with the assigned creator. The brand never receives it. |
 | Restore a reply version | A new unsent draft opens | Same inquiry → History and Drafts | Edit, review or discard the new version. Earlier sends stay intact. |
-| Assign a creator | The roster label, Playbook and reply address update | Same thread → Inquiry details → Creator | Change the assignment before the first simulated send |
+| Assign a creator | The roster label and Playbook update. The original mailbox stays linked. | Same thread → Inquiry details → Creator | Change the assignment before the first send |
 | Change a deal stage | The selected stage and guidance update | Same thread → Inquiry details → Stage | Pick another stage without changing the reply |
 | Save a creator’s minimum rate | Saved preferences and updated offer guidance | That creator’s Playbook and priced inquiries | Revise the rate and save again |
 
 The outcome depends on the action. Copying an address ends with success
 feedback or a way to copy manually. A saved draft must still be findable
-after the user leaves the conversation. A simulated send ends with a visible
+after the user leaves the conversation. A successful send ends with a visible
 record in the thread. A follow-up is a new message.
 
 See [interaction guidance](design_system.md#closed-loop-ux),
@@ -115,7 +121,7 @@ An individual or agency representative responsible for managing multiple creator
 **Capabilities**
 
 - Manage a roster of creators.
-- Connect multiple authorized mailboxes.
+- Connect a sponsorship mailbox for the roster.
 - Switch between creator-specific inboxes.
 - Configure individual creator playbooks.
 - Review sponsorship opportunities across the roster.
@@ -155,7 +161,7 @@ Deal Desk operates as an intelligent layer over existing email infrastructure.
 
 ```mermaid
 flowchart TB
-    A[Brand Representative] -->|Sends email| B[Creator Mailbox]
+    A[Brand Representative] <-->|Email| B[Authorized workspace mailbox]
 
     B <--> C[Gmail API / Microsoft Graph]
 
@@ -174,8 +180,6 @@ flowchart TB
 
     K --> L[Creator]
     K --> M[Talent Manager]
-
-    N[Starter Kit / Mock Provider] <--> D
 ```
 
 ### Core architectural principles
@@ -196,12 +200,17 @@ flowchart TB
 
 The application opens to a branded welcome page introducing Deal Desk and providing access to the appropriate workspace.
 
-### Production entry options
+### Account access
 
-- Sign in with Google.
-- Sign in with Microsoft.
-- Create an account.
-- Access an existing workspace.
+Start with email registration, sign-in and sign-out. New users create an
+empty workspace or accept an invitation to an existing one. Returning users
+resume their workspace. Google and Microsoft sign-in can follow later.
+
+During testing, accept personal and company addresses, including custom
+domains and plus aliases. Apply basic address syntax checks to registration,
+invitations and reply recipients. Avoid provider allowlists and work-email
+requirements. A user can sign in with a different address from the mailbox
+they authorize for sponsorships.
 
 ### Hackathon entry
 
@@ -211,12 +220,12 @@ Ava's view of the same data. Ava can return to Taylor's view from that menu.
 The remaining roster members demonstrate profiles managed without a separate login.
 
 These are simulated roles in one browser tab. Switching changes the visible
-records and controls. Refreshing restores the original sample data. Real
-registration, invitations, access enforcement and synchronization are deferred.
+records and controls. Refreshing restores the original sample data.
 
 ## 6.2 Registration
 
-New users select their account type.
+Users starting a workspace select their account type. Invitations link a
+creator's account to the profile already on the manager's roster.
 
 ```text
 ┌─────────────────────────────────────────────────────────┐
@@ -244,23 +253,24 @@ New users select their account type.
 ```mermaid
 flowchart TD
     A[Welcome] --> B[Sign In or Register]
-    A --> C[Explore Demo]
-    B --> D[Choose Account Type]
+    B --> L{Accepted a creator invitation?}
+    L -->|Yes| M[Link existing creator profile]
+    L -->|No| C{Existing workspace?}
+    C -->|Yes| K[Inbox]
+    C -->|No| D[Choose Account Type]
     D --> E[Creator]
     D --> F[Talent Manager]
-    E --> L{Accepted an invitation?}
-    L -->|Yes| M[Link existing creator profile]
-    L -->|No| G[Configure Creator Profile]
-    M --> K[Inbox]
-    F --> H[Configure Workspace and Roster]
-    G --> I[Connect Mailbox]
-    H --> I
-    I --> J[Set up Playbook]
+    E --> G[Configure Creator Profile]
+    M --> K
+    F --> H[Create Empty Workspace]
+    H --> K
+    G --> J[Set up Playbook]
     J --> K
-    C --> K
 ```
 
-Returning users enter their existing workspace directly.
+An invited creator uses the linked profile and its existing Playbook. A
+manager can start with an empty roster and add creators as needed. Authorized
+members can import an email before connecting a mailbox.
 
 ---
 
@@ -270,35 +280,35 @@ Returning users enter their existing workspace directly.
 
 Users authorize Deal Desk to communicate with existing email providers through OAuth.
 
-| Provider | Integration | Priority |
+| Provider | Integration | Rollout |
 |---|---|---|
-| Mock provider | Starter kit and synthetic emails | P0 |
-| Gmail | Gmail API | Deferred |
-| Outlook | Microsoft Graph | Deferred |
+| Gmail | Gmail API | First connected mailbox |
+| Outlook | Microsoft Graph | Later |
 
-Application authentication and mailbox authorization remain independent. A talent manager may authenticate with one account while managing several authorized mailboxes.
+Start with one connected Gmail mailbox per workspace. An independent creator
+can connect their own inbox. A manager can connect a shared sponsorship inbox
+for the entire roster. Store the mailbox identity separately so the workspace
+can support additional connections later. Signing in, accepting a creator
+invitation or assigning an inquiry grants no mailbox permissions by itself.
 
 ## 7.2 Inbound email workflow
 
-1. A brand sends an email to a creator.
-2. The connected mailbox receives the message.
-3. Deal Desk synchronizes the message.
-4. The system identifies the corresponding creator and conversation.
-5. The AI pipeline processes the email.
-6. The business rules engine evaluates the opportunity.
-7. The inbox displays the thread and analysis. Opening a message leaves the reply area closed unless there is saved work.
+1. A brand emails the creator's or manager's existing sponsorship address.
+2. Deal Desk matches the workspace, mailbox and provider thread ID to an inquiry. A new thread opens an inquiry. Later messages join it. Repeated syncs skip messages already stored for that mailbox.
+3. Preserve the existing creator assignment. If a new thread has no clear match, leave it **Unassigned** in the manager's **Action needed** tab until the manager chooses a creator.
+4. Show the original message immediately. Add classification, suggested terms and Playbook feedback when available. Preserve manually recorded terms and drafts.
 
 ## 7.3 Outbound email workflow
 
-1. **Reply** opens a blank composer addressed to the sender. **Reply all** appears when the latest incoming message includes other visible recipients. It keeps the other To and Cc addresses in their original fields and skips your own addresses and duplicates. The assigned creator supplies the From address.
+1. **Reply** opens a blank composer addressed to the sender. **Reply all** appears when the latest incoming message includes other visible recipients. It keeps the other To and Cc addresses in their original fields and skips your own addresses and duplicates. Show the authorized sending address for the connected mailbox in **From**. The assigned creator determines the Playbook and review requirements.
    - In To, Cc or Bcc, type an address or choose someone from this inquiry. Remove an address with its ×. Past Bcc entries stay out of suggestions and Reply all.
    - Changes apply to this reply only. Review requires at least one To address and valid, distinct addresses across all three fields.
 2. Type or attach a file to create a draft. **Drafts** collects unfinished replies across conversations. Remove all text and attachments to clear the draft, or use Discard. Opening an editor or previewing a suggestion alone creates no draft.
 3. **Review reply** shows the exact recipients, content and attachments. Choose **Approve reply** if authorized, or request the creator’s approval. Find approved replies in **Drafts → Filter inquiries → Approved**. Editing a recipient, text, file or relevant commercial term invalidates approval.
 4. A linked creator can require approval in Playbook. After **Request approval**, the manager can withdraw the request. The creator can approve that version or request changes with a reason. A revised version needs a new review.
-5. The demo appends a **Sent · Demo** message to this thread and clears the draft. Nothing leaves the browser. In production only a confirmed provider send should add an outgoing message. A failed send must retain the draft.
+5. Approval leaves the draft **Approved · Not sent**. An authorized user explicitly selects **Send** to reply on the same mailbox thread. Only provider confirmation adds the sent message and clears the draft. Preserve the draft on failure and check uncertain delivery before retrying. Imported messages without an authorized mailbox thread remain draft-only.
 
-Attachments, rich text and approval requests share the current tab’s mock session and reset on refresh. The subject comes from the original conversation.
+The subject comes from the original conversation. In the hackathon demo, attachments, rich text and approval requests reset on refresh. **Sent · Demo** appends a message locally without contacting a provider.
 
 ---
 
@@ -311,7 +321,7 @@ active role determines which records and actions are available.
 | --- | --- | --- |
 | Inbox | Review the roster or filter by creator. Assign inquiries in Inquiry details and reply for the selected creator. | Review and reply to their own inquiries. No roster picker. |
 | Playbook | Select a creator in the directory, edit preferences and open their inbox. | Edit their own preferences directly. |
-| Settings | View account details and manage workspace defaults and sample data. | View personal account and mailbox information. |
+| Settings | View account details and manage workspace defaults, term definitions and connected mailboxes. | View personal account and mailbox information. |
 
 The inquiry handler manages **Deal stage** in **Inbox → Inquiry details**.
 Choose a stage directly below **Type**. Select **No deal yet** to clear it.
@@ -438,7 +448,7 @@ date and chronological sorting. Show names, local dates and times, and elapsed
 time in message headers. Show addresses and the full local timestamp with
 timezone in the recipient popover. Keep attachments with their messages. Distinguish sent messages from incoming mail and the
 unsent draft. Preserve the original recipient when routing an inquiry.
-Before the first simulated send, the manager can reassign an active inquiry
+Before the first send, the manager can reassign an active inquiry
 under **Inquiry details → Creator**. Confirming the change clears the previous
 creator’s draft, approval and deal stage. Canceling keeps them intact.
 
@@ -798,7 +808,7 @@ Switching conversations must never transfer another creator's pricing, personal 
 
 ## F13 — Inbox simulator
 
-**P2**
+**P2 · Hackathon only**
 
 Allow synthetic brand emails to be introduced into the workspace during a live demonstration.
 
@@ -939,8 +949,8 @@ The preferred implementation uses two primary model calls per ordinary email, wi
 | API framework | FastAPI |
 | Validation | Pydantic |
 | Database | SQLite |
-| Email providers | Gmail API, Microsoft Graph, Mock Provider |
-| Authentication | OAuth 2.0 / OpenID Connect |
+| Email providers | Gmail API first, Microsoft Graph later |
+| Authentication | Email-based account access, separate OAuth authorization for mailboxes |
 | AI | Provider selected following starter kit evaluation |
 | Backend testing | pytest |
 | Frontend testing | Vitest |
@@ -1005,12 +1015,18 @@ Directories should be introduced as their corresponding functionality is impleme
 |---|---|
 | User | Authenticated application identity |
 | Workspace | Organization or individual account boundary |
+| Membership | Links a user to a workspace and defines their role |
 | Creator | Profile with a stable identifier, optionally linked to a creator account |
 | Profile access | Production relationship authorizing an account to work on a specific profile |
 | Playbook | One shared set of commercial and communication preferences per creator profile |
-| Mailbox | Authorized email account |
-| Conversation | One mailbox thread with a stable ID, creator assignment and ordered messages |
+| Mailbox | An email account authorized for a workspace |
+| Inquiry | Stable record with a display number, optional creator assignment, handler, lifecycle status and deal stage |
+| Conversation | Ordered messages belonging to an inquiry, linked to a mailbox thread when available |
 | Email | Individual message with sender, recipient, timestamp, body and attachments |
+| Note and history entry | Internal correspondence and a record of who changed what on the inquiry |
+| Commercial term definition | Reusable field name, data type, control, choices, validation, nested fields and defaults |
+| Commercial term configuration | Published workspace version that selects and orders the available terms by inquiry type |
+| Inquiry term value | The value recorded on an inquiry against its published definition |
 | Deal | Extracted commercial opportunity |
 | Analysis | Classification, extracted terms and recommendations |
 | RiskFinding | Individual risk indicators and evidence |
@@ -1018,18 +1034,24 @@ Directories should be introduced as their corresponding functionality is impleme
 | Draft | Unsent response authored or accepted by the user |
 | Approval | Confirmed response and approval history |
 
-Every analysis, draft and approval must be associated with the correct creator and source conversation.
+Keep each analysis, draft and approval linked to its source inquiry. Require a
+creator before drafting or approving. A term such as **Base fee** uses the
+**Money** data type. Any Money field can use its configured currency defaults
+and allowed currencies, regardless of its name.
 
 ---
 
 # 14. Proposed API surface
 
-These are design targets. The current server exposes `GET /api/health`. Approval stores a draft locally in P0. Real sending and live mailbox management are deferred. Playbook and simulator routes follow their feature priorities.
+These routes describe the intended workflows. Reuse existing FastAPI endpoints
+where they already support the operation. The backend's OpenAPI schema defines
+the actual contract for the [generated frontend types](architecture.md#backend-ownership).
 
 ## Workspace and creators
 
 | Method | Endpoint | Purpose |
 |---|---|---|
+| GET | `/api/workspace` | Load the signed-in user's workspace, including an empty roster and inbox |
 | GET | `/api/creators` | Retrieve creator roster |
 | GET | `/api/creators/{id}` | Retrieve creator profile |
 | GET | `/api/creators/{id}/playbook` | Retrieve creator preferences |
@@ -1039,6 +1061,7 @@ These are design targets. The current server exposes `GET /api/health`. Approval
 
 | Method | Endpoint | Purpose |
 |---|---|---|
+| POST | `/api/emails` | Import a real email for manual review and drafting |
 | GET | `/api/inbox` | Retrieve filtered conversations |
 | GET | `/api/conversations/{id}` | Retrieve conversation and analysis |
 | POST | `/api/emails/{id}/process` | Process an incoming email |
@@ -1063,9 +1086,6 @@ These are design targets. The current server exposes `GET /api/health`. Approval
 | GET | `/api/inboxes` | List connected mailboxes |
 | POST | `/api/inboxes/{id}/sync` | Synchronize email |
 | DELETE | `/api/inboxes/{id}` | Disconnect a mailbox |
-| POST | `/api/demo/emails` | Inject a synthetic inquiry |
-
-The final request and response contracts will be defined separately following inspection of the starter kit.
 
 ---
 
