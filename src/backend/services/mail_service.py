@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from fastapi import HTTPException
 
 from backend import models as schema
-from backend.workflow import InquiryService
+from backend.services.inquiry_service import InquiryService
 
 
 class MailService:

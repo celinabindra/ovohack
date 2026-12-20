@@ -4,11 +4,11 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from backend import db
-from backend.services import Services
-from backend.configuration import router as configuration
-from backend.delivery import router as delivery
 from backend import models as schema
 from backend.scam_rules import check_email
+from backend.services.configuration_service import router as configuration
+from backend.services.delivery_service import router as delivery
+from backend.services.graph import Services
 
 
 @asynccontextmanager

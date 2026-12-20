@@ -1,8 +1,5 @@
 import { MailboxAction } from "./MailboxAction";
-import { DealDetails, type Assignment } from "./DealDetails";
 import { EmailMessage, threadMessages } from "./EmailMessage";
-import { ReplyComposer, type OpenComposer } from "./ReplyComposer";
-import { threadRecipients } from "./recipients";
 import { ConversationHistory, InternalNotes } from "./ConversationHistory";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -19,7 +16,13 @@ import {
   X,
 } from "lucide-react";
 import { Button, Select, Tabs } from "../components/ui";
-import { reasons, type Closure, type Inquiry, type Edit } from "./model";
+import { DealDetails } from "./DealDetails";
+import { ReplyComposer } from "./ReplyComposer";
+import { threadRecipients } from "./recipients";
+import { reasons } from "../models/api.generated";
+import type { Assignment } from "../models/creator";
+import type { OpenComposer } from "../models/reply";
+import type { Closure, Inquiry, Edit } from "../models/inquiry";
 
 type Props = {
   m: Inquiry;

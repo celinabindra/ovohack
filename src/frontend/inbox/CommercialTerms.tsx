@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { CircleMinus, Plus } from "lucide-react";
-import { useWorkspaceData } from "../services/workspace";
 import { FieldInput } from "./FieldInput";
-import { emptyValue, initialValue, prepareTerm, valid, type Field, type Value, type TermDefaults } from "./fields";
-import { activeFields, currentTerms, termText, type Term, type TermsCommand } from "./terms";
-import { deliveryPending, type Inquiry, type Edit } from "./model";
+import { useWorkspaceData } from "../services/workspaceStore";
+import { emptyValue, initialValue, prepareTerm, valid } from "./termFieldRules";
+import { activeFields, currentTerms, termText } from "./termValues";
+import { deliveryPending } from "./inquiryWorkflow";
+import type { Field, Value, TermDefaults } from "../models/termFields";
+import type { Term, TermsCommand } from "../models/commercialTerms";
+import type { Inquiry, Edit } from "../models/inquiry";
 
 type Props = { m: Inquiry; save: (edit: Edit, message?: string) => boolean | void };
 

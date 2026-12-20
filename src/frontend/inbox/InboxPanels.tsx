@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Button, Input } from "../components/ui";
-import { clamp, paneLayout, paneLimits, type Pane, type PanePreferences } from "./panes";
+import { clamp, paneLayout, paneLimits } from "./panes";
+import type { Pane, PanePreferences } from "../models/workspace";
 
 type Props = {
   preferences: PanePreferences;

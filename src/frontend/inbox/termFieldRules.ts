@@ -1,15 +1,15 @@
-import { currencies, legacyOfferKey, standardDefaults, types, type Schema } from "../services/contracts.ts";
-
-export { standardDefaults, types };
-export type Field = Schema["TermField"];
-export type Kind = Schema["Kind"];
-type Test = Schema["Test"];
-export type Template = Schema["Template"];
-export type Amount = Schema["Amount"];
-export type Duration = Schema["Duration"];
-export type Row = Schema["Row"];
-export type Value = Schema["Value"];
-export type TermDefaults = Schema["TermDefaults"];
+import { currencies, legacyOfferKey, standardDefaults, types } from "../models/api.generated.ts";
+import type {
+  Field,
+  FieldCondition,
+  Template,
+  Amount,
+  Duration,
+  Row,
+  Value,
+  TermDefaults,
+  Values,
+} from "../models/termFields.ts";
 
 export function offerField(fields: Field[]) {
   // Earlier published templates predate the explicit offer mapping.
@@ -17,7 +17,6 @@ export function offerField(fields: Field[]) {
   return fields.find((f) => !f.retired && f.type === "money" && (mapped ? f.isOffer : f.key === legacyOfferKey));
 }
 export const units = ["days", "weeks", "months", "years"];
-export { currencies };
 
 export function fieldCurrencies(f: Field) {
   if (f.allowCurrencyChanges === false) return [(f.defaultValue as Amount).currency];
@@ -69,11 +68,10 @@ function calendarDate(value: unknown): value is string {
     Number.isFinite(Date.parse(value)) && new Date(value).toISOString().startsWith(value);
 }
 
-export type Values = Record<string, Value | undefined>;
 export function visible(fields: Field[], values: Values, f: Field): boolean {
   if (f.retired) return false;
   if (!f.when) return true;
-  const check = (t: Test) => {
+  const check = (t: FieldCondition) => {
     const parent = fields.find((p) => p.key === t.key);
     if (!parent || !visible(fields, values, parent)) return false;
     const value = values[t.key];

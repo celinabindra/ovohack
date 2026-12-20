@@ -1,12 +1,11 @@
 import { useSyncExternalStore } from "react";
-import { enqueue, request, type WorkspaceData } from "./api.ts";
-import type { ConversationState, Edit, InquiryLayout } from "../inbox/model";
-import type { PanePreferences } from "../inbox/panes";
+import { enqueue } from "./editQueue.ts";
+import { request } from "./apiClient.ts";
+import type { WorkspaceData, PanePreferences, WorkspaceSession } from "../models/workspace.ts";
+import type { ConversationState, Edit } from "../models/inquiry.ts";
+import type { InquiryLayout } from "../models/templateConfiguration.ts";
 
-export { inbox } from "../inbox/inbox.ts";
-
-type Session = WorkspaceData & { panePreferences: Record<string, PanePreferences>; assistant: boolean };
-let current: Session | undefined;
+let current: WorkspaceSession | undefined;
 
 export function connectWorkspace(data: WorkspaceData) {
   const panes = data.preferences?.panes;
@@ -36,7 +35,7 @@ export function useWorkspaceData() {
   return session;
 }
 
-function update(patch: Partial<Session>) {
+function update(patch: Partial<WorkspaceSession>) {
   if (!current) return;
   current = { ...current, ...patch };
   listeners.forEach((listener) => listener());

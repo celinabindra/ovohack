@@ -1,9 +1,10 @@
-import type { Schema } from "../services/contracts.ts";
-import { valid, validateTemplate, type Template } from "./fields.ts";
-import { currentTerms, activeFields, type Commercial, type Revision } from "./terms.ts";
-import type { ConversationState } from "./model.ts";
+import { valid, validateTemplate } from "./termFieldRules.ts";
+import { currentTerms, activeFields } from "./termValues.ts";
+import type { Template } from "../models/termFields.ts";
+import type { Commercial, Revision } from "../models/commercialTerms.ts";
+import type { ConversationState } from "../models/inquiry.ts";
+import type { Mapping } from "../models/templateConfiguration.ts";
 
-export type Mapping = Record<string, Schema["MappingEntry"]>;
 export function previewTemplate(
   previous: Template,
   next: Template,

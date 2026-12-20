@@ -3,7 +3,8 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import ai, db
+from backend import db
+from backend.services import analysis_service as ai
 from backend.main import app
 
 CREATOR = {"id": "ava", "name": "Ava Monroe", "focus": "Wellness", "minimum": 1500,

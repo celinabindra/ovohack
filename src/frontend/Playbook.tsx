@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Button, Select } from "./components/ui";
-import { currencies, standardDefaults } from "./services/contracts";
-import { hasPending, readWorkspace, request } from "./services/api";
-import { connectWorkspace, useWorkspaceData } from "./services/workspace";
+import { currencies, standardDefaults } from "./models/api.generated";
+import { hasPending } from "./services/editQueue";
+import { readWorkspace, request } from "./services/apiClient";
+import { connectWorkspace, useWorkspaceData } from "./services/workspaceStore";
 
 export function Playbook() {
   const { profiles, layout } = useWorkspaceData();

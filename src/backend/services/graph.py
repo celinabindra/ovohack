@@ -2,18 +2,20 @@
 
 import json
 
-from .ai import AnalysisService, EmailAnalyzer, make_client
-from .configuration import ConfigurationService
-from .db import DEFAULTS, Database
-from .delivery import DeliveryService
-from .fields import FieldValidator
-from .gmail import GmailAdapter
-from .mail import MailService
-from .settings import SettingsService
-from .team import RosterService
-from .terms import CommercialTerms
-from .transitions import WorkflowEngine
-from .workflow import AccessPolicy, InquiryService
+from backend.access_policy import AccessPolicy
+from backend.db import DEFAULTS, Database
+from backend.field_validator import FieldValidator
+from backend.gmail import GmailAdapter
+from backend.term_rules import CommercialTerms
+from backend.workflow_engine import WorkflowEngine
+
+from .analysis_service import AnalysisService, EmailAnalyzer, make_client
+from .configuration_service import ConfigurationService
+from .delivery_service import DeliveryService
+from .inquiry_service import InquiryService
+from .mail_service import MailService
+from .roster_service import RosterService
+from .settings_service import SettingsService
 
 
 class Services:

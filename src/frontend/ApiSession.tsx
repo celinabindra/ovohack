@@ -1,18 +1,17 @@
-import type { Schema } from "./services/contracts";
 import { lazy, Suspense, useRef, useState, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { History } from "lucide-react";
+import { readWorkspace, setToken } from "./services/apiClient";
 import {
-  readWorkspace,
   reviewPending,
   needsReview,
-  setToken,
   hasPending,
   flush,
   subscribeWrites,
   writeStatus,
   abandon,
-} from "./services/api";
-import { connectWorkspace, disconnectWorkspace, useWorkspaceData } from "./services/workspace";
+} from "./services/editQueue";
+import { connectWorkspace, disconnectWorkspace, useWorkspaceData } from "./services/workspaceStore";
+import type { Schema } from "./models/api.generated";
 
 const TemplateSettings = lazy(() => import("./TemplateSettings"));
 

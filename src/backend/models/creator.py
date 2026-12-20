@@ -1,6 +1,6 @@
 from pydantic import MISSING, BaseModel, Field
 
-from .common import Strict
+from .api_base import Strict
 
 
 class Creator(BaseModel):

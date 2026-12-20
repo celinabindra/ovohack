@@ -1,14 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
-import type { ReplyData } from "./model";
-import {
-  addresses,
-  mailboxes,
-  recipientError,
-  usedAddresses,
-  type Contact,
-  type RecipientFieldName,
-} from "./recipients";
+import { addresses, mailboxes, recipientError, usedAddresses } from "./recipients";
+import type { ReplyData } from "../models/reply";
+import type { Contact, RecipientFieldName } from "../models/email";
 
 type Props = {
   field: RecipientFieldName;

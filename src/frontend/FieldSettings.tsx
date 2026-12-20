@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { Select } from "./components/ui";
 import { FieldInput } from "./inbox/FieldInput";
-import {
-  currencies, units, types, emptyValue,
-  type Amount, type Duration, type Field, type Kind, type TermDefaults,
-} from "./inbox/fields";
+import { units, emptyValue } from "./inbox/termFieldRules";
+import { currencies, types } from "./models/api.generated";
+import type { Amount, Duration, Field, Kind, TermDefaults } from "./models/termFields";
 
 export function newField(type: Kind): Field {
   const field: Field = { key: "", label: "", type };

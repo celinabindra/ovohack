@@ -1,6 +1,6 @@
-from pydantic import MISSING, BaseModel, Field, JsonValue
+from pydantic import MISSING, BaseModel, JsonValue
 
-from .common import Strict
+from .api_base import Strict
 from .delivery import Delivery
 
 
@@ -21,14 +21,6 @@ class NewEmail(BaseModel):
     creatorId: str | None = None
 
 
-class Reply(Strict):
-    text: str = Field(max_length=100000)
-    html: str | MISSING = Field(default=MISSING, max_length=300000)
-    to: str
-    cc: str | MISSING = MISSING
-    bcc: str | MISSING = MISSING
-
-
 class Inbound(Strict):
     id: str
     message: str
@@ -36,28 +28,6 @@ class Inbound(Strict):
     risk: str | MISSING = MISSING
     recipient: str | MISSING = MISSING
     cc: str | MISSING = MISSING
-
-
-class ReplyVersion(Strict):
-    number: int
-    author: str
-    at: str
-    creatorId: str
-    sender: str = Field(alias="from")
-    subject: str
-    inboundId: str | MISSING = MISSING
-    termsRevision: int
-    reply: Reply
-
-
-class SentReply(Reply):
-    sender: str = Field(alias="from")
-    sentAt: str
-    version: int
-    id: str
-    expectResponse: bool
-    provider: bool | MISSING = MISSING
-    providerId: str | MISSING = MISSING
 
 
 class ThreadMessage(Inbound):

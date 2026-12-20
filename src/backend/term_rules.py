@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from fastapi import HTTPException
 
-from .fields import FieldValidator
+from .field_validator import FieldValidator
 
 
 class CommercialTerms:

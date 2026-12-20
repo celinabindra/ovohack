@@ -1,6 +1,6 @@
-import { applyEdit } from "./history.ts";
-import type { Transition, Changes } from "./model.ts";
-import type { WorkspaceData } from "../services/api.ts";
+import { applyEdit } from "./applyEdit.ts";
+import type { Transition, Changes } from "../models/inquiry.ts";
+import type { WorkspaceData } from "../models/workspace.ts";
 
 export function projectEdit(
   current: WorkspaceData,

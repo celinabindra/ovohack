@@ -16,16 +16,48 @@ is pending. The server confirms what was saved and who may access it.
 | Rendering fields from published definitions and showing validation feedback | Term definitions, defaults, validation, revisions and values |
 | Temporary pane sizes and cached API responses | Saved preferences, mailbox authorization, sync progress and delivery records |
 
-Define request and response models in Pydantic. Generate the frontend types
-from FastAPI's OpenAPI document and use them in `src/frontend/services/`.
+Define request and response models in Pydantic. Run `npm run contracts` to
+generate [api.generated.ts](../src/frontend/models/api.generated.ts) from
+FastAPI's OpenAPI document and packaged defaults.
 The generated types describe the supported field shapes. Each workspace's
 published configuration supplies the actual term names, options and defaults.
 Adding a term that uses an existing control should require no frontend changes.
 
+## Finding a model
+
+Look in [backend/models](../src/backend/models) for Pydantic schemas and
+internal dataclasses. [frontend/models](../src/frontend/models) holds the
+generated API types and the browser's view of each record. Component props
+stay with their React components.
+
+| Looking for | Backend | Frontend |
+| --- | --- | --- |
+| Inquiry state, edits and activity | [inquiry.py](../src/backend/models/inquiry.py) | [inquiry.ts](../src/frontend/models/inquiry.ts) |
+| Messages and recipients | [email.py](../src/backend/models/email.py) | [email.ts](../src/frontend/models/email.ts) |
+| Drafts, versions and approval | [reply.py](../src/backend/models/reply.py) | [reply.ts](../src/frontend/models/reply.ts) |
+| Creators and assignment | [creator.py](../src/backend/models/creator.py) | [creator.ts](../src/frontend/models/creator.ts) |
+| Field definitions, options and value types | [term_fields.py](../src/backend/models/term_fields.py) | [termFields.ts](../src/frontend/models/termFields.ts) |
+| Commercial terms, evidence and revisions | [commercial_terms.py](../src/backend/models/commercial_terms.py) | [commercialTerms.ts](../src/frontend/models/commercialTerms.ts) |
+| Layout and template publication | [template_configuration.py](../src/backend/models/template_configuration.py) | [templateConfiguration.ts](../src/frontend/models/templateConfiguration.ts) |
+| Workspace and pane preferences | [workspace.py](../src/backend/models/workspace.py) | [workspace.ts](../src/frontend/models/workspace.ts) |
+
+The backend also defines [account access](../src/backend/models/account.py),
+[analysis results](../src/backend/models/analysis.py) and
+[delivery records](../src/backend/models/delivery.py). The browser uses the
+generated types directly for these API fields.
+
+For a saved edit, follow [workspaceStore.ts](../src/frontend/services/workspaceStore.ts)
+through [editQueue.ts](../src/frontend/services/editQueue.ts) and
+[apiClient.ts](../src/frontend/services/apiClient.ts) to the FastAPI route in
+[main.py](../src/backend/main.py). [InquiryService](../src/backend/services/inquiry_service.py)
+checks access and persists the result of [WorkflowEngine](../src/backend/workflow_engine.py).
+[buildInbox.ts](../src/frontend/inbox/buildInbox.ts) builds the rows and
+[inquiryWorkflow.ts](../src/frontend/inbox/inquiryWorkflow.ts) chooses the next action.
+
 ## Startup and request flow
 
 FastAPI's lifespan in `src/backend/main.py` creates `app.state.services`.
-Follow the constructors in `src/backend/services.py` to trace dependencies.
+Follow the constructors in [services/graph.py](../src/backend/services/graph.py) to trace dependencies.
 
 ```text
 Database → Repository per transaction
@@ -54,14 +86,14 @@ expected revision. FastAPI resolves the viewer and workspace, checks access,
 and commits the new inquiry state and command receipt together in SQLite.
 Stale edits require reconciliation. A failed connection stays in API mode.
 
-`src/backend/transitions.py` applies commands in Python. The receipt includes
+`src/backend/workflow_engine.py` applies commands in Python. The receipt includes
 the saved state of affected inquiries, filtered for the viewer.
 The workflow derives the next action for each viewer separately. A closed
 inquiry remains discoverable under **All → Closed**. Reopening retains History.
 
 ## Commercial term definitions and values
 
-`backend/fields.py` validates controls and conditions. `backend/terms.py` keeps
+`backend/field_validator.py` validates controls and conditions. `backend/term_rules.py` keeps
 one set of commercial terms per inquiry. The list and reader derive the offer
 from the same record. Settings owns field definitions and defaults. An inquiry
 stores values against its published version. A complete term default takes
@@ -93,7 +125,7 @@ eligible for ranking and rate comparisons.
 The API versions the workspace layout
 independently of the field definitions. A layout change only affects display.
 The initial definitions live in `backend/defaults/terms.json`. Each inquiry
-pins a published version. `backend/terms.py` validates changes and previews
+pins a published version. `backend/term_rules.py` validates changes and previews
 migrations. The template API checks the publication fingerprint inside the
 write transaction and retains earlier definitions and revision snapshots.
 

@@ -1,11 +1,11 @@
 from pydantic import MISSING, Field
 
 from .account import Account
-from .common import Strict
-from .configuration import Layout
+from .api_base import Strict
 from .creator import Creator
 from .email import Message
 from .inquiry import ConversationState
+from .template_configuration import Layout
 
 
 class RecordRef(Strict):

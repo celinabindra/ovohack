@@ -1,7 +1,7 @@
 from pydantic import MISSING, Field
 
-from .commercial_terms import MappingEntry, Template, TermDefaults, TermField
-from .common import Strict
+from .api_base import Strict
+from .term_fields import MappingEntry, Template, TermDefaults, TermField
 
 
 class Layout(Strict):

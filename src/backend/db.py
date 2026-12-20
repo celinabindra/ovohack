@@ -387,6 +387,6 @@ get_message = database.get_message
 
 
 def upsert_messages(messages):
-    from backend.services import Services
+    from backend.services.graph import Services
 
     return Services(database).inquiries.import_messages(messages)

@@ -1,7 +1,4 @@
-import type { Schema } from "../services/contracts";
-
-export type Pane = "list" | "details";
-export type PanePreferences = Schema["Panes"];
+import type { PanePreferences } from "../models/workspace.ts";
 
 export const paneLimits = {
   list: { label: "Inquiry list", min: 280, max: 560 },

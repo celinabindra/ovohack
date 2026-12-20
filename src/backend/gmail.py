@@ -15,8 +15,9 @@ from urllib.request import Request, urlopen
 
 from fastapi import HTTPException
 
-from backend import db, team
+from backend import db
 from backend.scam_rules import check_email
+from backend.services import roster_service
 
 
 class Rejected(Exception):
@@ -163,7 +164,7 @@ def _brand(email: dict) -> str:
     return domain.replace("-", " ").title() or email["sender"] or "Unknown brand"
 
 
-def to_inbox_message(email: dict, roster=team) -> dict:
+def to_inbox_message(email: dict, roster=roster_service) -> dict:
     """Build an inbox record. AI analysis fills in the deal details later."""
     rule = check_email(email["address"], email["subject"], email["message"])
     fee = MONEY.search(email["message"])
@@ -205,7 +206,7 @@ class GmailAdapter:
     Rejected = Rejected
     GmailNotConnected = GmailNotConnected
 
-    def __init__(self, database: db.Database, roster: team.RosterService):
+    def __init__(self, database: db.Database, roster: roster_service.RosterService):
         self.database = database
         self.roster = roster
 
@@ -350,7 +351,7 @@ class GmailAdapter:
 
 def sync(service=None, query=DEFAULT_QUERY, max_results=20, refresh=False):
     """Standalone import for callers outside FastAPI."""
-    from .services import Services
+    from backend.services.graph import Services
 
     services = Services(db.database)
     services.database.init_db()

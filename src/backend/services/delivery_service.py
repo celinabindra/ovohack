@@ -5,7 +5,6 @@ from email.utils import make_msgid
 
 from fastapi import APIRouter, HTTPException, Request
 
-from backend.workflow import InquiryService, now
 from backend.models.creator import Creator
 from backend.models.delivery import (
     DeliveryContext,
@@ -15,6 +14,7 @@ from backend.models.delivery import (
     Send,
 )
 from backend.scam_rules import check_email
+from backend.services.inquiry_service import InquiryService, now
 
 router = APIRouter(prefix="/api/messages/{uid}")
 

@@ -5,10 +5,10 @@ import re
 
 from fastapi import HTTPException
 
-from .fields import FieldValidator
-from .models.creator import ProfileUpdate
-from .models.workspace import Preferences
-from .workflow import InquiryService
+from backend.field_validator import FieldValidator
+from backend.models.creator import ProfileUpdate
+from backend.models.workspace import Preferences
+from backend.services.inquiry_service import InquiryService
 
 
 class SettingsService:

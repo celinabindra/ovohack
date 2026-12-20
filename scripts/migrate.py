@@ -8,7 +8,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from backend import db, workflow
+from backend import db
+from backend.services import inquiry_service
 
 
 def migrate(source: Path, destination: Path):
@@ -37,7 +38,7 @@ def migrate(source: Path, destination: Path):
         db.init_db()
         with db.connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
-            workflow.pin(conn)
+            inquiry_service.pin(conn)
             after = dict(conn.execute("SELECT id,data FROM messages"))
             saved = dict(conn.execute("SELECT id,data FROM inquiries"))
             if (

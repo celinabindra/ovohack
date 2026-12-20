@@ -3,15 +3,16 @@ import profiles from "./data/creators.json" with { type: "json" };
 import conversations from "./data/conversations.json" with { type: "json" };
 import analyses from "./data/analyses.json" with { type: "json" };
 import replies from "./data/replies.json" with { type: "json" };
-import { applyEdit, checkpoint } from "../../../src/frontend/inbox/history.ts";
 import { projectEdit } from "../../../src/frontend/inbox/projectEdit.ts";
-import { inbox as project } from "../../../src/frontend/inbox/inbox.ts";
-import { initialTerms } from "../../../src/frontend/inbox/terms.ts";
 import defaults from "../../../src/backend/defaults/inquiry.json" with { type: "json" };
 import standard from "../../../src/backend/defaults/terms.json" with { type: "json" };
-import { standardDefaults } from "../../../src/frontend/inbox/fields.ts";
-import type { Changes, Edit, InquiryLayout } from "../../../src/frontend/inbox/model";
-import type { PanePreferences } from "../../../src/frontend/inbox/panes";
+import { applyEdit, checkpoint } from "../../../src/frontend/inbox/applyEdit.ts";
+import { inbox as project } from "../../../src/frontend/inbox/buildInbox.ts";
+import { initialTerms } from "../../../src/frontend/inbox/termValues.ts";
+import { standardDefaults } from "../../../src/frontend/models/api.generated.ts";
+import type { Changes, Edit } from "../../../src/frontend/models/inquiry.ts";
+import type { InquiryLayout } from "../../../src/frontend/models/templateConfiguration.ts";
+import type { PanePreferences } from "../../../src/frontend/models/workspace.ts";
 
 function sampleReply(
   draft,

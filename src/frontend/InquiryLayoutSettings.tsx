@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Select } from "./components/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { currencies, standardDefaults, units, type Field } from "./inbox/fields";
-import type { InquiryLayout } from "./inbox/model";
+import { units } from "./inbox/termFieldRules";
+import { currencies, standardDefaults } from "./models/api.generated";
+import type { Field } from "./models/termFields";
+import type { InquiryLayout } from "./models/templateConfiguration";
 
 type Props = {
   layout: InquiryLayout;

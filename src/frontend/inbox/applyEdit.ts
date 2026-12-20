@@ -1,42 +1,22 @@
-import {
-  deliveryPending,
-  reasons,
-  stages,
-  type ConversationState,
-  type Transition as Edit,
-  type ReplyData,
-  type ReplyVersion,
-  type Lifecycle,
-} from "./model.ts";
-
+import { deliveryPending } from "./inquiryWorkflow.ts";
+import { reasons, stages } from "../models/api.generated.ts";
 import { recipientError } from "./recipients.ts";
-import { revise, type SourceMessage, type Commercial } from "./terms.ts";
-import type { Schema } from "../services/contracts.ts";
-type Person = Pick<Schema["Creator"], "id" | "name" | "address" | "approvalRequired">;
-type Context = {
-  actor: string;
-  solo: boolean;
-  independent?: boolean;
-  canCorrectTerms?: boolean;
-  creator?: Person;
-  assignedTo?: string;
-  inquiryTypes?: string[];
-  reviewerAvailable?: boolean;
-  blocked: boolean;
-  policyChanged?: boolean;
-  subject?: string;
-  messageId?: string;
-  sources?: SourceMessage[];
-  base?: Commercial;
-  analysis?: { kind?: string };
-};
+import { revise } from "./termValues.ts";
+import type {
+  ConversationState,
+  Transition as Edit,
+  Lifecycle,
+  TransitionContext,
+} from "../models/inquiry.ts";
+import type { ReplyData, ReplyVersion } from "../models/reply.ts";
+import type { ReviewCreator } from "../models/creator.ts";
 
 function copy(reply: ReplyData) {
   return { ...reply, ...(reply.files && { files: [...reply.files] }) };
 }
 
-const sender = (p: Person) => p.address ? p.name + " <" + p.address + ">" : p.name;
-function matches(v: ReplyVersion, state: ConversationState, ctx: Context) {
+const sender = (p: ReviewCreator) => p.address ? p.name + " <" + p.address + ">" : p.name;
+function matches(v: ReplyVersion, state: ConversationState, ctx: TransitionContext) {
   const draft = state.draft!;
   const files = v.reply.files ?? [];
   return (
@@ -51,7 +31,7 @@ function matches(v: ReplyVersion, state: ConversationState, ctx: Context) {
   );
 }
 
-export function checkpoint(state: ConversationState, ctx: Context, at: string) {
+export function checkpoint(state: ConversationState, ctx: TransitionContext, at: string) {
   if (!state.draft || !ctx.creator) return;
   const versions = state.versions ?? [];
   const last = versions.at(-1);
@@ -79,7 +59,7 @@ export function validReply(reply: ReplyData) {
   );
 }
 
-export function applyEdit(previous: ConversationState, patch: Edit, ctx: Context): ConversationState {
+export function applyEdit(previous: ConversationState, patch: Edit, ctx: TransitionContext): ConversationState {
   const { actor, creator, solo, blocked, assignedTo } = ctx;
   const { action, draft, restore, note, reason, commandId, inbound, related } = patch;
   const revision = previous.revision ?? 0;

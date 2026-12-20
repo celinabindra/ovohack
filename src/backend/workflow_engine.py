@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 from fastapi import HTTPException
 
-from .terms import CommercialTerms
+from .term_rules import CommercialTerms
 
 
 class WorkflowEngine:

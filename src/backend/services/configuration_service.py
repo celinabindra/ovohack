@@ -5,10 +5,10 @@ import json
 
 from fastapi import APIRouter, HTTPException, Request
 
-from backend.models.configuration import (
+from backend.models.template_configuration import (
     Audit, Cancelled, Configuration, Draft, Layout, Preview, Publish,
 )
-from backend.workflow import InquiryService, now
+from backend.services.inquiry_service import InquiryService, now
 
 router = APIRouter(prefix="/api/templates")
 

@@ -1,16 +1,7 @@
 import { Playbook } from "./Playbook";
 import { ApiSession, ConnectionStatus } from "./ApiSession";
-import {
-  inbox,
-  useWorkspaceData,
-  saveEdit,
-  connectWorkspace,
-  setPanePreferences,
-  setAssistant,
-} from "./services/workspace";
 import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { Link } from "react-router";
-import { hasPending, readWorkspace, request } from "./services/api";
 import {
   Search,
   Users,
@@ -31,17 +22,21 @@ import { Button, Avatar, Badge, Input, Tabs } from "./components/ui";
 import { MenuButton } from "./inbox/MenuButton";
 import { InboxClock } from "./inbox/MailTime";
 import { InboxPanels, InboxLayoutSettings } from "./inbox/InboxPanels";
-import type { PanePreferences } from "./inbox/panes";
 import { ColumnChooser, defaultColumns, extraColumns, InquiryList } from "./inbox/InquiryList";
+import { inbox } from "./inbox/buildInbox";
 import {
-  tabs,
-  inView,
-  priority,
-  type Edit,
-  type Inquiry,
-  type ReplyData,
-  type Tab,
-} from "./inbox/model";
+  useWorkspaceData,
+  saveEdit,
+  connectWorkspace,
+  setPanePreferences,
+  setAssistant,
+} from "./services/workspaceStore";
+import { hasPending } from "./services/editQueue";
+import { readWorkspace, request } from "./services/apiClient";
+import { inView, priority } from "./inbox/inquiryWorkflow";
+import type { PanePreferences } from "./models/workspace";
+import { tabs, type Edit, type Inquiry, type Tab } from "./models/inquiry";
+import type { ReplyData } from "./models/reply";
 
 const TemplateSettings = lazy(() => import("./TemplateSettings"));
 const Conversation = lazy(() => import("./inbox/Conversation").then((m) => ({ default: m.Conversation })));

@@ -3,8 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
-from .common import Approval, Strict
+from .api_base import Strict
 from .creator import Creator
+from .reply import Approval
 
 if TYPE_CHECKING:
     from .inquiry import InquiryRecord

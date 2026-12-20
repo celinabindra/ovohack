@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { paneLayout } from "../../src/frontend/inbox/panes.ts";
 import { getWorkspaceData, resetDemo, setPanePreferences } from "./fixtures/session.ts";
+import { paneLayout } from "../../src/frontend/inbox/panes.ts";
 
 const initial = { defaults: {}, current: {} };
 

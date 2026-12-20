@@ -267,7 +267,7 @@ def analyze_message(message: dict, creator: dict, client=None):
 
 
 def analyze_and_save(message_id: str, client=None):
-    from backend.services import Services
+    from backend.services.graph import Services
 
     return Services(db.database).analysis.analyze_and_save(message_id, client)
 

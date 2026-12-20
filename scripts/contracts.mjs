@@ -25,7 +25,7 @@ const output = [
   'export const legacyOfferKey = ' + JSON.stringify(defaults("terms").fields.find((f) => f.isOffer)?.key) + ';',
   "",
 ].join("\n");
-const target = "src/frontend/services/contracts.ts";
+const target = "src/frontend/models/api.generated.ts";
 if (process.argv.includes("--check")) {
   if (!existsSync(target) || readFileSync(target, "utf8").replaceAll("\r\n", "\n") !== output) {
     console.error("API types are stale. Run npm run contracts.");

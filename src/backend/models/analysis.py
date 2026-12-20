@@ -2,7 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from .common import Strict
+from .api_base import Strict
 
 
 class ScamCheckResult(BaseModel):

@@ -1,114 +1,11 @@
-import { activeFields, currentTerms, type Commercial } from "./terms.ts";
-import { offerField, standardDefaults } from "./fields.ts";
-import type { Schema } from "../services/contracts.ts";
+import { activeFields, currentTerms } from "./termValues.ts";
+import { offerField } from "./termFieldRules.ts";
+import type { ConversationState, Inquiry, Tab, WorkflowDecision } from "../models/inquiry.ts";
 
-export { stages, reasons } from "../services/contracts.ts";
-export type InquiryLayout = Schema["Layout"];
-export const tabs = ["Action needed", "Waiting", "Drafts", "All", "Spam"] as const;
-export type Tab = (typeof tabs)[number];
-export const tones = ["Creator default", "Friendly", "Professional", "Concise", "Formal"];
-export type DealStage = Schema["DealStage"];
-export type Closure = Schema["Closure"];
-export type Lifecycle = Schema["Lifecycle"];
-export type Inbound = Schema["Inbound"];
-export type ReplyVersion = Schema["ReplyVersion"] & { reply: ReplyData };
-export type Activity = Schema["Activity"];
-export type ReplyData = Schema["Reply"] & { files?: File[] };
-export type ConversationState = Schema["ConversationState"] & { draft?: ReplyData };
-
-// Pending editor state and internal workflow events are separate from HTTP commands.
-type Command = { [K in keyof Schema["EditPatch"]]?: NonNullable<Schema["EditPatch"][K]> };
-export type Edit = Omit<Command, "draft"> & { draft?: ReplyData };
-export type Transition = Omit<Command, "action" | "draft" | "retry"> & {
-  action?: Command["action"] | "send";
-  draft?: ReplyData;
-  retry?: "pending" | "complete";
-  expectResponse?: boolean;
-  inbound?: Inbound;
-  related?: { id: string; event: "linked" | "unlinked" | "received" };
-};
 export function draftVersion({ draft, versions = [], checkpoint }: ConversationState) {
   if (!draft) return;
   return checkpoint ?? (versions.at(-1)?.number ?? 0) + 1;
 }
-export type Changes = Record<string, ConversationState>;
-export const money = (value: number, currency = standardDefaults.currency) =>
-  value.toLocaleString("en-US", { style: "currency", currency, minimumFractionDigits: 0 });
-
-export type Decision = {
-  status: "Action needed" | "Waiting" | "Spam" | "Closed";
-  nextAction: string;
-  actionId:
-    | "reply"
-    | "assign"
-    | "verify_sender"
-    | "resolve_review"
-    | "review_changes"
-    | "review_reply"
-    | "review_and_send"
-    | "await_approval"
-    | "continue_draft"
-    | "revise"
-    | "wait_brand"
-    | "wait_manager"
-    | "wait_creator"
-    | "review_outcome"
-    | "review_delivery"
-    | "closed"
-    | "junk";
-  destination: "thread" | "details" | "draft" | "review" | "changes" | "outcome";
-  reason: string;
-  responsibleParty: string;
-  secondary: string[];
-};
-export type Inquiry = Decision & Pick<Schema["Message"],
-  "id" | "number" | "brand" | "sender" | "address" | "creatorId" | "subject" | "message" |
-  "history" | "cc" | "attachment" | "brief" | "delivery" | "greeting" | "signature"
-> & {
-  commercial: Commercial;
-  comparable: boolean;
-  assistant: boolean;
-  handler: string;
-  canHandle: boolean;
-  canCorrectTerms: boolean;
-  canCompose: boolean;
-  canReview: boolean;
-  canRequest: boolean;
-  contact: string;
-  creator: string;
-  received: Date;
-  lastActivity: Date;
-  unread: boolean;
-  recipient: string;
-  originalMailbox: string;
-  creatorAddress: string;
-  approvalRequired: boolean;
-  edit: ConversationState;
-  kind: string;
-  fee: string;
-  verifiedOffer: string;
-  mentionedOffer: string;
-  publicationMention: string;
-  deliveryMention: string;
-  deliveryDate: string;
-  work: string;
-  date: string;
-  rights: string;
-  payment?: string;
-  exclusive?: string;
-  risk?: string;
-  flagged: boolean;
-  analysisState: "ready" | "failed" | "missing";
-  minimum?: number;
-  minimumCurrency?: string;
-  rightsConflict: boolean;
-  creatorTone: string;
-  amount: number;
-  low: boolean;
-  missing: string[];
-  reply: string;
-  recommendation: string;
-};
 
 export function deliveryPending(edit: ConversationState) {
   return !!edit.paid && !edit.delivered;
@@ -125,17 +22,17 @@ export function workflow(
   }: Pick<Inquiry, "edit" | "creator" | "brand" | "kind" | "flagged" | "analysisState">,
   solo: boolean,
   independent = false,
-): Decision {
+): WorkflowDecision {
   const linked = solo && !independent;
   const decision = (
-    actionId: Decision["actionId"],
+    actionId: WorkflowDecision["actionId"],
     nextAction: string,
-    destination: Decision["destination"],
+    destination: WorkflowDecision["destination"],
     reason: string,
-    status: Decision["status"] = "Action needed",
+    status: WorkflowDecision["status"] = "Action needed",
     responsibleParty = "You",
     secondary: string[] = [],
-  ): Decision => ({ actionId, status, nextAction, destination, reason, responsibleParty, secondary });
+  ): WorkflowDecision => ({ actionId, status, nextAction, destination, reason, responsibleParty, secondary });
   const manager = (why: string) =>
     decision(
       "wait_manager",
