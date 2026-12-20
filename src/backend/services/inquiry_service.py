@@ -193,7 +193,7 @@ class InquiryService:
                     status = (
                         job["status"]
                         if job
-                        and job["version"] == state.get("approval", {}).get("version")
+                        and job["version"] == state.get("checkpoint")
                         else None
                     )
                     message["delivery"] = {

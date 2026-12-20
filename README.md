@@ -45,8 +45,9 @@ invitation links from Playbook. No SMTP sender or app password is needed.
 Open [Deal Desk](http://localhost:5173/inbox). Use **Playbook** to manage
 creators, **Inbox** to create and review inquiries and **Settings** to
 configure terms or optionally connect Gmail. Manual inquiries support
-drafts and approvals. Sending requires an authorized Gmail thread and
-explicit confirmation of an approved reply.
+drafts and copying replies. On authorized Gmail threads, select **Reply**,
+write your message and select **Send**. If the creator requires approval,
+select **Request approval** first.
 
 **Settings → My account → Connect Gmail** starts [mailbox sync](docs/integration.md#gmail)
 with the last 30 days of your inbox. Deal Desk checks for changes every five

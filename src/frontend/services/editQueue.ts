@@ -95,6 +95,18 @@ export const writeStatus = () => failed || (pending.length ? "Saving…" : "Save
 export function hasPending() {
   return pending.length > 0;
 }
+export async function waitForEdits() {
+  if (writing) {
+    await new Promise<void>((resolve) => {
+      const unsubscribe = subscribeWrites(() => {
+        if (writing) return;
+        unsubscribe();
+        resolve();
+      });
+    });
+  }
+  if (hasPending()) throw Error(failed || "Finish saving your changes first.");
+}
 export function abandon() {
   if (writing) return false;
   failed = "";

@@ -10,6 +10,7 @@ from backend.gmail import api, conversation_messages, headers, parse_message
 from backend.models.email import NewEmail
 from backend.models.identity import Result
 from backend.scam_rules import check_email
+from .delivery_service import finish_job
 from .inquiry_service import now
 from .mail_intake import needs_review
 from .mail_sync import claim
@@ -111,6 +112,11 @@ class MailService:
             if config["mailbox"] != binding["address"]:
                 raise HTTPException(409, "Mailbox changed. Refresh Settings.")
             ids, cursor = self.candidates(config, binding)
+            # Retry confirmation even if Gmail's history cursor has already advanced.
+            with self.database.connect() as conn:
+                ids.update(row[0] for row in conn.execute(
+                    """SELECT t.thread FROM mail_threads t JOIN outbox o ON o.inquiry=t.inquiry
+                       WHERE t.mailbox=? AND o.status IN ('pending','uncertain')""", (config["mailbox"],)))
             backfill = set()
             if binding["label"] == "INBOX":
                 backfill = {row[0] for row in self.connections.db.rows(
@@ -184,6 +190,17 @@ class MailService:
                 raise HTTPException(409, "Thread mismatch.")
             if bound:
                 uid = bound[0]
+                job = conn.unresolved_job(uid).fetchone()
+                if job:
+                    payload = json.loads(job["payload"])
+                    sent = next((p["id"] for p in parts if "SENT" in p.get("labelIds", [])
+                                 and p.get("threadId") == thread
+                                 and headers(p).get("message-id") == payload["identifier"]), None)
+                    if not sent or payload["mailbox"] != mailbox or payload["thread"] != thread:
+                        # Leave this thread locked and let other conversations sync.
+                        return 0
+                    finish_job(conn, job, user, "sent", sent)
+                    count += 1
             else:
                 if not any(label in p.get("labelIds", []) for p in parts):
                     return 0

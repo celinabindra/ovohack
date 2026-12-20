@@ -1,4 +1,4 @@
-import { MailboxAction } from "./MailboxAction";
+import { sendReply } from "../services/workspaceStore";
 import { Addresses, clean, MessageBody } from "./EmailMessage";
 import { RecipientField } from "./RecipientField";
 import { ReplySuggestion } from "./ReplySuggestion";
@@ -24,6 +24,7 @@ type Props = {
   m: Inquiry;
   contacts: Contact[];
   save: (patch: Edit, notice?: string) => void;
+  onSent: (edit: Inquiry["edit"]) => void;
 };
 
 function CopyReply({ text }: { text: string }) {
@@ -94,9 +95,10 @@ function FormatTools() {
   );
 }
 
-export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<OpenComposer> }) {
+export function ReplyComposer({ m, contacts, save, onSent, ref }: Props & { ref: Ref<OpenComposer> }) {
   const [open, setOpen] = useState(false);
-  const [review, setReview] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
   const recipient = m.edit.inbound?.at(-1)?.address ?? m.address;
   const [blank, setBlank] = useState<ReplyData>({ text: "", to: recipient });
   const [cc, setCc] = useState(false);
@@ -110,8 +112,9 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
   const approved = m.edit.approval?.status === "approved";
   const pending = m.edit.approval?.status === "requested";
   const locked = approved || pending;
-  const editing = !locked && !review && (open || !!m.edit.draft);
-  const request = m.approvalRequired && !(approved && m.edit.approval?.by === "creator");
+  const editing = !locked && (open || !!m.edit.draft);
+  const needsApproval = m.approvalRequired && !(approved && m.edit.approval?.by === "creator");
+  const canSend = m.canCompose && m.canHandle && m.delivery?.enabled && !pending && !needsApproval;
   const changedRecipient = reply.to.trim().toLowerCase() !== recipient.toLowerCase();
   const active = !!reply.text.trim();
 
@@ -120,10 +123,10 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
     if (value.html) editor.current.innerHTML = clean(value.html);
     else editor.current.textContent = value.text;
   }
-  // Initialize on opening only. Replacing the DOM on every keystroke loses the caret.
+  // Refresh after a send conflict, but never replace the DOM on each keystroke.
   useLayoutEffect(() => {
-    if (editing) showBody(reply);
-  }, [editing]);
+    if (editing && !sending) showBody(reply);
+  }, [editing, sending]);
   function focus() {
     requestAnimationFrame(() => {
       (editor.current ?? reviewHeading.current)?.focus({ preventScroll: true });
@@ -136,6 +139,7 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
     focus();
   });
   function update(value: ReplyData) {
+    setError("");
     setOpen(true);
     if (value.text.trim()) save({ draft: value });
     else {
@@ -157,7 +161,7 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
   }
   function reset() {
     setOpen(false);
-    setReview(false);
+    setError("");
     setExpectResponse(true);
     setBlank({ text: "", to: recipient });
     setCc(false);
@@ -177,25 +181,43 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
         edit: "Approval cleared",
       }[action],
     );
-    setReview(false);
+    setError("");
     setOpen(action === "edit" || action === "withdraw");
     focus();
   }
+  async function send() {
+    const version = draftVersion(m.edit);
+    if (!canSend || sending || !version || !active || !form.current?.reportValidity()) return;
+    setSending(true);
+    setError("");
+    try {
+      await sendReply(m.id, version, m.edit.revision ?? 0, expectResponse, (sent) => {
+        reset();
+        onSent(sent);
+      });
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSending(false);
+    }
+  }
+  const sendButton = canSend && (
+    <Button size="sm" disabled={!active} aria-busy={sending} onClick={send}>
+      {sending ? "Sending…" : "Send"}
+    </Button>
+  );
+  const responseOption = canSend && (
+    <label>
+      <input type="checkbox" checked={expectResponse} onChange={(e) => setExpectResponse(e.target.checked)} />{" "}
+      Expect a response
+    </label>
+  );
+  const problem = error || (m.delivery?.status === "failed" && m.edit.checkpoint
+    ? "Gmail rejected this reply. Your draft is saved." : "");
   return (
     <>
-      <form
-        className="compose"
-        ref={form}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (editing && active && form.current?.reportValidity()) {
-            save({ action: "checkpoint" });
-            setReview(true);
-            focus();
-          }
-        }}
-      >
-        {locked || review ? (
+      <form className="compose" ref={form} inert={sending} onSubmit={(e) => e.preventDefault()}>
+        {locked ? (
           <section className="reply">
             <div className="replyBar">
               <h3 ref={reviewHeading} tabIndex={-1}>
@@ -203,15 +225,7 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
                   <>
                     <Check /> Approved · Not sent
                   </>
-                ) : pending ? (
-                  m.canReview ? (
-                    "Your approval requested"
-                  ) : (
-                    "Awaiting " + m.creator + "’s approval"
-                  )
-                ) : (
-                  "Review reply"
-                )}
+                ) : m.canReview ? "Your approval requested" : "Awaiting " + m.creator + "’s approval"}
                 {" · v"}
                 {draftVersion(m.edit)}
               </h3>
@@ -219,16 +233,7 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
             <Addresses reply={reply} from={from} subject={m.subject} />
             {changedRecipient && <p>Recipient changed. Check the greeting and terms before continuing.</p>}
             <MessageBody reply={reply} />
-            {approved && m.canCompose && m.delivery?.enabled && (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={expectResponse}
-                  onChange={(event) => setExpectResponse(event.target.checked)}
-                />{" "}
-                Expect a response from {m.brand}
-              </label>
-            )}
+            {responseOption}
             {approved && m.canCompose && !m.delivery?.enabled && (
               <p>Sending unavailable. Copy the approved reply to use it in your email account.</p>
             )}
@@ -244,36 +249,17 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
                   Withdraw request
                 </Button>
               )}
-              {!pending && m.canCompose && (
-                <button
-                  type="button"
-                  className="plain"
-                  onClick={() => {
-                    if (approved) decide("edit");
-                    else {
-                      setOpen(true);
-                      setReview(false);
-                      focus();
-                    }
-                  }}
-                >
-                  {approved ? "Edit reply" : "Back to editing"}
+              {approved && m.canCompose && (
+                <button type="button" className="plain" onClick={() => decide("edit")}>
+                  Edit reply
                 </button>
               )}
-              {approved && m.canCompose && m.delivery?.enabled && (
-                <MailboxAction m={m} sending expectResponse={expectResponse} />
-              )}
-              {review && request && m.canRequest && (
-                <Button size="sm" onClick={() => decide("request")}>
-                  Request approval
-                </Button>
-              )}
-              {(m.canReview || (review && !request)) && (
+              {sendButton}
+              {m.canReview && (
                 <Button size="sm" onClick={() => decide("approve")}>
                   Approve reply
                 </Button>
               )}
-              {review && request && !m.canRequest && <p>Reviewer unavailable. Restore access in Playbook.</p>}
             </div>
           </section>
         ) : (
@@ -351,9 +337,21 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
                 {m.canCompose && <ReplySuggestion m={m} append={active} insert={insertSuggestion} />}
               </div>
               <div className="tools sendTools">
-                <Button size="sm" disabled={!active} type="submit">
-                  Review reply
-                </Button>
+                {sendButton}
+                {needsApproval && (m.canRequest ? (
+                  <Button size="sm" disabled={!active} onClick={() => {
+                    if (form.current?.reportValidity()) decide("request");
+                  }}>
+                    Request approval
+                  </Button>
+                ) : <small>Reviewer unavailable. Restore access in Playbook.</small>)}
+                {!needsApproval && !canSend && (
+                  <>
+                    {active && <CopyReply text={reply.text} />}
+                    <small>{m.mailbox ? "Draft only · No sending access" : "Draft only · No Gmail thread"}</small>
+                  </>
+                )}
+                {responseOption}
                 {active && (
                   <small role="status">
                     Draft · v{draftVersion(m.edit)}
@@ -383,6 +381,7 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
           )
         )}
       </form>
+      {problem && <p role="alert" className="assignmentHint">{problem}</p>}
     </>
   );
 }
