@@ -10,14 +10,13 @@ model call fails, local rules extract limited facts from the message.
 """
 
 import json
-import os
 import re
 
 from backend import db
+from backend.config import OfflineSettings
 from backend.adaption import KIND_BY_CATEGORY, _as_list, _text
 from backend.scam_rules import check_email, merge_risk
 
-DEFAULT_MODEL = "gemma-4-31b-it"  # fast and cheap; override with ADAPTION_MODEL in .env
 CATEGORIES = ["paid_deal", "lowball_offer", "gifting_only", "scam", "spam", "follow_up", "not_relevant"]
 MONEY = re.compile(r"\$\s?([\d,]+(?:\.\d+)?)\s*(k)?\b", re.IGNORECASE)
 
@@ -52,25 +51,13 @@ class AIUnavailable(Exception):
     pass
 
 
-def _load_env() -> None:
-    """Read KEY=VALUE lines from .env at the repo root without overriding real env vars."""
-    env_file = db.ROOT / ".env"
-    if not env_file.exists():
-        return
-    for line in env_file.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            key, value = line.split("=", 1)
-            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
-
-
 def make_client():
-    _load_env()
-    if not os.environ.get("ADAPTION_API_KEY"):
+    key = OfflineSettings().adaption_api_key
+    if not key:
         raise AIUnavailable("ADAPTION_API_KEY is not set")
     from adaption import Adaption
 
-    return Adaption(timeout=60, max_retries=1)
+    return Adaption(api_key=key.get_secret_value(), timeout=60, max_retries=1)
 
 
 def build_prompt(email: dict, creator: dict) -> str:
@@ -94,8 +81,7 @@ def build_prompt(email: dict, creator: dict) -> str:
 
 
 def model_name() -> str:
-    _load_env()
-    return os.environ.get("ADAPTION_MODEL", DEFAULT_MODEL)
+    return OfflineSettings().adaption_model
 
 
 def parse_json(text: str) -> dict:
@@ -253,8 +239,8 @@ class AnalysisService:
 
     @staticmethod
     def status() -> dict:
-        _load_env()
-        return {"model": model_name(), "keySet": bool(os.environ.get("ADAPTION_API_KEY"))}
+        config = OfflineSettings()
+        return {"model": config.adaption_model, "keySet": bool(config.adaption_api_key)}
 
 
 # Offline evaluation uses the same analysis without starting the application.

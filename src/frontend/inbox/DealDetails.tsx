@@ -185,13 +185,18 @@ export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Pro
         !spam && (
           <>
             <CommercialTerms key={m.id + m.kind} m={m} save={save} />
-            {m.comparable && m.minimum !== undefined && (
+            {(m.comparable || m.rightsConflict) && (
               <section className="advice">
                 <h4>Playbook assessment</h4>
-                <p className={m.low ? "belowMinimum" : "meetsMinimum"}>
-                  {m.low ? <TriangleAlert /> : <CircleCheck />}
-                  {m.low ? "Below" : "Meets"} {money(m.minimum, m.minimumCurrency)} minimum
-                </p>
+                {m.comparable && m.minimum !== undefined && (
+                  <p className={m.low ? "belowMinimum" : "meetsMinimum"}>
+                    {m.low ? <TriangleAlert /> : <CircleCheck />}
+                    {m.low ? "Below" : "Meets"} {money(m.minimum, m.minimumCurrency)} minimum
+                  </p>
+                )}
+                {m.rightsConflict && (
+                  <p className="belowMinimum"><TriangleAlert /> The creator allows organic use only.</p>
+                )}
               </section>
             )}
           </>

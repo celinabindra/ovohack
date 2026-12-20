@@ -11,26 +11,33 @@ The React app lives in `src/frontend/` and the FastAPI service in
 
 ## Local development
 
-Use Python 3.13 and Node.js 22.12 or newer with npm. Vite also supports
-Node.js 20.19 or newer in the 20.x series. Run these PowerShell commands
-from the repo root.
-
-Install dependencies once after cloning.
+Use Python 3.13+ and Node.js 22.18+ from the repository root. In PowerShell, install the dependencies once.
 
 ```powershell
 py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[test]"
+python -m pip install -e .
 npm ci
 ```
 
-Activate the virtual environment in each new PowerShell terminal you use for
-Python. If it's already active, skip the activation command.
+Set up SMTP for registration using the [run guide](docs/integration.md).
+You can copy [.env.example](.env.example) to a local `.env` and fill in your settings.
+Run the following with the virtual environment active.
 
-Follow the [run guide](docs/integration.md) to configure the transactional
-email sender and start both services. Registration, invitations and password
-recovery use real email. Both Gmail and company addresses work. The Inbox
-uses authenticated FastAPI sessions and SQLite. It opens without sample data.
+```powershell
+dealdesk install
+dealdesk status
+dealdesk run
+```
+
+Run `npm run dev` in a second terminal. On later starts, activate the
+environment and use `dealdesk run`. Run `dealdesk install` again after upgrades
+to apply migrations and fill missing configuration. It creates no accounts,
+inquiries or demo records. By default, `dealdesk install` creates the local
+database under `data/`, which Git ignores. Use `dealdesk --help` for all commands.
+
+Registration, invitations and password recovery use real email.
+Both Gmail and company addresses work.
 
 Open [Deal Desk](http://localhost:5173/inbox). Use **Playbook** to manage
 creators, **Inbox** to create and review inquiries and **Settings** to
@@ -42,11 +49,12 @@ explicit confirmation of an approved reply.
 
 The web application runs without AI. Historical model evaluation and
 competition export stay separate from live mail and user workspaces.
-See [offline evaluation](docs/integration.md#offline-competition-evaluation-and-export).
+Git tracks the input datasets in `tools/offline/data/` and ignores local runs
+in `tools/offline/runs/`. See [offline evaluation](docs/integration.md#offline-competition-evaluation-and-export).
 
 ### Accuracy
 
-`scripts/evaluate.py` scores the AI on held-out test emails from our synthetic
+`tools/offline/evaluate.py` scores the AI on held-out test emails from our synthetic
 Adaption dataset (1,000 emails). Test emails never appear in the inbox.
 
 | Approach | Category accuracy | High-risk scam flag | Budget extracted |

@@ -64,9 +64,9 @@ function matches(m: Inquiry, f: string) {
     case "Closed":
       return (m.edit.lifecycle ?? "New") === f;
     case "Budget missing":
-      return !m.verifiedOffer && !m.mentionedOffer;
+      return !m.verifiedOffer;
     case "Budget stated":
-      return !!(m.verifiedOffer || m.mentionedOffer);
+      return !!m.verifiedOffer;
     case "Risk flagged":
       return m.flagged;
     case "No flags":

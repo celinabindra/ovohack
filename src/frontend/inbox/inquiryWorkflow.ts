@@ -1,4 +1,4 @@
-import { activeFields, currentTerms } from "./termValues.ts";
+import { currentTerms } from "./termValues.ts";
 import { offerField } from "./termFieldRules.ts";
 import type { ConversationState, Inquiry, Tab, WorkflowDecision } from "../models/inquiry.ts";
 
@@ -181,15 +181,11 @@ export function inquiryStatus({ edit }: Inquiry) {
   return edit.lifecycle ?? "New";
 }
 
-export function missingOfferLabel({ commercial, status, kind }: Inquiry) {
+export function missingOfferLabel({ commercial, status, edit }: Inquiry) {
   const current = currentTerms(commercial);
   const field = offerField(current.fields);
   const fee = field && current.entries[field.key];
-  if (
-    !field || !activeFields(current, kind).includes(field) || status === "Spam" ||
-    current.entries.basis?.state === "not_applicable" || fee?.state === "not_applicable"
-  )
-    return "Not applicable";
+  if (status === "Spam" || edit.summary?.notApplicable) return "Not applicable";
   if (fee && !["retired", "rejected"].includes(fee.status)) return "Unclear";
   return "Not recorded";
 }

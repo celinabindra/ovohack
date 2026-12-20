@@ -1,9 +1,12 @@
 import base64
 import pytest
 from fastapi.testclient import TestClient
+from seed import install_storage
 
 from backend import db, gmail
-from backend.services import inquiry_service
+from backend.models.account import Account
+from backend.services import mail_service
+from backend.services.graph import Services
 from backend.main import app
 
 
@@ -32,45 +35,28 @@ def gmail_message(msg_id: str, sender: str, subject: str, body: str, html: bool 
     }
 
 
-class _Request:
-    def __init__(self, value):
-        self.value = value
-
-    def execute(self):
-        return self.value
+OWNER = Account(name="Manager", workspace="local", role="admin", handler=True)
+MAILBOX = "demo@gmail.com"
 
 
-class FakeMessages:
-    """Stands in for service.users().messages() so tests never touch a real inbox."""
+def fake_service(monkeypatch, messages):
+    """Keep the provider boundary local and exercise the workspace sync path."""
+    service = Services(db.database)
+    binding = dict(address=MAILBOX, label="INBOX", cursor=None, secret=b"unused")
+    monkeypatch.setattr(service.connections, "binding", lambda _: binding)
+    monkeypatch.setattr(service.connections, "config", lambda _: {"mailbox": MAILBOX})
+    threads = {m["threadId"]: {**m, "labelIds": ["INBOX"]} for m in messages}
 
-    def __init__(self, messages):
-        self.by_id = {m["id"]: m for m in messages}
+    def provider(config, path):
+        if path == "profile":
+            return {"historyId": "1"}
+        if path.startswith("threads?"):
+            return {"threads": [{"id": key} for key in threads]}
+        thread = path.split("?")[0].removeprefix("threads/")
+        return {"messages": [threads[thread]]}
 
-    def list(self, userId, q, maxResults):  # noqa: N803 - Gmail API argument names
-        return _Request({"messages": [{"id": i} for i in list(self.by_id)[:maxResults]]})
-
-    def get(self, userId, id, format):  # noqa: A002, N803
-        return _Request(self.by_id[id])
-
-
-class FakeUsers:
-    def __init__(self, messages):
-        self._messages = FakeMessages(messages)
-
-    def messages(self):
-        return self._messages
-
-
-class FakeService:
-    def __init__(self, messages):
-        self._users = FakeUsers(messages)
-
-    def users(self):
-        return self._users
-
-
-def fake_service(messages):
-    return FakeService(messages)
+    monkeypatch.setattr(mail_service, "api", provider)
+    return service
 
 
 DEAL = gmail_message("m1", "Mia Ellis <mia@northline-brand.com>", "Summer campaign",
@@ -82,9 +68,8 @@ HTML = gmail_message("m3", "promo@shop.com", "Hello", "<p>Hi there<br>We pay <b>
 
 @pytest.fixture(autouse=True)
 def temp_db(tmp_path, monkeypatch):
-    monkeypatch.setenv("OVOHACK_DB", str(tmp_path / "test.db"))
-    monkeypatch.setenv("OVOHACK_LOCAL", "1")
-    monkeypatch.delenv("OVOHACK_ACCOUNTS", raising=False)
+    install_storage(tmp_path, monkeypatch)
+    db.init_db()
 
 
 def test_parse_plain_message():
@@ -103,53 +88,54 @@ def test_parse_html_message_strips_tags():
     assert email["sender"] == "promo"
 
 
-def test_sync_imports_into_inbox_and_flags_scams():
-    db.init_db()
-    db.upsert_creators([{"id": "ava-chen", "name": "Ava Chen"}])
-    result = gmail.sync(service=fake_service([DEAL, SCAM, HTML]))
-    assert result["imported"] == 3
-    messages = {m["id"]: m for m in db.list_messages()}
-    assert messages["gmail-m1"]["fee"] == "$4,500"
-    assert messages["gmail-m1"]["status"] == "Priority"
-    assert messages["gmail-m2"]["status"] == "Needs review"
-    assert messages["gmail-m3"]["fee"] == "$2,000"
-    assert messages["gmail-m1"]["creatorId"] == "ava-chen"
-    assert "greeting" not in messages["gmail-m1"]
-    assert messages["gmail-m2"]["creatorId"] is None  # no +tag and no name: manager assigns it
+def test_sync_imports_into_inbox_and_flags_scams(monkeypatch):
+    db.upsert_creators([{"id": "ava-chen", "name": "Ava Chen", "aliasTag": "ava"}])
+    service = fake_service(monkeypatch, [DEAL, SCAM, HTML])
+    assert service.mail.sync(OWNER).message == "Synced 3 new messages."
+    messages = {m["original"]: m for m in db.list_messages()}
+    assert "$4,500" in messages["m1"]["message"]
+    assert not messages["m1"].get("risk")
+    assert messages["m2"]["risk"]
+    assert "We pay $2k" in messages["m3"]["message"]
+    assert messages["m1"]["creatorId"] == "ava-chen"
+    assert "greeting" not in messages["m1"]
+    assert messages["m2"]["creatorId"] is None
     assert {"ava-chen"} == {c["id"] for c in db.list_creators()}
 
 
-def test_sync_twice_creates_no_duplicates():
-    service = fake_service([DEAL, SCAM])
-    gmail.sync(service=service)
-    gmail.sync(service=service)
+def test_sync_twice_creates_no_duplicates(monkeypatch):
+    service = fake_service(monkeypatch, [DEAL, SCAM])
+    service.mail.sync(OWNER)
+    service.mail.sync(OWNER)
     assert len(db.list_messages()) == 2
 
 
-def test_status_when_not_connected(tmp_path):
-    assert gmail.status(tmp_path / "missing.json") == {"connected": False, "email": None}
+def test_status_when_not_connected():
+    status = Services(db.database).connections.status(OWNER)
+    assert not status.connected and not status.email
 
 
-def test_sync_endpoint_without_sign_in_returns_409(monkeypatch, tmp_path):
-    monkeypatch.setattr(gmail, "TOKEN_FILE", tmp_path / "missing.json")
-    monkeypatch.setattr(gmail, "load_credentials", lambda token_file=None: (_ for _ in ()).throw(
-        gmail.GmailNotConnected("Run python scripts/gmail_connect.py first.")))
+def test_sync_endpoint_requires_sign_in():
     with TestClient(app) as client:
-        response = client.post("/api/gmail/sync")
-    assert response.status_code == 409
-    assert "gmail_connect" in response.json()["detail"]
-
-def test_sync_keeps_ai_analysis_from_earlier_sync():
-    service = fake_service([DEAL])
-    gmail.sync(service=service)
-    inquiry_service.save_analysis({**db.get_message("gmail-m1"), "analyzed": True, "reply": "Saved reply"})
-    result = gmail.sync(service=service)
-    assert result["imported"] == 0 and result["skipped"] == 1
-    assert db.get_message("gmail-m1")["reply"] == "Saved reply"
+        response = client.post("/api/gmail/sync", headers={"X-Deal-Desk": "1"})
+    assert response.status_code == 401
+    assert "Sign in" in response.json()["detail"]
 
 
-def test_refresh_reimports_analyzed_messages():
-    service = fake_service([DEAL])
-    gmail.sync(service=service)
-    inquiry_service.save_analysis({**db.get_message("gmail-m1"), "analyzed": True})
-    assert gmail.sync(service=service, refresh=True)["imported"] == 1
+def test_sync_keeps_ai_analysis_from_earlier_sync(monkeypatch):
+    service = fake_service(monkeypatch, [DEAL])
+    service.mail.sync(OWNER)
+    message, = db.list_messages()
+    service.inquiries.save_analysis({**message, "analyzed": True, "reply": "Saved reply"})
+    assert service.mail.sync(OWNER).message == "Synced 0 new messages."
+    assert db.get_message(message["id"])["reply"] == "Saved reply"
+
+
+def test_refresh_imports_new_messages_on_existing_thread(monkeypatch):
+    service = fake_service(monkeypatch, [DEAL])
+    service.mail.sync(OWNER)
+    message, = db.list_messages()
+    service.inquiries.save_analysis({**message, "analyzed": True})
+    follow_up = {**DEAL, "id": "followup"}
+    assert service.mail.ingest(OWNER, MAILBOX, DEAL["threadId"], [DEAL, follow_up]) == 1
+    assert db.get_message(message["id"])["analyzed"]

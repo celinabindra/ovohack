@@ -6,61 +6,28 @@ from contextlib import closing, contextmanager
 from .db import Database
 
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS users (
- id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, name TEXT NOT NULL, password_hash TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS workspaces (
- id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES users(id), name TEXT NOT NULL,
- personal INTEGER NOT NULL, profile TEXT
-);
-CREATE TABLE IF NOT EXISTS sessions (
- digest TEXT PRIMARY KEY, user TEXT NOT NULL REFERENCES users(id), expires INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS challenges (
- digest TEXT PRIMARY KEY, email TEXT NOT NULL, purpose TEXT NOT NULL,
- expires INTEGER NOT NULL, UNIQUE(email,purpose)
-);
-CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, until INTEGER NOT NULL, count INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS invitations (
- digest TEXT PRIMARY KEY, workspace TEXT NOT NULL REFERENCES workspaces(id), creator TEXT NOT NULL,
- email TEXT NOT NULL, expires INTEGER NOT NULL, UNIQUE(workspace,creator)
-);
-CREATE TABLE IF NOT EXISTS memberships (
- workspace TEXT NOT NULL REFERENCES workspaces(id), creator TEXT NOT NULL,
- user TEXT NOT NULL REFERENCES users(id), PRIMARY KEY(workspace,creator), UNIQUE(workspace,user)
-);
-CREATE TABLE IF NOT EXISTS grants (
- workspace TEXT NOT NULL REFERENCES workspaces(id), inquiry TEXT NOT NULL,
- agency TEXT NOT NULL, creator TEXT NOT NULL, send INTEGER NOT NULL,
- PRIMARY KEY(workspace,inquiry,agency),
- FOREIGN KEY(agency,creator) REFERENCES memberships(workspace,creator) ON DELETE CASCADE
-);
-CREATE TABLE IF NOT EXISTS oauth_states (
- digest TEXT PRIMARY KEY, workspace TEXT NOT NULL, session TEXT NOT NULL REFERENCES sessions(digest) ON DELETE CASCADE,
- verifier TEXT NOT NULL, expires INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS mailboxes (
- workspace TEXT PRIMARY KEY REFERENCES workspaces(id), address TEXT NOT NULL UNIQUE,
- secret BLOB NOT NULL, label TEXT NOT NULL DEFAULT '', cursor TEXT, synced TEXT
-);
-"""
-
-
 class IdentityDatabase:
     def __init__(self, database: Database):
         self.database = database
         base = database.db_path("local")
         self.path = base.with_name(base.name + ".identity.sqlite3")
 
-    def initialize(self):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.connect() as conn:
-            conn.executescript(SCHEMA)
+    def provision(self, conn, wid, profile, name, email):
+        from .database.setup import migrate_schema, seed_workspace, starter
+
+        config = starter(conn)
+        with self.database.connect(wid, mode="rwc") as workspace:
+            migrate_schema(workspace, "workspace")
+            seed_workspace(workspace, *config)
+            if profile:
+                workspace.save_creator(dict(id=profile, name=name, address=email))
 
     @contextmanager
-    def connect(self):
-        with closing(sqlite3.connect(self.path, timeout=10)) as conn:
+    def connect(self, *, mode="rw"):
+        if mode == "rwc":
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+        url = self.path.resolve().as_uri() + "?mode=" + mode
+        with closing(sqlite3.connect(url, uri=True, timeout=10)) as conn:
             conn.row_factory = sqlite3.Row
             conn.execute("PRAGMA foreign_keys=ON")
             with conn:

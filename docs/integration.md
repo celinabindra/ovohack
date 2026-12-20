@@ -13,10 +13,13 @@ python -m pip install -e .
 npm ci
 ```
 
-Set the following environment variables in the API process. Keep secrets in a local secret store or process environment. This service reads environment variables directly.
+The editable install puts `dealdesk` in the active virtual environment. Start each command from the same directory. Settings load from the process environment and an optional local `.env` file, with process values taking precedence. Use [the example](../.env.example) as a starting point. Keep credentials out of version control.
 
 | Variable | Purpose |
 | --- | --- |
+| `DEALDESK_ENVIRONMENT` | Defaults to `development`. Production requires SMTP and an HTTPS browser origin. |
+| `DEALDESK_LOG_LEVEL` | One of `debug`, `info`, `warning` or `error`. Defaults to `info`. |
+| `DEALDESK_SEED_DIR` | Optional directory containing `inquiry.json` and `terms.json` for first installation. Defaults to the packaged definitions. |
 | `DEALDESK_ORIGIN` | Browser origin, default `http://localhost:5173`. Use exactly this origin in the browser and Google redirect settings. HTTPS enables the Secure cookie flag. |
 | `OVOHACK_DB` | SQLite filename prefix, default `data/ovohack.db`. Keep the directory outside the public web root. |
 | `SMTP_HOST`, `SMTP_FROM` | Required transactional sender for verification, password reset and invitations. |
@@ -30,11 +33,28 @@ Generate the key once if using Gmail, then retain it securely across restarts.
 $env:DEALDESK_MAIL_KEY = python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
-Start the backend. Disable URL logging to keep OAuth callback parameters out of logs. Apply the same precaution at any reverse proxy.
+## Install and run
+
+Configure the three Google settings together or leave them all blank. Development can start without SMTP. Verification, recovery and invitations then stay unavailable. The API disables access logs to keep OAuth parameters out of logs. Apply the same precaution at any reverse proxy.
 
 ```powershell
-python -m uvicorn backend.main:app --app-dir src --host 127.0.0.1 --port 8000 --no-access-log
+dealdesk install
+dealdesk status
+dealdesk run
 ```
+
+`dealdesk install` combines two steps. You can also run them independently.
+
+| Command | Effect |
+| --- | --- |
+| `dealdesk migrate` | Apply numbered SQL migrations to the identity database and registered workspace files. Each file tracks its own schema version. |
+| `dealdesk seed` | Validate and store the starter layout and template when missing. Complete setup of older workspaces without replacing published definitions, values or preferences. |
+| `dealdesk status` | Check storage and print workspace count and provider configuration. This command does no provisioning and makes no network calls. |
+| `dealdesk run` | Start the API on `127.0.0.1:8000`. Use `--host` or `--port` to override the binding. Startup checks readiness and stops on missing setup. |
+
+For an upgrade, stop writers, back up the identity file and all workspace databases together, then run `dealdesk install`. Each file commits independently, so rerun the command after fixing a failed step. A schema newer than this build requires a compatible application version. A standalone legacy file requires the explicit backup migration below.
+
+To customize a fresh deployment, copy both files from [defaults](../src/backend/defaults) and set `DEALDESK_SEED_DIR` before the first install. Both definitions must start at version 1. Registration provisions a workspace from the stored configuration and creates a profile only for a personal owner. Later edits to the files have no effect on stored configuration. Use Settings to publish changes inside a workspace.
 
 Run `npm run dev` in a second terminal. Open [Deal Desk](http://localhost:5173/inbox). Vite proxies `/api` to port 8000. Use the configured browser origin for all requests.
 
@@ -75,7 +95,11 @@ Administrators manage **Settings → Inquiry configuration**. **General** sets w
 
 Under **Commercial terms**, start with the current version, edit a draft, inspect the preview and supply a publication reason. New records inherit the published definition. Existing records stay pinned unless selected for migration. Resolve incompatible field mappings in the preview. A rollback republishes an earlier definition as a new version. It preserves prior snapshots.
 
-A definition can restrict availability with `inquiryTypes` and prefill an input with `defaultValue`. Groups support nested children and repeat unless `repeatable` is false. A complete default becomes the initial value on add. A currency-only default such as `{"amount":"","currency":"CAD"}` leaves the amount empty. Layout `defaults` supplies the fallback currency and duration unit, initially `USD` and `days`. Existing amounts keep their currency. An ambiguous email quote stays unresolved until the user chooses a currency.
+A definition can restrict availability with `inquiryTypes` and prefill an input with `defaultValue`. Groups support nested children and repeat unless `repeatable` is false. A complete default becomes the initial value on add. A currency-only default such as `{"amount":"","currency":"CAD"}` leaves the amount empty. Layout `defaults` supplies the fallback currency and duration unit, initially `USD` and `days`. Existing amounts keep their currency. New inquiries have no commercial entries until the user adds them.
+
+The inbox uses the server's summary for the pinned template. In Settings, choose a top-level Money field as the inbox offer. An optional second Money field can serve as the upper bound. Map date fields to publication or delivery, including within groups. The earliest verified date for each purpose appears in the inbox. A group can name its items. An option can mark paid usage for the creator's Playbook.
+
+For a special offer format, edit the relevant single-select choice in Settings. `{_offer} + {commission}` combines the mapped amount and the field whose key is `commission`. Placeholders refer only to top-level fields and contain no executable code. A blank format uses the mapped amount. Only verified flat amounts in matching currencies qualify for minimum comparisons. A boolean field can append a short suffix when selected.
 
 Use a `terms` command with `op: "decide"` and a list of `decisions`. Each references a published field by `key` and supplies its `entry`. An added term can start with state `unknown`. Known values must validate against the pinned definition. Manual edits require no source or reason. The API rejects inline `field` definitions.
 
@@ -93,13 +117,13 @@ Removing a term sets its entry status to `retired`. Undo sends `op: "restore"`, 
 Stop writers, back up the database directory and keep the original. A legacy SQLite file is never assigned to the first person to register. For an offline rehearsal, provide a new destination filename.
 
 ```powershell
-python scripts/migrate.py data/old.db data/upgrade-check.db
+dealdesk migrate data/old.db data/upgrade-check.db
 ```
 
 Inspect the counts, evidence, terms and history. Legacy text drafts require fresh review. For cutover, register the verified agency owner in a new unused workspace, stop the API and supply the same environment as the server. Use a fresh copy path and the actual owner email.
 
 ```powershell
-python scripts/migrate.py data/old.db data/cutover.db --agency-owner $env:AGENCY_OWNER
+dealdesk migrate data/old.db data/cutover.db --agency-owner $env:AGENCY_OWNER
 ```
 
 This operator command copies the source into the specified empty agency after validation. It refuses occupied destinations and pending sends. Use only data belonging to that agency. Reissue invitations and connect Gmail separately. The identity database is named `<OVOHACK_DB>.identity.sqlite3`. Each workspace has a sibling file containing its immutable ID. Back up the complete set together while writers are stopped.
@@ -110,22 +134,24 @@ Run `npm run contracts` after backend schema changes. Check the result with `npm
 
 ## Offline competition evaluation and export
 
-Keep competition files and databases separate from user workspaces. Install the optional model client with `python -m pip install -e ".[offline]"` only for offline model work. Run these commands after offline training and prediction. No running web server is needed.
+Keep competition files and databases separate from user workspaces. Install the optional model client with `python -m pip install -e ".[offline]"` only for offline model work. The raw dataset lives in `tools/offline/data/raw.json`. Run these commands from the repository root. No running web server is needed.
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
-python scripts/arena.py evaluate
-python scripts/arena.py export
+python tools/offline/arena.py train
+python tools/offline/arena.py predict
+python tools/offline/arena.py evaluate
+python tools/offline/arena.py export
 Get-FileHash arena\answers.json
 ```
 
-- `train` uses labeled `data/adaption/train.jsonl`. `predict` reads the prompt and optional ID from `data/adaption/test.jsonl`. It combines a local text classifier with extraction rules and validates results with `backend.models.analysis.Prediction`. Missing IDs use a stable prompt hash. Reference completions stay out of inference.
-- `data/runs/predictions.json` contains predictions, failures and per-record inference times. Correct invalid records and run `python scripts/arena.py retry` for missing predictions. Run `predict` again after changing a previously successful input or model. Use `--input` for a different JSONL file and a separate `--work` directory per run. Use the same inputs and directory for all downstream commands.
-- `evaluate` compares available labels and writes `data/runs/evaluation.json`. `load` imports successful predictions into SQLite with sample timestamps and creator addresses. Human edits are stored separately. `export` reads the saved predictions independently of the inbox and rejects failures, missing IDs or duplicates. `--output` selects a different destination.
+- `train` uses labeled `tools/offline/data/adaption/train.jsonl`. `predict` reads the prompt and optional ID from `tools/offline/data/adaption/test.jsonl`. It combines a local text classifier with extraction rules and validates results with `backend.models.analysis.Prediction`. Missing IDs use a stable prompt hash. Reference completions stay out of inference.
+- `tools/offline/runs/predictions.json` contains predictions, failures and per-record inference times. Correct invalid records and run `python tools/offline/arena.py retry` for missing predictions. Run `predict` again after changing a previously successful input or model. Use `--input` for a different JSONL file and a separate `--work` directory per run. Use the same inputs and directory for all downstream commands.
+- `evaluate` compares available labels and writes `tools/offline/runs/evaluation.json`. `load` imports successful predictions into `inbox.db` in the run directory, independent of `OVOHACK_DB`. Human edits are stored separately. `export` reads the saved predictions independently of the inbox and rejects failures, missing IDs or duplicates. `--output` selects a different destination.
 - `arena/answers.json` uses the **provisional local schema**, an array of objects with `id` and the twelve prediction fields. Confirm the official kit, input split, allowed fields, ID rules, packaging and validator before submitting. Treat local matches and inference times separately from Arena scores and human review time.
 
 ### Local validation on December 19, 2026
 
-The supplied Adaption split produced 200 predictions with no processing failures. Exact matches out of 200 were 149 for category, 138 for risk, 131 for budget, 125 for brand and 111 for priority. Predictions omitted 83 budgets and four brand names. Compare individual errors in `data/runs/evaluation.json` before relying on any field. These figures are a development baseline on the examples used to refine the rules.
+The supplied Adaption split produced 200 predictions with no processing failures. Exact matches out of 200 were 149 for category, 138 for risk, 131 for budget, 125 for brand and 111 for priority. Predictions omitted 83 budgets and four brand names. Compare individual errors in `tools/offline/runs/evaluation.json` before relying on any field. These figures are a development baseline on the examples used to refine the rules.
 
 The median local inference took 0.617 ms per record. In a separate automated browser run with the writing assistant disabled, opening Inbox from Settings, selecting #1195, filling a prepared reply, reviewing and approving it took 1.005 seconds through **API · Saved**. That timing excludes human reading and writing. The approval survived reload. Repeating the import kept 200 records and exporting before and after the edit gave identical files.

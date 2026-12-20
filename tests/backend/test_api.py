@@ -2,7 +2,7 @@ import json
 
 import pytest
 from fastapi.testclient import TestClient
-from seed import SEED_DIR, load_seed
+from seed import SEED_DIR, install_storage, load_seed
 
 from backend.main import app
 
@@ -11,7 +11,7 @@ SEED_COUNT = len(json.loads((SEED_DIR / "conversations.json").read_text()))
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("OVOHACK_DB", str(tmp_path / "test.db"))
+    install_storage(tmp_path, monkeypatch)
     monkeypatch.setenv("OVOHACK_LOCAL", "1")
     monkeypatch.delenv("OVOHACK_ACCOUNTS", raising=False)
     load_seed()
@@ -234,7 +234,7 @@ def test_template_versions_and_migration(client):
 def test_migrate_copy_preserves_original_and_removes_legacy_approval(client, tmp_path):
     import sqlite3
 
-    from migrate import migrate
+    from backend.database.migrate import migrate
 
     from backend import db
 

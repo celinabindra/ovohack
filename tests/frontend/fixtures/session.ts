@@ -3,13 +3,12 @@ import profiles from "./data/creators.json" with { type: "json" };
 import conversations from "./data/conversations.json" with { type: "json" };
 import analyses from "./data/analyses.json" with { type: "json" };
 import replies from "./data/replies.json" with { type: "json" };
-import { projectEdit } from "../../../src/frontend/inbox/projectEdit.ts";
+import { projectEdit } from "./projectEdit.ts";
 import defaults from "../../../src/backend/defaults/inquiry.json" with { type: "json" };
 import standard from "../../../src/backend/defaults/terms.json" with { type: "json" };
-import { applyEdit, checkpoint } from "../../../src/frontend/inbox/applyEdit.ts";
+import { applyEdit, checkpoint } from "./applyEdit.ts";
 import { inbox as project } from "../../../src/frontend/inbox/buildInbox.ts";
-import { initialTerms } from "../../../src/frontend/inbox/termValues.ts";
-import { standardDefaults } from "../../../src/frontend/models/api.generated.ts";
+import { initialTerms, mentions, offer } from "./termValues.ts";
 import type { Changes, Edit } from "../../../src/frontend/models/inquiry.ts";
 import type { InquiryLayout } from "../../../src/frontend/models/templateConfiguration.ts";
 import type { PanePreferences } from "../../../src/frontend/models/workspace.ts";
@@ -40,7 +39,7 @@ const messages = conversations.map((message) => ({
 }));
 const roster = profiles.map((profile) => ({
   ...profile,
-  minimumCurrency: standardDefaults.currency,
+  minimumCurrency: defaults.defaults.currency,
   tone: "",
   organicOnly: false,
   approvalRequired: false,
@@ -87,7 +86,20 @@ function workspace(data, solo) {
   };
 }
 export function inbox(data, solo = false) {
-  return project(workspace(data, solo), solo, data.independent);
+  const page = workspace(data, solo);
+  const edits = {};
+  const quotes = {};
+  for (const message of page.messages) {
+    const edit = page.edits[message.id];
+    const kind = edit.attributes?.type ?? message.kind;
+    const summary = offer(edit.commercial, kind, page.layout.defaults.currency);
+    quotes[message.id] = mentions(edit.commercial, message, edit.inbound, kind);
+    edits[message.id] = { ...edit, summary: {
+      parts: [summary.verifiedOffer], flatFee: summary.flatFee, publication: "",
+      delivery: quotes[message.id].deliveryDate, paidUsage: false, notApplicable: false,
+    } };
+  }
+  return project({ ...page, edits }, solo, data.independent).map((m) => ({ ...m, fee: m.verifiedOffer, ...quotes[m.id] }));
 }
 export function workspaceUser(data: WorkspaceData, solo: boolean) {
   const creator = data.profiles.find((p) => p.id === data.users.creator.profileId)!;

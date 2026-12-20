@@ -1,12 +1,12 @@
 """Measure how accurate the AI is on held-out Adaption test emails.
 
 Run from the repo root:
-    python scripts/evaluate.py            # 30 test emails with the AI
-    python scripts/evaluate.py -n 100     # more emails
-    python scripts/evaluate.py --rules    # the rules-only backup, no API calls
+    python tools/offline/evaluate.py            # 30 test emails with the AI
+    python tools/offline/evaluate.py -n 100     # more emails
+    python tools/offline/evaluate.py --rules    # the rules-only backup, no API calls
 
-Uses the test split (data/adaption/test.jsonl) that never goes into the inbox,
-so the score is honest. Writes every prediction to data/adaption/eval_results.json.
+Reads tools/offline/data/adaption/test.jsonl and writes predictions to
+tools/offline/runs/eval_results.json.
 """
 
 import argparse
@@ -14,7 +14,8 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+OFFLINE = Path(__file__).resolve().parent
+ROOT = OFFLINE.parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from backend.services import analysis_service as ai  # noqa: E402
@@ -22,9 +23,9 @@ from backend.adaption import (  # noqa: E402
     COMPLETION_KEYS, PROMPT_KEYS, _first, parse_completion, parse_creator, parse_email, read_rows, split_rows,
 )
 
-TEST_FILE = ROOT / "data" / "adaption" / "test.jsonl"
-RAW_FILE = ROOT / "data" / "raw.json"
-OUT = ROOT / "data" / "adaption" / "eval_results.json"
+TEST_FILE = OFFLINE / "data" / "adaption" / "test.jsonl"
+RAW_FILE = OFFLINE / "data" / "raw.json"
+OUT = OFFLINE / "runs" / "eval_results.json"
 
 
 def test_rows() -> list[dict]:

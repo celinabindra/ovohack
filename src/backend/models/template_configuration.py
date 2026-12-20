@@ -5,10 +5,14 @@ from .term_fields import MappingEntry, Template, TermDefaults, TermField
 
 
 class Layout(Strict):
-    defaults: TermDefaults | MISSING = MISSING
+    defaults: TermDefaults
     version: int = Field(ge=1)
     types: list[str]
     summaries: dict[str, list[str]]
+
+
+class LayoutUpdate(Layout):
+    defaults: TermDefaults | MISSING = MISSING
 
 
 class Draft(Strict):

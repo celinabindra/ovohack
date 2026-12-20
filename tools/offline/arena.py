@@ -7,11 +7,14 @@ import time
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+OFFLINE = Path(__file__).resolve().parent
+ROOT = OFFLINE.parents[1]
+RUNS = OFFLINE / "runs"
 sys.path.insert(0, str(ROOT / "src"))
 
-from backend import db
 from backend.adaption import COMPLETION_KEYS, _first, parse_completion, read_rows
+from backend.config import Settings
+from backend.db import Database
 from backend.models.analysis import Prediction
 from backend.prediction import predict, raw, save_json, to_inbox, train
 
@@ -93,8 +96,11 @@ def evaluate(rows, predictions):
     }
 
 
-def load(rows, predictions):
-    db.init_db()
+def load(rows, predictions, work=RUNS):
+    from backend.services.graph import Services
+
+    database = Database(Settings(ovohack_db=work / "inbox.db"))
+    database.init_db()
     messages, creators = [], {}
     for index, row in enumerate(rows, 1):
         try:
@@ -108,8 +114,8 @@ def load(rows, predictions):
             messages.append(message)
         except (ValueError, TypeError, AttributeError) as exc:
             print(f"Skipped row {index}: {exc}")
-    db.upsert_creators(list(creators.values()))
-    return db.upsert_messages(messages)
+    database.upsert_creators(list(creators.values()))
+    return Services(database).inquiries.import_messages(messages)
 
 
 if __name__ == "__main__":
@@ -118,13 +124,13 @@ if __name__ == "__main__":
         "action", choices=["train", "predict", "retry", "evaluate", "export", "load"]
     )
     parser.add_argument("--input", type=Path)
-    parser.add_argument("--work", type=Path, default=ROOT / "data" / "runs")
+    parser.add_argument("--work", type=Path, default=RUNS)
     parser.add_argument("--output", type=Path, default=ROOT / "arena" / "answers.json")
     args = parser.parse_args()
     training = args.action == "train"
     rows = inputs(
         args.input
-        or ROOT / "data" / "adaption" / ("train.jsonl" if training else "test.jsonl")
+        or OFFLINE / "data" / "adaption" / ("train.jsonl" if training else "test.jsonl")
     )
     weights, saved = args.work / "model.json", args.work / "predictions.json"
     if training:
@@ -147,7 +153,7 @@ if __name__ == "__main__":
         run = json.loads(saved.read_text(encoding="utf-8"))
         preds = run["predictions"]
         if args.action == "load":
-            print(load(rows, preds), "inquiries loaded.")
+            print(load(rows, preds, args.work), "inquiries loaded.")
         elif args.action == "evaluate":
             report = evaluate(rows, preds)
             save_json(args.work / "evaluation.json", report)

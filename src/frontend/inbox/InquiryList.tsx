@@ -26,7 +26,6 @@ const optionalColumns = [
   "Reply status",
   "Publication date",
   "Delivery deadline",
-  "Deliverables",
   "Created date",
 ];
 
@@ -35,7 +34,7 @@ export function extraColumns(records: Inquiry[]) {
   for (const { commercial } of records) {
     const offer = offerField(commercial.template.fields);
     for (const field of commercial.template.fields) {
-      if (!field.retired && field !== offer && !["publication", "deliverables"].includes(field.key))
+      if (!field.retired && field !== offer && !field.dateRole)
         extra.set("term:" + field.key, field.label);
     }
   }
@@ -82,18 +81,17 @@ export function ColumnChooser({
   );
 }
 
-function Mention({ value, showSource = true }: { value: string; showSource?: boolean }) {
+function Mention({ value }: { value: string }) {
   return (
     <span className="mention" title="Quoted from the email. Verify in Commercial terms.">
       {value}
-      {showSource && <small> In email</small>}
+      <small> In email</small>
     </span>
   );
 }
 
 function Offer({ m }: { m: Inquiry }) {
   if (m.verifiedOffer) return <b>{m.verifiedOffer}</b>;
-  if (m.mentionedOffer) return <Mention value={m.mentionedOffer} showSource={false} />;
   return <span className="offerNote">{missingOfferLabel(m)}</span>;
 }
 
@@ -116,15 +114,15 @@ function cell(m: Inquiry, key: string) {
     case "Reply status":
       return replyStatus(m);
     case "Publication date":
-      return m.date || (m.publicationMention && <Mention value={m.publicationMention} />);
+      return m.date;
     case "Delivery deadline":
-      return m.deliveryDate || (m.deliveryMention && <Mention value={m.deliveryMention} />);
+      return m.deliveryDate;
     case "Last email":
       return <MailTime date={m.lastActivity} compact />;
     case "Created date":
       return <MailTime date={m.received} compact />;
     default: {
-      const fieldKey = key === "Deliverables" ? "deliverables" : key.slice(5);
+      const fieldKey = key.slice(5);
       const p = currentTerms(m.commercial);
       const field = activeFields(p, m.kind).find((f) => f.key === fieldKey);
       const entry = p.entries[fieldKey];

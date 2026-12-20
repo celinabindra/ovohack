@@ -2,6 +2,7 @@ import json
 
 import pytest
 from fastapi.testclient import TestClient
+from seed import install_storage
 
 from backend import db
 from backend.services import analysis_service as ai
@@ -51,7 +52,7 @@ class FakeClient:
 @pytest.fixture(autouse=True)
 def isolated(tmp_path, monkeypatch):
     """Temporary database, and never call the real API from tests."""
-    monkeypatch.setenv("OVOHACK_DB", str(tmp_path / "test.db"))
+    install_storage(tmp_path, monkeypatch)
     monkeypatch.setenv("OVOHACK_LOCAL", "1")
     monkeypatch.delenv("OVOHACK_ACCOUNTS", raising=False)
 

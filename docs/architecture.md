@@ -18,7 +18,7 @@ is pending. The server confirms what was saved and who may access it.
 
 Define request and response models in Pydantic. Run `npm run contracts` to
 generate [api.generated.ts](../src/frontend/models/api.generated.ts) from
-FastAPI's OpenAPI document and packaged defaults.
+FastAPI's OpenAPI document and the supported currency registry.
 The generated types describe the supported field shapes. Each workspace's
 published configuration supplies the actual term names, options and defaults.
 Adding a term that uses an existing control should require no frontend changes.
@@ -55,6 +55,13 @@ checks access and persists the result of [WorkflowEngine](../src/backend/workflo
 [inquiryWorkflow.ts](../src/frontend/inbox/inquiryWorkflow.ts) chooses the next action.
 
 ## Startup and request flow
+
+[The CLI](../src/backend/cli.py) loads [typed deployment settings](../src/backend/config.py).
+`dealdesk install` applies [versioned migrations](../src/backend/database/migrations)
+and stores a validated starter configuration in the identity database.
+A verified owner registration provisions one workspace with its own copy.
+The API checks storage at startup. Normal requests open existing files and
+load published settings from SQLite.
 
 FastAPI's lifespan in `src/backend/main.py` creates `app.state.services`.
 Follow the constructors in [services/graph.py](../src/backend/services/graph.py) to trace dependencies.
@@ -114,8 +121,9 @@ Bcc on each draft version. Suggestions use visible participants in the thread.
 Reply all uses only the latest incoming sender, To and Cc, excluding the
 current and original mailboxes and prior sending identities.
 The original sender and message remain the source for correspondence and risk
-checks. Quoted amounts and dates are display hints. Only verified offers are
-eligible for ranking and rate comparisons.
+checks. The backend derives offer parts, dates and paid usage from verified
+entries in the pinned template. React formats money and renders the result.
+Only verified flat amounts qualify for ranking and rate comparisons.
 
 `backend/defaults/inquiry.json` seeds shared type choices and summary field order.
 The API versions the workspace layout

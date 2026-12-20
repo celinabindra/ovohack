@@ -2,7 +2,6 @@
 import base64
 import hashlib
 import json
-import os
 import secrets
 import sqlite3
 import time
@@ -22,16 +21,16 @@ SCOPES = {"https://www.googleapis.com/auth/gmail.readonly", "https://www.googlea
 
 
 class MailboxService:
-    def __init__(self, access, origin):
+    def __init__(self, access, settings):
         self.access = access
         self.db = access.db
-        self.origin = origin
-        self.client = os.getenv("GOOGLE_CLIENT_ID")
-        self.secret = os.getenv("GOOGLE_CLIENT_SECRET")
-        key = os.getenv("DEALDESK_MAIL_KEY")
+        self.origin = settings.dealdesk_origin
+        self.client = settings.google_client_id
+        self.secret = settings.google_client_secret.get_secret_value() if settings.google_client_secret else None
+        key = settings.dealdesk_mail_key.get_secret_value() if settings.dealdesk_mail_key else None
         self.cipher = Fernet(key) if key else None
         self.configured = bool(self.client and self.secret and self.cipher)
-        self.redirect = origin + "/api/gmail/callback"
+        self.redirect = self.origin + "/api/gmail/callback"
 
     def require_config(self):
         if not self.configured:

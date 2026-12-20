@@ -8,8 +8,8 @@ import {
   workflow,
 } from "../../src/frontend/inbox/inquiryWorkflow.ts";
 import { tabs } from "../../src/frontend/models/inquiry.ts";
-import { initialTerms as initialize, mentions } from "../../src/frontend/inbox/termValues.ts";
-import { applyEdit } from "../../src/frontend/inbox/applyEdit.ts";
+import { initialTerms as initialize, mentions } from "./fixtures/termValues.ts";
+import { applyEdit } from "./fixtures/applyEdit.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import inquiries from "./fixtures/data/conversations.json" with { type: "json" };

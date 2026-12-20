@@ -10,58 +10,21 @@ from .field_validator import FieldValidator
 
 
 class CommercialTerms:
-    def __init__(self, validator: FieldValidator, legacy_offer: str):
+    def __init__(self, validator: FieldValidator):
         self.validator = validator
-        self.legacy_offer = legacy_offer
 
     def offer(self, fields):
-        mapped = any("isOffer" in f for f in fields)
         return next((f["key"] for f in fields if f["type"] == "money" and not f.get("retired")
-                     and (f.get("isOffer") if mapped else f["key"] == self.legacy_offer)), None)
+                     and f.get("isOffer")), None)
 
     def initial(self, template, messages):
         fields = template["fields"]
         self.validator.validate(fields)
         return {m["id"]: {"template": template, "history": [{
             "actor": "Deal Desk", "at": m["received"], "reason": "Original inquiry",
-            "revision": 0, "entries": self.suggestions(m, fields) if not m.get("failed") else {},
+            "revision": 0, "entries": {},
             "fields": fields, "version": template["version"],
         }]} for m in messages}
-
-    def suggestions(self, message, fields):
-        available = {f["key"]: f for f in fields if not f.get("retired") and f.get("extraction", True)}
-        entries = {}
-
-        def suggest(key, raw, value=None):
-            if not raw or key not in available:
-                return
-            entry = {"status": "suggested", "state": "known" if value else "unknown", "raw": raw}
-            if value:
-                entry["value"] = value
-            text = message["message"]
-            index = text.lower().find(raw.lower())
-            if index >= 0:
-                entry["source"] = {"kind": "email", "messageId": message["id"],
-                                   "quote": text[index:index + len(raw)]}
-            entries[key] = entry
-
-        fee = message.get("fee") or ""
-        match = re.fullmatch(r"(?:(?:([A-Z]{3})\s+|\$\s*)([\d,]+(?:\.\d+)?)|([\d,]+(?:\.\d+)?)\s+([A-Z]{3}))", fee)
-        amount = None
-        if match:
-            code = match[1] or match[4] or ""
-            if not code or code in self.validator.currencies:
-                amount = {"amount": (match[2] or match[3]).replace(",", ""), "currency": code}
-        suggest(self.offer(fields), fee, amount)
-        work = message.get("work")
-        suggest("deliverables", work, [{"id": message["id"] + "-work", "values": {"item": work}}])
-        suggest("publication", message.get("date"))
-        rights = message.get("rights")
-        options = available.get("rights", {}).get("options", [])
-        suggest("rights", rights, next((o["id"] for o in options if o["label"] == rights), None))
-        suggest("exclusivity", message.get("exclusive"), message.get("exclusive"))
-        suggest("payment", message.get("payment"), message.get("payment"))
-        return entries
 
     def active(self, revision, kind):
         values = {k: t.get("value") for k, t in revision["entries"].items()
@@ -84,6 +47,80 @@ class CommercialTerms:
                 return value["amount"] + " " + (value["currency"] or "· currency unknown")
             return value["count"] + " " + value["unit"]
         return "Unknown"
+
+    def summary(self, record, kind):
+        """Project only verified values from the pinned definition into the inbox."""
+        current = record["history"][-1]
+        entries = current["entries"]
+        values = {k: t["value"] for k, t in entries.items()
+                  if t["state"] == "known" and t["status"] == "verified" and "value" in t}
+        fields = {f["key"]: f for f in current["fields"]
+                  if "inquiryTypes" not in f or kind in f["inquiryTypes"]}
+        active = {f["key"]: f for f in self.validator.visible(fields, values)}
+        key = self.offer(current["fields"])
+        base = values.get(key) if key in active else None
+        dates = {"publication": [], "delivery": []}
+        paid = False
+
+        def collect(fields, data):
+            nonlocal paid
+            for f in fields:
+                v = data.get(f["key"])
+                if not v:
+                    continue
+                if f.get("dateRole"):
+                    dates[f["dateRole"]].append(v)
+                for option in f.get("options", []):
+                    if option.get("paidUsage") and option["id"] in (v if isinstance(v, list) else [v]):
+                        paid = True
+                if f["type"] == "group":
+                    children = {c["key"]: c for c in f["children"]}
+                    for row in v:
+                        collect(self.validator.visible(children, row["values"]), row["values"])
+
+        collect(active.values(), values)
+        fmt = None
+        applicable = key in active and entries.get(key, {}).get("state") != "not_applicable"
+        for name, f in active.items():
+            for option in f.get("options", []):
+                if not option.get("offerFormat") or option.get("retired"):
+                    continue
+                if entries.get(name, {}).get("state") == "not_applicable":
+                    applicable = False
+                if option["id"] == values.get(name):
+                    fmt = option["offerFormat"]
+        parts = self.format_offer(fmt or "{_offer}", key, active, values) if applicable or fmt else []
+        if parts:
+            for name, f in active.items():
+                if f.get("offerSuffix") and values.get(name) == "yes":
+                    parts.append(" " + f["offerSuffix"])
+        return dict(parts=parts, flatFee=base if applicable and not fmt else None,
+                    publication=min(dates["publication"], default=""),
+                    delivery=min(dates["delivery"], default=""),
+                    paidUsage=paid, notApplicable=not applicable and not fmt)
+
+    def format_offer(self, fmt, offer_key, fields, values):
+        parts = []
+        currencies = set()
+        for i, part in enumerate(re.split(r"\{(\w+)\}", fmt)):
+            if i % 2 == 0:
+                if part:
+                    parts.append(part)
+                continue
+            key = offer_key if part == "_offer" else part
+            if key not in fields or key not in values:
+                return []
+            field, value = fields[key], values[key]
+            if field["type"] == "money":
+                if not value.get("currency"):
+                    return []
+                currencies.add(value["currency"])
+                parts.append(value)
+            elif field["type"] == "number":
+                parts.append(value)
+            else:
+                parts.append(self.describe(field, value)[:42])
+        return ["Multiple currencies"] if len(currencies) > 1 else parts
 
     def revise(self, record, command, actor, sources, at, kind):
         history = record["history"]
@@ -146,8 +183,9 @@ class CommercialTerms:
         if not changes or seen - active:
             raise HTTPException(422, "Choose changed terms available for this inquiry.")
         values = {k: t.get("value") for k, t in entries.items() if k in active and t["status"] == "verified"}
-        low, high = values.get(self.offer(old["fields"])), values.get("upper_fee")
-        if (values.get("basis") == "range" and isinstance(low, dict) and isinstance(high, dict)
+        low = values.get(self.offer(old["fields"]))
+        high = next((values.get(k) for k, f in fields.items() if f.get("isOfferUpper")), None)
+        if (isinstance(low, dict) and isinstance(high, dict)
                 and low.get("currency") and low["currency"] == high.get("currency")
                 and Decimal(low["amount"]) > Decimal(high["amount"])):
             raise HTTPException(422, "The upper bound is below the lower bound.")

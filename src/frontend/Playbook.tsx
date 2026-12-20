@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Button, Select } from "./components/ui";
-import { currencies, standardDefaults } from "./models/api.generated";
+import { currencies } from "./models/api.generated";
 import { hasPending } from "./services/editQueue";
 import { readWorkspace, request } from "./services/apiClient";
 import { connectWorkspace, useWorkspaceData } from "./services/workspaceStore";
@@ -113,7 +113,7 @@ export function Playbook() {
           <label>Minimum fee<input type="number" min="0" step="any" required name="minimum" defaultValue={profile.minimum} /></label>
           <label>
             Currency
-            <Select name="currency" defaultValue={profile.minimumCurrency ?? layout.defaults?.currency ?? standardDefaults.currency}>
+            <Select name="currency" defaultValue={profile.minimumCurrency ?? layout.defaults.currency}>
               {currencies.map((code) => <option key={code}>{code}</option>)}
             </Select>
           </label>

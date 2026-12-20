@@ -13,39 +13,48 @@
         },
         {
           "id": "hybrid",
-          "label": "Hybrid"
+          "label": "Hybrid",
+          "offerFormat": "{_offer} + {commission}"
         },
         {
           "id": "affiliate",
-          "label": "Affiliate"
+          "label": "Affiliate",
+          "offerFormat": "{commission} commission"
         },
         {
           "id": "gift",
-          "label": "Gift"
+          "label": "Gift",
+          "offerFormat": "Gifted"
         },
         {
           "id": "retainer",
-          "label": "Retainer"
+          "label": "Retainer",
+          "offerFormat": "{_offer}/month"
         },
         {
           "id": "performance",
-          "label": "Performance"
+          "label": "Performance",
+          "offerFormat": "{payout} per {threshold} {metric}"
         },
         {
           "id": "licensing",
-          "label": "Licensing"
+          "label": "Licensing",
+          "offerFormat": "{_offer} for {license_length}"
         },
         {
           "id": "event",
-          "label": "Event"
+          "label": "Event",
+          "offerFormat": "{_offer}"
         },
         {
           "id": "range",
-          "label": "Range"
+          "label": "Range",
+          "offerFormat": "{_offer}–{upper_fee}"
         },
         {
           "id": "other",
-          "label": "Other"
+          "label": "Other",
+          "offerFormat": "{other}"
         }
       ]
     },
@@ -86,7 +95,8 @@
             ]
           }
         ]
-      }
+      },
+      "isOfferUpper": true
     },
     {
       "key": "deliverables",
@@ -104,20 +114,23 @@
         {
           "key": "deadline",
           "label": "Due date",
-          "type": "date"
+          "type": "date",
+          "dateRole": "delivery"
         },
         {
           "key": "rights",
           "label": "Item rights",
           "type": "short_text"
         }
-      ]
+      ],
+      "itemLabel": "deliverable"
     },
     {
       "key": "publication",
       "label": "First publication",
       "type": "date",
-      "required": true
+      "required": true,
+      "dateRole": "publication"
     },
     {
       "key": "rights",
@@ -131,7 +144,8 @@
         },
         {
           "id": "paid_ads",
-          "label": "Paid ads"
+          "label": "Paid ads",
+          "paidUsage": true
         },
         {
           "id": "none",
@@ -272,7 +286,7 @@
       "label": "Additional fee",
       "type": "money",
       "required": true,
-      "min": 0.000001,
+      "min": 1e-06,
       "when": {
         "all": [
           {
@@ -638,7 +652,8 @@
             ]
           }
         ]
-      }
+      },
+      "offerSuffix": "+ travel"
     },
     {
       "key": "lodging",

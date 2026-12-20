@@ -1,7 +1,5 @@
 import { workflow } from "./inquiryWorkflow.ts";
-import { currentTerms, mentions, offer, valuesOf, missingTerms } from "./termValues.ts";
-import { describe } from "./termFieldRules.ts";
-import { standardDefaults } from "../models/api.generated.ts";
+import { formatOffer } from "./termValues.ts";
 import { mailboxes } from "./recipients.ts";
 import type { WorkspaceData } from "../models/workspace.ts";
 import type { Inquiry } from "../models/inquiry.ts";
@@ -22,20 +20,13 @@ export function inbox(
     const creator = profile?.name ?? "";
     const minimum = profile?.minimum;
     const commercial = edit.commercial!;
-    const current = currentTerms(commercial);
     const kind = message.kind === "Spam" && edit.junk === false ? "" : message.kind ?? "";
     const inquiryType = edit.attributes?.type ?? kind;
-    const values = valuesOf(current, true, inquiryType);
-    const value = (k: string) =>
-      describe(
-        current.fields.find((f) => f.key === k)!,
-        values[k],
-      );
-    const summary = offer(commercial, inquiryType, layout?.defaults?.currency);
-    const minimumCurrency = profile?.minimumCurrency ?? layout.defaults?.currency ?? standardDefaults.currency;
+    const summary = edit.summary;
+    const minimumCurrency = profile?.minimumCurrency ?? layout.defaults.currency;
     const { flatFee } = summary;
     const comparable = minimum !== undefined && minimum > 0 && flatFee?.currency === minimumCurrency;
-    const rightsConflict = !!profile?.organicOnly && values.rights === "paid_ads";
+    const rightsConflict = !!profile?.organicOnly && summary.paidUsage;
     const low = comparable && Number(flatFee.amount) < minimum;
     const risk =
       edit.inbound
@@ -47,7 +38,6 @@ export function inbox(
     const brand = edit.attributes?.brand ?? message.brand;
     const contact = edit.attributes?.contact ?? message.sender;
     const canHandle = !solo || independent;
-    const missing = missingTerms(current, inquiryType);
     const received = new Date(message.received);
     return {
       ...message,
@@ -91,16 +81,13 @@ export function inbox(
       rightsConflict,
       creatorTone: profile?.tone ?? "",
       commercial,
-      ...summary,
-      ...mentions(commercial, { ...message, sentAt: message.received }, edit.inbound, inquiryType),
+      verifiedOffer: formatOffer(summary),
+      amount: flatFee?.currency === layout.defaults.currency ? Number(flatFee.amount) : -1,
       brand,
       contact,
       comparable,
-      work: value("deliverables"),
-      date: value("publication"),
-      rights: value("rights"),
-      exclusive: value("exclusivity"),
-      payment: value("payment"),
+      deliveryDate: summary.delivery,
+      date: summary.publication,
       low,
       kind: inquiryType,
       risk,
@@ -114,7 +101,6 @@ export function inbox(
         : !delivery?.enabled && edit.approval?.status === "approved" && !solo
           ? { nextAction: "Approved · Not sent", reason: "The reviewed reply is saved. Delivery is off." }
           : {}),
-      missing: missing.map((f) => f.label.toLowerCase()),
       received,
       lastActivity: new Date(
         Math.max(

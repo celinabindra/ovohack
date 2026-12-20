@@ -3,7 +3,7 @@ import { Select } from "./components/ui";
 import { FieldSettings, newField } from "./FieldSettings";
 import InquiryLayoutSettings from "./InquiryLayoutSettings";
 import { offerField, validateFields } from "./inbox/termFieldRules";
-import { standardDefaults, types } from "./models/api.generated";
+import { types } from "./models/api.generated";
 import { setInquiryLayout } from "./services/workspaceStore";
 import { request } from "./services/apiClient";
 import { hasPending } from "./services/editQueue";
@@ -50,12 +50,12 @@ function InquiryTypes({ types, selected }: { types: string[]; selected?: string[
 function TermDefinition({
   field,
   inquiryTypes,
-  defaults = standardDefaults,
+  defaults,
   update,
 }: {
   field: Field;
   inquiryTypes: string[];
-  defaults?: TermDefaults;
+  defaults: TermDefaults;
   update: (field: Field) => void;
 }) {
   const [draft, setDraft] = useState(field);
@@ -269,7 +269,7 @@ export default function TemplateSettings({
                       value={offerField(fields)?.key ?? ""}
                       onChange={(e) => {
                         edit(pretty(fields.map((f) =>
-                          f.type === "money" ? { ...f, isOffer: f.key === e.target.value } : f,
+                          f.type === "money" ? { ...f, isOffer: f.key === e.target.value, isOfferUpper: f.key === e.target.value ? undefined : f.isOfferUpper } : f,
                         )));
                         setPreview(undefined);
                       }}
@@ -279,7 +279,7 @@ export default function TemplateSettings({
                         <option key={f.key} value={f.key}>{f.label}</option>,
                       )}
                     </Select>
-                    <small>Used for fee suggestions, offer sorting and Playbook comparisons.</small>
+                    <small>Used for inbox amounts, sorting and Playbook comparisons.</small>
                   </label>
                 )}
                 {fields.length ? (
@@ -369,7 +369,7 @@ export default function TemplateSettings({
                       ))}
                     </Select>
                   </label>
-                  <FieldSettings field={added} defaults={config.layout.defaults ?? standardDefaults} change={setAdded} />
+                  <FieldSettings field={added} defaults={config.layout.defaults} change={setAdded} />
                   <label>
                     Show when
                     <Select value={parent} onChange={(e) => setParent(e.target.value)}>

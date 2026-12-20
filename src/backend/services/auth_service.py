@@ -1,6 +1,5 @@
 """Cookie sessions, single-use email verification and credential recovery."""
 import hashlib
-import os
 import secrets
 import smtplib
 import ssl
@@ -31,12 +30,13 @@ def clean(value):
 
 
 class TransactionalMail:
-    def __init__(self):
-        self.origin = os.getenv("DEALDESK_ORIGIN", "http://localhost:5173").rstrip("/")
+    def __init__(self, settings):
+        self.settings = settings
+        self.origin = settings.dealdesk_origin
 
     def send(self, email, subject, purpose, token):
-        host = os.getenv("SMTP_HOST")
-        sender = os.getenv("SMTP_FROM")
+        host = self.settings.smtp_host
+        sender = self.settings.smtp_from
         if not host or not sender:
             raise HTTPException(503, "Configure the application's SMTP sender first.")
         mail = EmailMessage()
@@ -45,15 +45,15 @@ class TransactionalMail:
             f"{subject}\n\n{self.origin}/inbox#{purpose}={token}\n\n"
             "Open this single-use link in your browser. If you did not expect this email, ignore it."
         )
-        port = int(os.getenv("SMTP_PORT", "587"))
+        port = self.settings.smtp_port
         context = ssl.create_default_context()
         try:
             with (smtplib.SMTP_SSL(host, port, timeout=15, context=context) if port == 465
                   else smtplib.SMTP(host, port, timeout=15)) as smtp:
                 if port != 465:
                     smtp.starttls(context=context)
-                if os.getenv("SMTP_USER"):
-                    smtp.login(os.environ["SMTP_USER"], os.getenv("SMTP_PASSWORD", ""))
+                if self.settings.smtp_user:
+                    smtp.login(self.settings.smtp_user, self.settings.smtp_password.get_secret_value())
                 smtp.send_message(mail)
         except (OSError, smtplib.SMTPException) as exc:
             raise HTTPException(503, "Could not deliver the email. Check SMTP and retry.") from exc
@@ -140,8 +140,10 @@ class AuthenticationService:
         with self.db.connect() as conn:
             email = self.consume(conn, body.token, "verify")
             conn.execute("INSERT INTO users VALUES(?,?,?,?)", (uid, email, name, password))
-            conn.execute("INSERT INTO workspaces VALUES(?,?,?,?,?)",
-                         (uuid4().hex, uid, title, personal, uuid4().hex if personal else None))
+            wid = uuid4().hex
+            profile = uuid4().hex if personal else None
+            conn.execute("INSERT INTO workspaces VALUES(?,?,?,?,?)", (wid, uid, title, personal, profile))
+            self.db.provision(conn, wid, profile, name, email)
             self.sessions.start(conn, request, response, uid)
         return Result(message="Account created.")
 

@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "contracts": "node scripts/contracts.mjs",
-    "contracts:check": "node scripts/contracts.mjs --check",
+    "contracts": "node tools/contracts.mjs",
+    "contracts:check": "node tools/contracts.mjs --check",
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {

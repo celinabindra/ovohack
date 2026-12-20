@@ -6,7 +6,7 @@ import json
 from fastapi import APIRouter, HTTPException, Request
 
 from backend.models.template_configuration import (
-    Audit, Cancelled, Configuration, Draft, Layout, Preview, Publish,
+    Audit, Cancelled, Configuration, Draft, Layout, LayoutUpdate, Preview, Publish,
 )
 from backend.services.inquiry_service import InquiryService, now
 
@@ -79,14 +79,14 @@ class ConfigurationService:
         result["template"] = template
         return result
 
-    def save_layout(self, user, layout: Layout):
+    def save_layout(self, user, layout: LayoutUpdate):
         self.access.require_admin(user)
         with self.database.connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
             previous = self.inquiries.inquiry_layout(conn)
             if layout.version != previous["version"]:
                 raise HTTPException(409, "Inquiry layout changed. Reload before saving.")
-            if layout.defaults and layout.defaults.currency != previous.get("defaults", {}).get("currency"):
+            if "defaults" in layout.model_fields_set and layout.defaults.currency != previous.get("defaults", {}).get("currency"):
                 if layout.defaults.currency not in self.terms.validator.currencies:
                     raise HTTPException(422, "Choose a supported default currency.")
             types = layout.types
@@ -178,7 +178,7 @@ class ConfigurationService:
 
 
 @router.put("/layout", response_model=Layout, response_model_exclude_unset=True)
-def save_layout(request: Request, layout: Layout):
+def save_layout(request: Request, layout: LayoutUpdate):
     return request.app.state.services.configuration.save_layout(request.state.user, layout)
 
 

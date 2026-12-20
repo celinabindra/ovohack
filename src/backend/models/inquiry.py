@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import MISSING, Field, JsonValue, model_validator
 
 from .api_base import Strict, Versioned
-from .commercial_terms import Commercial, TermsCommand
+from .commercial_terms import Commercial, CommercialSummary, TermsCommand
 from .email import Inbound, Message
 from .reply import Reply, ReplyVersion, Review, SentReply
 
@@ -42,6 +42,7 @@ class ViewerFlags(Strict):
 
 
 class ConversationState(ViewerFlags):
+    summary: CommercialSummary
     attributes: InquiryAttributes | MISSING = MISSING
     creatorId: str | MISSING = MISSING
     stage: DealStage | MISSING = MISSING

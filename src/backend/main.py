@@ -1,9 +1,14 @@
+import logging
+import sqlite3
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from backend import db
+from backend.config import Settings
+from backend.database.setup import check_ready
 from backend import models as schema
 from backend.scam_rules import check_email
 from backend.services.configuration_service import router as configuration
@@ -17,8 +22,10 @@ from backend.services.mail_service import router as files
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    services = Services(db.Database())
-    services.identities.initialize()
+    settings = Settings()
+    logging.getLogger("backend").setLevel(settings.dealdesk_log_level.upper())
+    services = Services(db.Database(settings))
+    check_ready(services.identities)
     app.state.services = services
     yield
 
@@ -55,12 +62,31 @@ async def membership(request: Request, call_next):
     token = db.workspace_id.set(user.workspace)
     try:
         request.state.user = user
-        services.inquiries.initialize(user)
+        services.inquiries.reconcile(user)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         return response
     finally:
         db.workspace_id.reset(token)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_input(request: Request, exc: RequestValidationError):
+    # Validation details can otherwise include passwords, grants and full messages.
+    errors = [{k: error[k] for k in ("loc", "msg", "type")} for error in exc.errors()]
+    return JSONResponse({"detail": errors}, status_code=422)
+
+
+@app.middleware("http")
+async def errors(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception as exc:
+        # Do not log tokens, request bodies or provider responses.
+        logging.getLogger(__name__).error("Request failed (%s %s)", request.method, type(exc).__name__)
+        if isinstance(exc, sqlite3.OperationalError):
+            return JSONResponse({"detail": "Storage unavailable. Try again shortly."}, status_code=503)
+        return JSONResponse({"detail": "Unable to complete the request."}, status_code=500)
 
 
 @app.get("/api/health", response_model=schema.Health, response_model_exclude_unset=True)

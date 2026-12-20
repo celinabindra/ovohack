@@ -26,19 +26,15 @@ class InquiryService:
     def import_messages(self, messages):
         return self.database.upsert_messages(messages, self.pin)
 
-    def initialize(self, user):
-        self.database.init_db()
+    def reconcile(self, user):
         with self.database.connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
-            if user.personal and not user.delegated and user.creatorId not in self.profiles(conn):
-                conn.save_creator(dict(id=user.creatorId, name=user.name, address=user.email))
-            self.pin(conn)
             self.reconcile_reviewers(conn, user)
 
     def detail(self, uid, user):
         with self.database.connect() as conn:
             inquiry = self.record(conn, uid, user)
-            return {**inquiry.message, "edit": self.filtered(inquiry.state, user)}
+            return {**inquiry.message, "edit": self.filtered(inquiry.state, user, inquiry.message)}
 
     def edit(self, uid, patch, user):
         with self.database.connect() as conn:
@@ -47,15 +43,16 @@ class InquiryService:
             if patch.get("action") == "reopen":
                 related = self.record(conn, uid, user).state.get("duplicateOf")
             result = self.transition(conn, uid, patch, user)
-            result["edits"] = {
-                key: self.filtered(self.record(conn, key, user).state, user)
-                for key in (uid, related) if key
-            }
+            result["edits"] = {}
+            for key in (uid, related):
+                if key:
+                    item = self.record(conn, key, user)
+                    result["edits"][key] = self.filtered(item.state, user, item.message)
             return result
 
     def inquiry_layout(self, conn):
         row = conn.layout().fetchone()
-        return {**db.DEFAULT_LAYOUT, **json.loads(row[0])}
+        return json.loads(row[0])
 
     def current_template(self, conn, version=None):
         row = conn.template(version).fetchone()
@@ -92,43 +89,14 @@ class InquiryService:
         return message
 
     def pin(self, conn):
-        rows = conn.uninitialized().fetchall()
-        if not rows:
-            return
-        messages = [self.normalize(row) for row in rows]
-        initial = self.engine.terms.initial(template=self.current_template(conn), messages=messages)
-        for m in messages:
-            key = m["id"]
-            old = conn.legacy_edit(key).fetchone()
-            legacy = json.loads(old[0]) if old else {}
-            state = {"commercial": initial[key]}
-            if isinstance(legacy.get("draft"), str) and legacy["draft"].strip():
-                state.update(
-                    draft={"text": legacy["draft"], "to": m.get("address", "")},
-                    draftOwner="manager",
-                    lifecycle="Open",
-                    draftAuthor="Legacy import",
-                    activity=[
-                        {
-                            "at": now(),
-                            "actor": "Migration",
-                            "action": "Imported legacy text. Review again before sending.",
-                        }
-                    ],
-                )
-            conn.insert_inquiry(key, json.dumps(state), json.dumps(initial[key]))
+        pin(conn, self.engine.terms)
 
     def save_analysis(self, message: dict) -> None:
-        """Update analysis and seed suggestions only while the inquiry is untouched."""
+        """Store the offline analysis without changing commercial entries."""
         uid = message["id"]
         with self.database.connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
             self.require_editable(conn, uid)
-            row = conn.inquiry(uid).fetchone()
-            initial = json.loads(row["initial_terms"])
-            if json.loads(row["data"]) == {"commercial": initial}:
-                terms = self.engine.terms.initial(template=initial["template"], messages=[message])[uid]
-                conn.replace_initial(json.dumps({'commercial': terms}), json.dumps(terms), uid)
             conn.update_message(json.dumps(message), uid)
 
     def profiles(self, conn):
@@ -178,8 +146,12 @@ class InquiryService:
             updated = self.engine.policy(state, roster[cid], cid in access)
             self.put(conn, row["id"], updated)
 
-    def filtered(self, state, user):
+    def filtered(self, state, user, message):
         result = dict(state)
+        kind = state.get("attributes", {}).get("type", message.get("kind", ""))
+        if kind == "Spam" and state.get("junk") is False:
+            kind = ""
+        result["summary"] = self.engine.terms.summary(state["commercial"], kind)
         if "viewerFlags" in result:
             result["viewerFlags"] = {user.name: state["viewerFlags"].get(user.key, {})}
         if user.role == "creator":
@@ -229,7 +201,7 @@ class InquiryService:
                         "status": status,
                     }
                 messages.append(message)
-                edits[row["id"]] = self.filtered(state, user)
+                edits[row["id"]] = self.filtered(state, user, message)
             return {
                 "handler": handler,
                 "preferences": {k: v for k, v in conn.preferences(user.key).items() if k == "panes"},
@@ -358,12 +330,34 @@ class InquiryService:
                 raise HTTPException(422, "Invalid evidence")
 
 
-# Compatibility for the offline migration and analysis commands.
-def pin(conn):
-    from backend.services.graph import Services
-
-    Services(db.database).inquiries.pin(conn)
-
+def pin(conn, terms):
+    """Pin new messages to the published version, retaining any legacy draft."""
+    rows = conn.uninitialized().fetchall()
+    if not rows:
+        return
+    messages = [json.loads(row["data"]) for row in rows]
+    template = json.loads(conn.template(None).fetchone()[0])
+    initial = terms.initial(template=template, messages=messages)
+    for m in messages:
+        key = m["id"]
+        old = conn.legacy_edit(key).fetchone()
+        legacy = json.loads(old[0]) if old else {}
+        state = {"commercial": initial[key]}
+        if isinstance(legacy.get("draft"), str) and legacy["draft"].strip():
+            state.update(
+                draft={"text": legacy["draft"], "to": m.get("address", "")},
+                draftOwner="manager",
+                lifecycle="Open",
+                draftAuthor="Legacy import",
+                activity=[
+                    {
+                        "at": now(),
+                        "actor": "Migration",
+                        "action": "Imported legacy text. Review again before sending.",
+                    }
+                ],
+            )
+        conn.insert_inquiry(key, json.dumps(state), json.dumps(initial[key]))
 
 def save_analysis(message):
     from backend.services.graph import Services
