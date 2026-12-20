@@ -10,7 +10,7 @@ FROM python:3.13-slim
 WORKDIR /app
 COPY pyproject.toml ./
 COPY src/backend/ src/backend/
-RUN pip install --no-cache-dir .
+RUN pip install --no-cache-dir ".[ai]"
 COPY --from=frontend /app/dist dist/
 COPY web.py ./
 ENV DEALDESK_ENVIRONMENT=production OVOHACK_DB=/data/ovohack.db
