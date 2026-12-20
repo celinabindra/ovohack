@@ -40,23 +40,26 @@ function update(patch: Partial<WorkspaceSession>) {
   listeners.forEach((listener) => listener());
 }
 
-export function watchMailbox(preserveSelection: () => void) {
+export function watchMailbox(preserveSelection: () => void, reportError: (message: string) => void) {
   let active = true;
-  let synced = "";
+  let revision = "";
   let checking = false;
   const idle = () => active && !document.hidden && !hasPending() &&
     !document.querySelector("dialog[open], .editorPanel") &&
     !document.activeElement?.closest("input, textarea, [contenteditable=true]");
   async function check() {
     const before = current;
-    if (!before || checking || !idle()) return;
+    if (!before || checking || !active || document.hidden) return;
     checking = true;
     try {
-      const { lastSync } = await request("/api/gmail/progress", "get");
-      if (!lastSync || lastSync === synced || current !== before || !idle()) return;
+      const { mailRevision, syncError } = await request("/api/gmail/heartbeat", "post");
+      if (!active || current?.remote.accountKey !== before.remote.accountKey) return;
+      reportError(syncError || "");
+      // Keep syncing while composing. Only replace local records once editing has stopped.
+      if (!mailRevision || mailRevision === revision || current !== before || !idle()) return;
       const data = await readWorkspace();
       if (current !== before || data.remote.accountKey !== before.remote.accountKey || !idle()) return;
-      synced = lastSync;
+      revision = mailRevision;
       preserveSelection();
       update({ messages: data.messages, edits: data.edits });
     } catch {
@@ -66,7 +69,7 @@ export function watchMailbox(preserveSelection: () => void) {
     }
   }
   void check();
-  const timer = setInterval(check, 30000);
+  const timer = setInterval(check, 5000);
   document.addEventListener("visibilitychange", check);
   return () => {
     active = false;

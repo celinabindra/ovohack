@@ -130,6 +130,7 @@ function WorkspaceView() {
     setReading(!!id);
   }
   const [notice, notify] = useState("");
+  const [mailError, setMailError] = useState("");
 
   const [collapsed, collapse] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -227,7 +228,7 @@ function WorkspaceView() {
     if (page !== "Inbox" || !data.remote.admin) return;
     return watchMailbox(() => {
       if (activeMail.current) setSelected(activeMail.current);
-    });
+    }, setMailError);
   }, [page, paneKey, data.remote.admin]);
   function save(m: Inquiry, patch: Edit, message = "") {
     const queued = saveEdit(m.id, { expectedRevision: m.edit.revision ?? 0, ...patch }, solo, (next) => {
@@ -250,6 +251,12 @@ function WorkspaceView() {
     )!;
     if (patch.attributes && search && !matchesSearch(changed, next)) setSearch("");
     const moved = !inView(changed, tab);
+    if (moved && tab === "Action needed" && patch.close === "No further action") {
+      // Keep the current queue and filters while clearing new mail.
+      const index = list.findIndex((item) => item.id === m.id);
+      select(table ? "" : list[index + 1]?.id ?? list[index - 1]?.id ?? "");
+      return;
+    }
     const replyChanged = patch.action && patch.action !== "checkpoint";
     if (
       moved ||
@@ -346,7 +353,11 @@ function WorkspaceView() {
           />
         )}
         <div className="account">
-            <ConnectionStatus onRefresh={() => refreshReader((v) => v + 1)} />
+          {page === "Inbox" && mailError &&
+            <button className="plain" title={mailError} onClick={() => go("Settings")}>
+              {mailError.includes("Reconnect") ? "Reconnect Gmail" : "Gmail sync delayed"}
+            </button>}
+          <ConnectionStatus onRefresh={() => refreshReader((v) => v + 1)} />
           <MenuButton label="Notifications" icon={<Bell />}>
             <b>Notifications</b>
             {review.map((m) => (

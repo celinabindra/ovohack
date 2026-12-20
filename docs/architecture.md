@@ -139,9 +139,9 @@ write transaction and retains earlier definitions and revision snapshots.
 
 ## Import and delivery
 
-Manual intake and Gmail sync run deterministic sender checks. New Inbox threads use local relevance rules and, if the owner opts in, Adaption sorting. Uncertain results are visible for review. The owner can recover skipped mail using provider IDs stored in the identity database. Inquiry suggestions, draft generation, approval and delivery remain separate user actions.
+Manual intake and Gmail sync run deterministic sender checks. Every eligible incoming Gmail thread enters the inbox. Sender checks and optional Adaption review can flag mail for a human decision. Only a user can move imported mail to Spam. Inquiry suggestions, draft generation, approval and delivery remain separate user actions.
 
-The API lifespan starts a polling worker. A per-mailbox SQLite lease serializes automatic sync, manual sync and skipped-thread recovery across workers. Each poll resolves the workspace owner and sets the same workspace context used by HTTP requests. Changes to the source or permissions invalidate the lease. A failed run retains its previous cursor so retry can resume using the thread and message identifiers.
+The API lifespan starts a polling worker. A per-mailbox SQLite lease serializes the visible inbox heartbeat, manual sync and background sync across workers. Each poll resolves the workspace owner and sets the same workspace context used by HTTP requests. Changes to the source or permissions invalidate the lease. A failed run retains its previous cursor so retry can resume using the thread and message identifiers.
 
 An owner authorizes one Gmail mailbox and selects Inbox or a specific Gmail label. The server records a history cursor after a successful sync and binds one inquiry to each mailbox and thread pair. It checks provider message IDs on re-import. The original mailbox supplies the sender identity. Assigning a creator only changes who the deal represents. An approved version, current revision and explicit send command are required for delivery. The outbox records the attempt before the provider request. Uncertain attempts remain locked pending reconciliation.
 

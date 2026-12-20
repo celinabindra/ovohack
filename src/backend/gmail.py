@@ -31,6 +31,8 @@ def api(config, path, body=None):
         with urlopen(request, timeout=15) as response:
             return json.load(response)
     except HTTPError as exc:
+        if exc.code == 401 and body is None:
+            raise HTTPException(409, "Gmail authorization expired or was revoked. Reconnect Gmail.") from exc
         if exc.code == 404 and not body:
             raise HTTPException(404, "Gmail record no longer available.") from exc
         if body and exc.code in (400, 401, 403, 404, 413, 422, 429):

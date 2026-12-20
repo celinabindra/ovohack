@@ -2347,19 +2347,10 @@ dialog.dealDetails > button {
   flex-wrap: wrap;
   gap: 10px;
 }
-.syncOption, .skippedThread {
+.syncOption {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-}
-.skippedThread {
-  justify-content: space-between;
-  border-top: var(--control-border);
-  padding-top: var(--space-3);
-  overflow-wrap: anywhere;
-}
-.skippedThread > div {
-  min-width: 0;
 }
 .accountPanel label:not(:has(input[type="checkbox"])), .sharing label {
   display: grid;

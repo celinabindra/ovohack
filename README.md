@@ -48,10 +48,12 @@ configure terms or optionally connect Gmail. Manual inquiries support
 drafts and approvals. Sending requires an authorized Gmail thread and
 explicit confirmation of an approved reply.
 
-Under **Settings → My account**, choose **Entire inbox** for the last 30 days
-or a Gmail label for selected conversations. Save your sync preference.
-[Mailbox sync](docs/integration.md#gmail) supports automatic checks every five
-minutes, optional AI sorting and recovery of skipped conversations.
+**Settings → My account → Connect Gmail** starts [mailbox sync](docs/integration.md#gmail)
+with the last 30 days of your inbox. Deal Desk checks for changes every five
+seconds while the owner's inbox is visible and every five minutes in the
+background. All incoming conversations from the source appear in **Inbox → All**.
+Use **No action needed** to clear a new conversation from your queue. You can
+switch to a Gmail label or enable optional AI review in Settings.
 
 ## Optional inbox suggestions
 

@@ -16,6 +16,8 @@ URL_PATTERN = re.compile(r"(?:https?://|www\.)[^\s<>\"')\]]+", re.IGNORECASE)
 
 # (reason shown to the user, phrases that trigger it, points)
 PHRASE_RULES = [
+    ("Suspicious promotion", (
+        "buy followers", "guaranteed followers", "claim your prize", "lottery winner", "instant riches"), 2),
     ("Asks the creator to pay a fee", (
         "processing fee", "verification fee", "shipping fee", "pay a small",
         "pay a fee", "deposit", "pay to receive", "release the funds", "release your funds"), 3),

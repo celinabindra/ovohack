@@ -3,6 +3,7 @@ import { EmailMessage, threadMessages } from "./EmailMessage";
 import { ConversationHistory, InternalNotes } from "./ConversationHistory";
 import { useEffect, useState, useRef } from "react";
 import {
+  Archive,
   ArrowLeft,
   ArrowRightLeft,
   Copy,
@@ -19,6 +20,7 @@ import { Button, Select, Tabs } from "../components/ui";
 import { DealDetails } from "./DealDetails";
 import { ReplyComposer } from "./ReplyComposer";
 import { threadRecipients } from "./recipients";
+import { deliveryPending, inquiryStatus } from "./inquiryWorkflow";
 import { reasons } from "../models/api.generated";
 import type { Assignment } from "../models/creator";
 import type { OpenComposer } from "../models/reply";
@@ -245,6 +247,16 @@ export function Conversation(props: Props) {
           >
             {m.unread ? <MailOpen /> : <Mail />} <span>{readLabel}</span>
           </button>
+          {active && m.canHandle && m.mailbox && inquiryStatus(m) === "New" && !m.edit.draft && !deliveryPending(m.edit) && (
+            <button
+              className="plain"
+              aria-label="No action needed"
+              title="Close in Deal Desk and keep in All"
+              onClick={() => save({ close: "No further action" }, "Closed · Find this conversation in All")}
+            >
+              <Archive /> <span>No action needed</span>
+            </button>
+          )}
           {active && m.canHandle && (
             <button
               className="plain"

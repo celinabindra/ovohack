@@ -51,14 +51,11 @@ function MailboxSettings({ agency }: { agency: boolean }) {
   });
   const [busy, wait] = useState(false);
   const [label, select] = useState("");
-  const [automatic, setAutomatic] = useState(false);
   const [aiSort, setAiSort] = useState(false);
-  const [skipped, setSkipped] = useState<Schema["SkippedPage"]>();
   async function load() {
     const result = await request("/api/gmail/status", "get");
     show(result);
-    select(result.label || (result.labels?.INBOX ? "INBOX" : ""));
-    setAutomatic(result.label ? !!result.automatic : true);
+    select(result.label || "");
     setAiSort(!!result.aiSort);
   }
   useEffect(() => {
@@ -70,20 +67,24 @@ function MailboxSettings({ agency }: { agency: boolean }) {
     load().catch((e) => report(e.message));
   }, []);
   useEffect(() => {
-    if (busy || !(info?.automatic || info?.syncing)) return;
+    if (busy || !info?.connected) return;
     let active = true;
-    const timer = setInterval(async () => {
+    async function check(first = false) {
       if (document.hidden) return;
       try {
-        const { lastSync, syncError, syncing, skipped } = await request("/api/gmail/progress", "get");
-        if (active) show((old) => old && { ...old, lastSync, syncError, syncing, skipped });
+        const { lastSync, syncError } = first
+          ? await request("/api/gmail/heartbeat", "post")
+          : await request("/api/gmail/progress", "get");
+        if (active) show((old) => old && { ...old, lastSync, syncError });
       } catch (e) {
         if (active) report((e as Error).message);
       }
-    }, 10000);
+    }
+    if (!info.lastSync && !info.error) void check(true);
+    const timer = setInterval(() => void check(), 5000);
     return () => { active = false; clearInterval(timer); };
-  }, [busy, info?.automatic, info?.syncing]);
-  async function apply(action: "connect" | "disconnect" | "sync" | "intake" | "skipped" | "import", item = 0) {
+  }, [busy, info?.connected]);
+  async function apply(action: "connect" | "disconnect" | "intake") {
     if (action === "disconnect" && !confirm("Disconnect Gmail? Imported inquiries will stay in this workspace.")) return;
     report("");
     wait(true);
@@ -93,20 +94,8 @@ function MailboxSettings({ agency }: { agency: boolean }) {
         location.assign((await request("/api/gmail/connect", "post")).url);
         return;
       }
-      if (action === "skipped") {
-        const page = await request("/api/gmail/skipped/{before}", "get", { before: item });
-        setSkipped({ ...page, threads: [...(skipped?.threads ?? []), ...page.threads] });
-        return;
-      }
-      const result = action === "intake" ? await request("/api/gmail/intake", "put", { label, automatic, aiSort })
-        : action === "sync" ? await request("/api/gmail/sync", "post")
-        : action === "import" ? await request("/api/gmail/skipped/{item}/import", "post", { item })
+      const result = action === "intake" ? await request("/api/gmail/intake", "put", { label, aiSort })
         : await request("/api/gmail/disconnect", "delete");
-      if (action === "import" && skipped) {
-        setSkipped({ ...skipped, threads: skipped.threads.filter((row) => row.id !== item) });
-      } else {
-        setSkipped(undefined);
-      }
       await refresh();
       await load();
       report(result.message);
@@ -116,7 +105,7 @@ function MailboxSettings({ agency }: { agency: boolean }) {
       wait(false);
     }
   }
-  const changed = label !== info?.label || automatic !== !!info?.automatic || aiSort !== !!info?.aiSort;
+  const changed = label !== info?.label || aiSort !== !!info?.aiSort;
   return (
     <section>
       <h3>Gmail</h3>
@@ -130,60 +119,39 @@ function MailboxSettings({ agency }: { agency: boolean }) {
                 select(e.target.value);
                 setAiSort(false);
               }}>
-                <option value="">Choose a label</option>
                 {Object.entries(info.labels ?? {}).map(([id, name]) => (
                   <option key={id} value={id}>{id === "INBOX" ? "Entire inbox" : name}</option>
                 ))}
               </Select>
             </label>}
           {label && <>
-            <p>{label === "INBOX"
-              ? "Start with the last 30 days. Deal Desk skips routine mail and flags uncertain inquiries for review."
-              : "Import conversations with this label."} Imported threads include past and future replies.
-              {agency && " Matched inquiries are visible to the assigned creator."}</p>
-            <label className="syncOption">
-              <input type="checkbox" checked={automatic} disabled={busy} onChange={(e) => setAutomatic(e.target.checked)} />
-              Sync automatically every 5 minutes
-            </label>
+            {changed && <p>{label === "INBOX"
+              ? "Import all incoming conversations from the last 30 days."
+              : "Import all conversations with this label."} Existing inquiries stay in Deal Desk.</p>}
             {label === "INBOX" && (info.aiAvailable || info.aiSort) && <div>
               <label className="syncOption">
                 <input type="checkbox" checked={aiSort} disabled={busy || (!info.aiAvailable && !aiSort)}
                   onChange={(e) => setAiSort(e.target.checked)} />
-                Use AI to sort new conversations
+                Use AI to flag conversations for review
               </label>
-              <small>After local filtering, send the subject and up to 2,000 characters of the latest incoming message to Adaption. This can include personal mail.</small>
+              <small>Shares the subject and up to 2,000 characters of new mail with Adaption. This can include personal mail. All conversations stay in your inbox.</small>
             </div>}
-            {info.aiSort && !info.aiAvailable && <p role="alert">AI sorting is unavailable. Uncertain mail will need review.</p>}
-            {info.syncError && <p role="alert">{info.syncError}</p>}
-            {info.syncing ? <small>Syncing Gmail…</small> :
-              info.lastSync && <small>Last sync · {new Date(info.lastSync).toLocaleString()}</small>}
+            {info.aiSort && !info.aiAvailable && <p role="alert">AI review is unavailable. Mail will still sync.</p>}
+            {!info.error && info.syncError && <p role="alert">{info.syncError}</p>}
+            {info.lastSync ? <small>Last sync · {new Date(info.lastSync).toLocaleString()}</small> :
+              !info.error && !info.syncError && <small>Importing conversations…</small>}
           </>}
-        </> : <p>Connect the mailbox that receives brand inquiries. You’ll choose which conversations to import.</p>}
+        </> : <p>Connect a dedicated inquiry mailbox. Deal Desk imports all incoming conversations,
+          starting with the last 30 days of your inbox.{agency && " Matched inquiries are visible to the assigned creator."}</p>}
         <div className="tools">
-          {info.connected && (changed ?
-            <Button disabled={!label || busy} onClick={() => apply("intake")}>Save settings</Button> :
-            <Button disabled={!label || busy || info.syncing || !!info.error} onClick={() => apply("sync")}>Sync Gmail</Button>)}
-          <Button variant={info.connected ? "secondary" : "primary"} disabled={busy || !info.configured} onClick={() => apply("connect")}>
-            {info.connected ? "Reconnect" : "Connect Gmail"}
-          </Button>
+          {info.connected && changed && !info.error &&
+            <Button disabled={!label || busy} onClick={() => apply("intake")}>Save settings</Button>}
+          {(!info.connected || info.error || info.syncError) &&
+            <Button disabled={busy || !info.configured} onClick={() => apply("connect")}>
+              {info.connected ? "Reconnect Gmail" : "Connect Gmail"}
+            </Button>}
           {info.connected && <button className="plain" disabled={busy} onClick={() => apply("disconnect")}>Disconnect</button>}
         </div>
-        {!!info.skipped && !info.error && <>
-          <button className="plain" disabled={busy} aria-expanded={!!skipped}
-            onClick={() => skipped ? setSkipped(undefined) : apply("skipped")}>
-            {skipped ? "Hide" : "Review"} skipped conversations ({info.skipped})
-          </button>
-          {skipped?.threads.map((row) => (
-            <div className="skippedThread" key={row.id}>
-              <div>{row.subject}<br /><small>{row.sender}</small></div>
-              <Button variant="secondary" disabled={busy || changed || info.syncing} onClick={() => apply("import", row.id)}>Import</Button>
-            </div>
-          ))}
-          {skipped && !skipped.threads.length && <p>No conversations available on this page.</p>}
-          {skipped?.before && <button className="plain" disabled={busy} onClick={() => apply("skipped", skipped.before!)}>
-            Show more
-          </button>}
-        </>}
       </>}
       <p role="status">{notice}</p>
     </section>
