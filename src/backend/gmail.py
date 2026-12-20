@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from email.utils import parseaddr, parsedate_to_datetime
 from pathlib import Path
 
-from backend import db
+from backend import db, team
 from backend.scam_rules import check_email
 
 SCOPES = ["https://www.googleapis.com/auth/gmail.readonly"]
@@ -21,14 +21,6 @@ CLIENT_FILE = DATA / "gmail_credentials.json"
 TOKEN_FILE = DATA / "gmail_token.json"
 DEFAULT_QUERY = "in:inbox newer_than:30d"
 
-GMAIL_CREATOR = {
-    "id": "gmail-demo",
-    "name": "Ava Monroe",
-    "focus": "Lifestyle & Wellness",
-    "minimum": 1500,
-    "platform": "Instagram & TikTok",
-    "tone": "Warm, friendly and professional",
-}
 MONEY = re.compile(r"\$\s?([\d,]+(?:\.\d+)?)\s*(k)?\b", re.IGNORECASE)
 
 
@@ -105,6 +97,7 @@ def parse_message(message: dict) -> dict:
         "thread_id": message.get("threadId"),
         "sender": name or address.split("@")[0],
         "address": address.lower(),
+        "to": headers.get("to", "") or headers.get("delivered-to", ""),
         "subject": headers.get("subject", "(no subject)"),
         "message": _body(payload) or message.get("snippet", ""),
         "received": received.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -123,7 +116,8 @@ def to_inbox_message(email: dict) -> dict:
     amount = None
     if fee:
         amount = float(fee.group(1).replace(",", "")) * (1000 if fee.group(2) else 1)
-    first = GMAIL_CREATOR["name"].split()[0]
+    creator = team.assign(email.get("to", ""), email["subject"], email["message"])
+    first = creator["name"].split()[0] if creator else "there"
     record = {
         "id": f"gmail-{email['gmail_id']}",
         "source": "gmail",
@@ -132,7 +126,9 @@ def to_inbox_message(email: dict) -> dict:
         "address": email["address"],
         "subject": email["subject"],
         "message": email["message"],
-        "creatorId": GMAIL_CREATOR["id"],
+        "to": email.get("to", ""),
+        "creatorId": creator["id"] if creator else None,
+        "managed": bool(creator and creator["managedBy"]),
         "color": "#2a7ab0",
         "received": email["received"],
         "unread": True,
@@ -153,20 +149,23 @@ def to_inbox_message(email: dict) -> dict:
     return record
 
 
-def sync(service=None, query: str = DEFAULT_QUERY, max_results: int = 20) -> dict:
-    """Copy recent Gmail messages into the database. Safe to run repeatedly."""
+def sync(service=None, query: str = DEFAULT_QUERY, max_results: int = 20, refresh: bool = False) -> dict:
+    """Copy recent Gmail messages into the database. Safe to run repeatedly.
+
+    Emails already analyzed are skipped unless refresh=True, which re-imports them.
+    """
     service = service or build_service()
     listing = service.users().messages().list(userId="me", q=query, maxResults=max_results).execute()
     db.init_db()
     records, skipped = [], 0
     for item in listing.get("messages", []):
         existing = db.get_message(f"gmail-{item['id']}")
-        if existing and existing.get("analyzed"):
+        if existing and existing.get("analyzed") and not refresh:
             skipped += 1  # keep the AI analysis from an earlier sync
             continue
         full = service.users().messages().get(userId="me", id=item["id"], format="full").execute()
         records.append(to_inbox_message(parse_message(full)))
-    db.upsert_creators([GMAIL_CREATOR])
+    db.upsert_creators(team.CREATORS)
     db.upsert_messages(records)
     return {"imported": len(records), "skipped": skipped, "ids": [r["id"] for r in records], "query": query}
 

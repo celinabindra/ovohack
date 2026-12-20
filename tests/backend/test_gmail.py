@@ -10,7 +10,8 @@ def b64(text: str) -> str:
     return base64.urlsafe_b64encode(text.encode()).decode().rstrip("=")
 
 
-def gmail_message(msg_id: str, sender: str, subject: str, body: str, html: bool = False) -> dict:
+def gmail_message(msg_id: str, sender: str, subject: str, body: str, html: bool = False,
+                  to: str = "demo@gmail.com") -> dict:
     part = {"mimeType": "text/html" if html else "text/plain", "body": {"data": b64(body)}}
     return {
         "id": msg_id,
@@ -21,6 +22,7 @@ def gmail_message(msg_id: str, sender: str, subject: str, body: str, html: bool 
             "mimeType": "multipart/alternative",
             "headers": [
                 {"name": "From", "value": sender},
+                {"name": "To", "value": to},
                 {"name": "Subject", "value": subject},
                 {"name": "Date", "value": "Sat, 19 Dec 2026 10:00:00 -0500"},
             ],
@@ -71,7 +73,7 @@ def fake_service(messages):
 
 
 DEAL = gmail_message("m1", "Mia Ellis <mia@northline-brand.com>", "Summer campaign",
-                     "Hi! We're offering $4,500 for 2 Instagram Reels live June 12.")
+                     "Hi! We're offering $4,500 for 2 Instagram Reels live June 12.", to="demo+ava@gmail.com")
 SCAM = gmail_message("m2", "Support <support@payouts-verify.biz>", "URGENT",
                      "Pay a small processing fee and send your login credentials at http://payouts-verify.biz/claim")
 HTML = gmail_message("m3", "promo@shop.com", "Hello", "<p>Hi there<br>We pay <b>$2k</b></p>", html=True)
@@ -106,7 +108,10 @@ def test_sync_imports_into_inbox_and_flags_scams():
     assert messages["gmail-m1"]["status"] == "Priority"
     assert messages["gmail-m2"]["status"] == "Needs review"
     assert messages["gmail-m3"]["fee"] == "$2,000"
-    assert any(c["id"] == "gmail-demo" for c in db.list_creators())
+    assert messages["gmail-m1"]["creatorId"] == "ava-chen"
+    assert messages["gmail-m1"]["greeting"] == "Hi Ava,"
+    assert messages["gmail-m2"]["creatorId"] is None  # no +tag and no name: manager assigns it
+    assert {"ava-chen", "leo-park", "jordan-lee"} <= {c["id"] for c in db.list_creators()}
 
 
 def test_sync_twice_creates_no_duplicates():
@@ -136,3 +141,10 @@ def test_sync_keeps_ai_analysis_from_earlier_sync():
     result = gmail.sync(service=service)
     assert result["imported"] == 0 and result["skipped"] == 1
     assert db.get_message("gmail-m1")["reply"] == "Saved reply"
+
+
+def test_refresh_reimports_analyzed_messages():
+    service = fake_service([DEAL])
+    gmail.sync(service=service)
+    db.upsert_messages([{**db.get_message("gmail-m1"), "analyzed": True}])
+    assert gmail.sync(service=service, refresh=True)["imported"] == 1
