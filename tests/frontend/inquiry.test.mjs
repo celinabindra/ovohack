@@ -27,7 +27,6 @@ function view(edit, solo = false, fields = {}) {
     creator: creator.name,
     creatorId: creator.id,
     brand: "Northline",
-    analysisState: "ready",
     kind: "Sponsorship",
     flagged: false,
     edit,
@@ -84,12 +83,12 @@ test("custom types, display names and status stay independent of mail, risk and 
   assert.deepEqual(getWorkspaceData().layout, layout);
 });
 
-test("missing offer labels distinguish silence, unavailable analysis and ambiguous amounts", () => {
+test("missing offers distinguish unrecorded, inapplicable and unclear amounts", () => {
   resetDemo();
   const list = inbox(getWorkspaceData());
   const orbit = list.find((m) => m.brand === "Orbit Audio");
-  assert.equal(missingOfferLabel(orbit), "Not disclosed");
-  assert.equal(missingOfferLabel(list.find((m) => m.brand === "Orchard")), "Not assessed");
+  assert.equal(missingOfferLabel(orbit), "Not recorded");
+  assert.equal(missingOfferLabel(list.find((m) => m.brand === "Orchard")), "Not recorded");
   assert.equal(missingOfferLabel(list.find((m) => m.brand === "Reach Club")), "Not applicable");
 
   const range = "$2,000–$3,000";
@@ -100,17 +99,22 @@ test("missing offer labels distinguish silence, unavailable analysis and ambiguo
   assert.equal(missingOfferLabel({ ...orbit, commercial }), "Unclear");
 });
 
-test("Playbook guidance follows missing terms without ranking an unverified scope", () => {
+test("Playbook compares only verified fees in the creator's currency", () => {
   resetDemo();
-  const read = (id) => inbox(getWorkspaceData()).find((m) => m.id === id);
-  assert.match(read("Orbit Audio").recommendation, /Ask Orbit Audio for a budget/);
-  assert.equal(read("Moss Supply").recommendation, "");
-  assert.match(read("Northline").recommendation, /currency/);
-
-  const entry = { status: "verified", state: "known", value: { amount: "4500", currency: "USD" } };
-  saveEdit("Northline", { terms: { op: "decide", decisions: [{ key: "base_fee", entry }] } }, false);
-  assert.match(read("Northline").recommendation, /how long .*paid ads/);
-  assert.equal(read("Northline").comparable, false);
+  const read = () => inbox(getWorkspaceData()).find((m) => m.id === "Northline");
+  const setFee = (amount, currency) => {
+    const entry = { status: "verified", state: "known", value: { amount, currency } };
+    saveEdit("Northline", { terms: { op: "decide", decisions: [{ key: "base_fee", entry }] } }, false);
+  };
+  assert.equal(read().comparable, false);
+  setFee("4500", "USD");
+  assert.equal(read().comparable, true);
+  assert.equal(read().low, false);
+  setFee("1000", "USD");
+  assert.equal(read().low, true);
+  setFee("1000", "CAD");
+  assert.equal(read().comparable, false);
+  assert.equal(read().low, false);
 });
 
 test("email mentions distinguish publication and delivery without ranking unverified terms", () => {
@@ -197,13 +201,13 @@ test("a note preserves approval and stays out of the sent message", () => {
   assert.equal(sent.versions.length, 1);
 });
 
-test("warnings, missing assignments and failures take priority over ordinary replies", () => {
+test("warnings, missing assignments and creator reviews take priority over ordinary replies", () => {
   const risk = view({ draft }, false, { flagged: true });
   const junk = view({ junk: true, draft }, false, { flagged: true });
   const unassigned = view({}, false, { creator: "", creatorId: null });
-  const failed = view({}, false, { analysisState: "failed" });
+  const review = view({ approval: { status: "requested", version: 1 } }, true);
   assert.equal(risk.nextAction, "Verify sender");
-  assert.equal(failed.nextAction, "Reply");
+  assert.equal(view({}).nextAction, "Reply");
   assert.equal(unassigned.nextAction, "Assign creator");
   assert.deepEqual(
     tabs.filter((tab) => inView(junk, tab)),
@@ -212,7 +216,7 @@ test("warnings, missing assignments and failures take priority over ordinary rep
   assert.ok(inView(risk, "All"));
   assert.ok(inView(view({ lifecycle: "Closed" }), "All"));
   assert.ok(!inView(risk, "Drafts") && !inView(junk, "Drafts"));
-  for (const record of [risk, unassigned, failed]) {
+  for (const record of [risk, unassigned, review]) {
     assert.ok(inView(record, "Action needed"));
     assert.ok(priority(record) < priority(view({ draft })));
   }
@@ -334,7 +338,7 @@ test("closure preserves history, guards pending work and reopens on new mail", (
   );
 });
 
-test("manual clarification, warning recovery and retry keep the draft safe", () => {
+test("manual clarification, sender checks and delivery retries keep the draft safe", () => {
   resetDemo();
   const run = (id, patch) => saveEdit(id, patch, false);
   const row = (id) => inbox(getWorkspaceData()).find((m) => m.id === id);
@@ -351,12 +355,17 @@ test("manual clarification, warning recovery and retry keep the draft safe", () 
   assert.equal(run(moss, { riskReviewedBy: "" }).approval, undefined);
   assert.equal(row(moss).flagged, true);
   const orchard = "Orchard-6";
-  assert.equal(row(orchard).analysisState, "failed");
+  assert.equal(row(orchard).canCompose, true);
   run(orchard, { draft: draft(orchard) });
-  run(orchard, { retry: "pending" });
-  run(orchard, { retry: "complete" });
-  assert.equal(row(orchard).analysisState, "ready");
-  assert.equal(row(orchard).edit.draft.text, draft(orchard).text);
+  const data = structuredClone(getWorkspaceData());
+  const message = data.messages.find((m) => m.id === orchard);
+  for (const status of ["failed", "pending", "uncertain"]) {
+    message.delivery = { enabled: true, status };
+    const item = inbox(data).find((m) => m.id === orchard);
+    assert.equal(item.nextAction, status === "failed" ? "Delivery failed" : "Check delivery");
+    assert.equal(item.canCompose, status === "failed");
+    assert.equal(item.edit.draft.text, draft(orchard).text);
+  }
 });
 
 test("an attachment-only draft can be resumed and swapping the file requires fresh approval", () => {

@@ -1,22 +1,35 @@
 import json
 
 import pytest
-from fastapi.testclient import TestClient
-from seed import SEED_DIR, install_storage, load_seed
+from gmail_support import desk
+from seed import SEED_DIR, load_seed
 
-from backend.main import app
+from backend import db
 
 SEED_COUNT = len(json.loads((SEED_DIR / "conversations.json").read_text()))
+OWNER = "manager@agency.com"
+REVIEWER = "ava@gmail.com"
 
 
 @pytest.fixture
-def client(tmp_path, monkeypatch):
-    install_storage(tmp_path, monkeypatch)
-    monkeypatch.setenv("OVOHACK_LOCAL", "1")
-    monkeypatch.delenv("OVOHACK_ACCOUNTS", raising=False)
-    load_seed()
-    with TestClient(app) as test_client:
-        yield test_client
+def client(desk):
+    agency = desk.register(OWNER, "agency")
+    token = db.workspace_id.set(agency)
+    try:
+        load_seed()
+        yield desk.client
+    finally:
+        db.workspace_id.reset(token)
+
+
+def link_reviewer(desk):
+    client = desk.client
+    client.post("/api/creators/ava-chen/invite").raise_for_status()
+    desk.register(REVIEWER)
+    client.post("/api/invitations/respond", json={
+        "token": desk.links[REVIEWER, "invite"], "accept": True,
+    }).raise_for_status()
+    desk.switch(OWNER)
 
 
 def test_workspace_returns_seeded_data(client):
@@ -24,8 +37,9 @@ def test_workspace_returns_seeded_data(client):
     assert len(data["profiles"]) == 4
     assert len(data["messages"]) == SEED_COUNT
     first = data["messages"][0]
-    for field in ("id", "brand", "message", "fee", "status", "reply"):
+    for field in ("id", "brand", "message", "fee", "status"):
         assert field in first
+    assert "reply" not in first and "draft" not in data["edits"][first["id"]]
 
 
 def test_loading_twice_creates_no_duplicates(client):
@@ -52,7 +66,7 @@ def test_edit_is_saved_and_merged(client):
     load_seed()
     edit = client.get("/api/messages/Northline").json()["edit"]
     assert edit["draft"] == draft
-    assert edit["viewerFlags"]["Local manager"]["star"]
+    assert edit["viewerFlags"]["manager"]["star"]
     assert edit["revision"] == 2
     assert change(client, 1, star=True).json()["replay"]
     assert change(client, 1, star=False).status_code == 409
@@ -95,48 +109,25 @@ def test_scam_check_endpoint(client):
     assert result["risk"] == "high"
 
 
-def test_membership_and_scope(client, monkeypatch):
-    from hashlib import sha256
-
-    users = {
-        "owner": {
-            "role": "manager",
-            "workspace": "local",
-            "name": "Taylor",
-            "creatorIds": ["ava-chen"],
-        },
-        "peer": {
-            "role": "creator",
-            "workspace": "local",
-            "name": "Leo",
-            "creatorId": "leo-park",
-        },
-        "elsewhere": {"role": "manager", "workspace": "other", "name": "Taylor"},
-        "tool": {"role": "integration", "workspace": "local", "name": "Automation"},
-    }
-    monkeypatch.setenv(
-        "OVOHACK_ACCOUNTS",
-        json.dumps({sha256(k.encode()).hexdigest(): v for k, v in users.items()}),
-    )
+def test_membership_and_scope(client, desk):
+    link_reviewer(desk)
+    agency = db.workspace_id.get()
+    client.cookies.clear()
+    client.headers["Authorization"] = "Bearer owner"
     assert client.get("/api/workspace").status_code == 401
-    for name in users:
-        client.headers["Authorization"] = "Bearer " + name
-        assert client.get("/api/templates").is_success == (name == "tool")
-        response = client.get("/api/messages/Northline")
-        assert response.is_success == (name == "owner")
-        assert change(client, 0, star=True).is_success == (name == "owner")
-        if name == "owner":
-            assert client.get("/api/messages?creatorId=leo-park").json() == []
-            assert client.post("/api/messages/Forma/analyze").status_code == 404
-            assert client.get("/api/gmail/status").status_code == 403
-            assert {m["creatorId"] for m in client.get("/api/messages").json()} == {
-                "ava-chen"
-            }
-            assert (
-                change(client, 1, creatorId="leo-park", confirmed=True).status_code
-                == 403
-            )
+    desk.switch(REVIEWER, agency)
+    assert client.get("/api/messages/Northline").is_success
+    assert client.get("/api/messages/Forma").status_code == 404
+    assert client.get("/api/messages?creatorId=leo-park").json() == []
+    assert {m["creatorId"] for m in client.get("/api/messages").json()} == {"ava-chen"}
+    assert change(client, 0, star=True).is_success
+    assert change(client, 1, creatorId="leo-park", confirmed=True).status_code == 403
+    assert client.get("/api/gmail/status").status_code == 403
+    assert client.get("/api/templates").status_code == 403
+    desk.register("other@example.com", "agency")
+    desk.switch("other@example.com", agency)
     assert client.get("/api/workspace").status_code == 403
+    assert change(client, 1, star=False).status_code == 403
 
 
 def test_inquiry_types_layout_and_status(client):
@@ -217,8 +208,6 @@ def test_template_versions_and_migration(client):
         return client.get("/api/messages/" + uid).json()["edit"]["commercial"]
 
     assert pinned("Northline")["template"] == original
-    from backend import db
-
     record = db.get_message("Northline")
     db.upsert_messages([{**record, "id": "next"}])
     assert pinned("next")["template"]["version"] == 2
@@ -231,13 +220,13 @@ def test_template_versions_and_migration(client):
     assert pinned("Northline")["template"]["version"] == 2
 
 
-def test_migrate_copy_preserves_original_and_removes_legacy_approval(client, tmp_path):
+def test_migrate_copy_preserves_original_and_removes_legacy_approval(tmp_path, monkeypatch):
     import sqlite3
 
     from backend.database.migrate import migrate
 
-    from backend import db
-
+    monkeypatch.setenv("OVOHACK_DB", str(tmp_path / "legacy.db"))
+    load_seed()
     with db.connect() as conn:
         conn.execute("DELETE FROM inquiries WHERE id='Northline'")
         conn.execute(
@@ -259,52 +248,29 @@ def test_migrate_copy_preserves_original_and_removes_legacy_approval(client, tmp
     assert saved["draft"]["text"] == "Legacy" and "approval" not in saved
 
 
-def test_ambiguous_account_names_are_rejected(client, monkeypatch):
-    from hashlib import sha256
-
-    users = {
-        sha256(token.encode()).hexdigest(): {
-            "name": "Taylor",
-            "workspace": "local",
-            "role": role,
-        }
-        for token, role in [("one", "manager"), ("two", "admin")]
-    }
-    monkeypatch.setenv("OVOHACK_ACCOUNTS", json.dumps(users))
-    client.headers["Authorization"] = "Bearer one"
-    assert client.get("/api/workspace").status_code == 503
-
-
-def test_configuration_does_not_grant_correspondence_access(client, monkeypatch):
-    from hashlib import sha256
-
-    users = {
-        sha256(k.encode()).hexdigest(): {**v, "workspace": "local"}
-        for k, v in {
-            "settings": {"role": "admin", "name": "Editor"},
-            "owner": {"role": "manager", "name": "Taylor"},
-            "reviewer": {"role": "creator", "creatorId": "ava-chen", "name": "Ava"},
-        }.items()
-    }
-    monkeypatch.setenv("OVOHACK_ACCOUNTS", json.dumps(users))
-    client.headers["Authorization"] = "Bearer settings"
-    layout = client.get("/api/templates").json()["layout"]
-    page = client.get("/api/workspace").json()
-    assert page["profiles"] == page["messages"] == [] and page["edits"] == {}
-    assert set(page["configurationRecords"][0]) == {"id", "number"}
+def test_same_display_name_does_not_grant_access(client, desk):
+    agency = db.workspace_id.get()
+    other = "manager@gmail.com"
+    desk.register(other, "agency")
+    assert client.get("/api/workspace").json()["handler"] == "manager"
     assert client.get("/api/messages/Northline").status_code == 404
-    assert change(client, 0, star=True).status_code == 404
-    client.headers["Authorization"] = "Bearer owner"
-    assert client.put("/api/templates/layout", json=layout).status_code == 403
-    assert change(
-        client, 0, draft={"text": "Counter", "to": "test@example.com"}
-    ).is_success
+    desk.switch(other, agency)
+    assert client.get("/api/workspace").status_code == 403
+    assert client.get("/api/templates").status_code == 403
+
+
+def test_unlink_revokes_access_and_withdraws_pending_review(client, desk):
+    link_reviewer(desk)
+    agency = db.workspace_id.get()
+    layout = client.get("/api/templates").json()["layout"]
+    assert change(client, 0, draft={"text": "Counter", "to": "test@example.com"}).is_success
     assert change(client, 1, action="request", version=1).is_success
-    client.headers["Authorization"] = "Bearer reviewer"
-    assert client.get("/api/workspace").json()["handler"] == "Taylor"
-    users.pop(sha256(b"reviewer").hexdigest())
-    monkeypatch.setenv("OVOHACK_ACCOUNTS", json.dumps(users))
-    client.headers["Authorization"] = "Bearer owner"
+    desk.switch(REVIEWER, agency)
+    assert client.put("/api/templates/layout", json=layout).status_code == 403
+    assert client.get("/api/workspace").json()["handler"] == "manager"
+    client.delete("/api/creators/ava-chen/link").raise_for_status()
+    assert client.get("/api/messages/Northline").status_code == 403
+    desk.switch(OWNER)
     edit = client.get("/api/messages/Northline").json()["edit"]
     assert edit["lifecycle"] == "Open" and "approval" not in edit
     assert edit["draft"]["text"] == "Counter" and edit["revision"] == 3
@@ -345,30 +311,11 @@ def test_terms_and_stage_are_independent(client):
     assert change(client, 2, stage="No deal yet").is_success
 
 
-def test_creator_term_grant_preserves_handler_authority(client, monkeypatch):
-    from hashlib import sha256
-
-    creator = {
-        "role": "creator",
-        "creatorId": "ava-chen",
-        "name": "Ava",
-        "workspace": "local",
-    }
-    accounts = {
-        sha256(b"reviewer").hexdigest(): creator,
-        sha256(b"owner").hexdigest(): {
-            "role": "manager",
-            "name": "Taylor",
-            "workspace": "local",
-        },
-    }
-    monkeypatch.setenv("OVOHACK_ACCOUNTS", json.dumps(accounts))
-    client.headers["Authorization"] = "Bearer owner"
-    assert change(
-        client, 0, draft={"text": "Counter", "to": "test@example.com"}
-    ).is_success
+def test_creator_cannot_grant_term_edits_or_override_handler(client, desk):
+    link_reviewer(desk)
+    assert change(client, 0, draft={"text": "Counter", "to": "test@example.com"}).is_success
     assert change(client, 1, action="request", version=1).is_success
-    client.headers["Authorization"] = "Bearer reviewer"
+    desk.switch(REVIEWER, db.workspace_id.get())
     entry = {
         "status": "verified",
         "state": "known",
@@ -378,17 +325,18 @@ def test_creator_term_grant_preserves_handler_authority(client, monkeypatch):
     correction = {"op": "decide", "decisions": [decision]}
     assert change(client, 2, terms=correction).status_code == 422
     assert change(client, 2, terms=correction, canCorrectTerms=True).status_code == 422
-    creator["canCorrectTerms"] = True
-    monkeypatch.setenv("OVOHACK_ACCOUNTS", json.dumps(accounts))
-    assert client.get("/api/workspace").json()["account"]["canCorrectTerms"]
+    assert not client.get("/api/workspace").json()["account"]["canCorrectTerms"]
+    assert change(client, 2, stage="Negotiating").status_code == 422
+    assert client.get("/api/messages/Northline").json()["edit"]["revision"] == 2
+    desk.switch(OWNER)
     injected = {**decision, "field": {"key": "base_fee", "type": "short_text"}}
     assert change(client, 2, terms={"op": "decide", "decisions": [injected]}).status_code == 422
     assert change(client, 2, terms=correction).is_success
     edit = client.get("/api/messages/Northline").json()["edit"]
     assert "approval" not in edit and edit["draft"]["text"] == "Counter"
     fee = edit["commercial"]["history"][-1]["entries"]["base_fee"]
-    assert fee["actor"] == "Ava" and fee["value"] == entry["value"]
-    assert change(client, 3, stage="Negotiating").status_code == 422
+    assert fee["actor"] == "manager" and fee["value"] == entry["value"]
+    desk.switch(REVIEWER, db.workspace_id.get())
     assert (
         change(client, 3, terms={"op": "alternative", "option": "Other"}).status_code
         == 422
