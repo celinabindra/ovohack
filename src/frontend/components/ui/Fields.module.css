@@ -15,10 +15,10 @@
 .field:has([aria-invalid="true"]) {
   border-color: var(--color-danger);
 }
-.field:has(:disabled) {
+.field:has(> :disabled) {
   opacity: var(--opacity-disabled);
 }
-.field :is(input, select) {
+.field input {
   background: transparent;
   border: 0;
   outline: none;
@@ -33,14 +33,145 @@
 }
 .select {
   position: relative;
-  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  font-size: var(--text-small);
+  color: var(--color-body);
 }
 .select select {
   appearance: none;
-  padding: 0 var(--space-6) 0 0;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--choice-height);
+  padding: var(--space-2) var(--space-8) var(--space-2) var(--space-3);
+  border: var(--control-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.select svg:last-child {
+.select select:enabled:hover {
+  background-color: var(--color-subtle);
+}
+.select select:open {
+  border-color: var(--color-muted);
+}
+.select select[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+.select > svg {
   position: absolute;
-  right: var(--space-2);
   pointer-events: none;
+}
+.select > svg:first-child {
+  left: var(--space-2);
+}
+.select > svg + select {
+  padding-left: var(--space-8);
+}
+.select > svg:last-child {
+  right: var(--space-2);
+}
+.select:has(> select:disabled) > svg {
+  opacity: var(--opacity-disabled);
+}
+@supports (appearance: base-select) and selector(select:open::picker(select)) {
+  .select select,
+  .select select::picker(select) {
+    appearance: base-select;
+  }
+  .select select {
+    /* Keep long values clear of the chevron in the browser’s flex-based trigger. */
+    overflow: clip;
+    overflow-clip-margin: content-box;
+  }
+  .select select::picker-icon {
+    display: none;
+  }
+  .select select::picker(select) {
+    box-sizing: border-box;
+    width: anchor-size(width);
+    max-height: min(50dvh, 400px);
+    margin-block: var(--space-1);
+    padding: var(--space-1);
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: var(--control-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-menu);
+    font: inherit;
+  }
+  .select option:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--choice-height);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--color-body);
+    background-color: transparent;
+    font-weight: 400;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .select option::checkmark {
+    content: "✓";
+    order: 1;
+    margin-inline-start: auto;
+    font-weight: var(--weight-semibold);
+  }
+  .select option:enabled:hover {
+    background-color: var(--color-hover);
+    color: var(--color-text);
+  }
+  .select option:checked {
+    background-color: var(--color-selected);
+    color: var(--color-text);
+    font-weight: var(--weight-medium);
+  }
+  .select option:checked:enabled:hover {
+    background-color: var(--color-selected-hover);
+  }
+  .select option:enabled:active {
+    background-color: var(--color-pressed);
+  }
+  .select option:disabled {
+    color: var(--color-muted);
+    cursor: not-allowed;
+  }
+  .select option:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: -2px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .select select,
+    .select option {
+      transition: var(--control-transition);
+    }
+    .select select::picker(select) {
+      opacity: 0;
+      transform: translateY(-3px);
+      transition:
+        opacity 140ms ease,
+        transform 140ms ease,
+        display 140ms allow-discrete,
+        overlay 140ms allow-discrete;
+    }
+    .select select:open::picker(select) {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    @starting-style {
+      .select select:open::picker(select) {
+        opacity: 0;
+        transform: translateY(-3px);
+      }
+    }
+  }
 }

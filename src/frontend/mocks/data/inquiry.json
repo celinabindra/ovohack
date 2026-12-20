@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "types": ["Sponsorship", "Follow-up", "Product launch", "Ambassador"],
+  "summaries": {}
+}

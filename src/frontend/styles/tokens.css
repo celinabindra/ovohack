@@ -25,6 +25,7 @@
   --color-info: var(--color-body);
   --color-success: #196550;
   --color-success-bg: #e2f6ed;
+  --color-star: #c27b00;
   --color-warning: #8e341e;
   --color-warning-bg: #ffebdc;
   --color-danger: #b42330;
@@ -35,6 +36,7 @@
   --color-avatar-warm-bg: #ffe6d4;
   --opacity-disabled: 0.55;
   --control-border: 1px solid var(--color-border);
+  --choice-height: 36px;
   --focus-ring: 2px solid var(--color-focus);
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -50,7 +52,14 @@
   --space-8: 32px;
   --space-10: 40px;
   --shadow-action: 0 3px 9px color-mix(in srgb, var(--color-action) 15%, transparent);
+  --shadow-menu: 0 10px 36px #17171720;
   --shadow-raised: 0 12px 50px #17171721;
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  :root {
+    --choice-height: 44px;
+  }
 }
 
 @media (max-width: 680px) {

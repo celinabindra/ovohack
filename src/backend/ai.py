@@ -13,7 +13,7 @@ import json
 import os
 import re
 
-from backend import db, team
+from backend import db, team, workflow
 from backend.adaption import KIND_BY_CATEGORY, _as_list, _text
 from backend.scam_rules import check_email, merge_risk
 
@@ -245,7 +245,7 @@ def analyze_and_save(message_id: str, client=None) -> dict | None:
     if message is None:
         return None
     updated = analyze_message(message, creator_for(message), client)
-    db.upsert_messages([updated])
+    workflow.save_analysis(updated)
     return updated
 
 

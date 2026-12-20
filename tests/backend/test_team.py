@@ -31,6 +31,8 @@ def test_managed_and_independent_creators():
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("OVOHACK_DB", str(tmp_path / "test.db"))
+    monkeypatch.setenv("OVOHACK_LOCAL", "1")
+    monkeypatch.delenv("OVOHACK_ACCOUNTS", raising=False)
 
     def no_key():
         raise ai.AIUnavailable("no key in tests")

@@ -1,0 +1,4262 @@
+[
+  {
+    "id": "adaption-7ac9031b6753a2f97477",
+    "category": "lowball_offer",
+    "brand_name": "Golden City Dev",
+    "budget_usd": 3000.0,
+    "deliverables": [
+      "5 posts"
+    ],
+    "deadline": "this week",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [
+      "Pressure to act fast"
+    ],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $2,000. Is there flexibility in the budget? Could you confirm the usage rights, exclusivity?\n\nBest,\nBinh Duong Properties |"
+  },
+  {
+    "id": "adaption-369fb5179bead8512e4c",
+    "category": "gifting_only",
+    "brand_name": "Survival Gear Outlet",
+    "budget_usd": null,
+    "deliverables": [
+      "a video"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "medium",
+    "scam_reasons": [
+      "Sender uses a high-risk domain ending (.biz)"
+    ],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nBen Carter"
+  },
+  {
+    "id": "adaption-91aa191a5c866a8cca32",
+    "category": "scam",
+    "brand_name": "Cheap Watches Now",
+    "budget_usd": 49.99,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Sender uses a high-risk domain ending (.biz)",
+      "Asks the creator to pay a fee",
+      "Pressure to act fast"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-9e2b05486c49b9b77ded",
+    "category": "scam",
+    "brand_name": "Moonlambo Agency",
+    "budget_usd": 5000.0,
+    "deliverables": [],
+    "deadline": "next week",
+    "usage_rights": null,
+    "exclusivity": "exclusive deal",
+    "missing_info": [
+      "deliverables",
+      "usage rights"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Unusual payment method",
+      "Pressure to act fast",
+      "Threatens a penalty",
+      "Requests false or risky claims"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-737dad56b22ac2616dc5",
+    "category": "scam",
+    "brand_name": "Glamglow Skincare",
+    "budget_usd": 10000.0,
+    "deliverables": [
+      "one story"
+    ],
+    "deadline": "next week",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Asks for passwords or account access",
+      "Pressure to act fast"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-5d72b8bac0c57e070b66",
+    "category": "scam",
+    "brand_name": "Greenthumb Gadgets",
+    "budget_usd": null,
+    "deliverables": [
+      "3 posts",
+      "5 stories"
+    ],
+    "deadline": "next Tuesday",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Asks for sensitive personal documents"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-7454afe956a6faba78ca",
+    "category": "gifting_only",
+    "brand_name": "Adventure Gear Pro",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": "next month",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nJaxson Thorne"
+  },
+  {
+    "id": "adaption-e6d93050482429fa785e",
+    "category": "gifting_only",
+    "brand_name": "Royal Escape Hotels",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": "exclusivity agreement preventing you from staying at competitor hotels for 1 year",
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nParisianLuxStay |"
+  },
+  {
+    "id": "adaption-f39ba9baec97c6e576af",
+    "category": "lowball_offer",
+    "brand_name": "FitLife Apparel",
+    "budget_usd": 600.0,
+    "deliverables": [],
+    "deadline": "next Friday",
+    "usage_rights": "usage rights to run the video as a paid ad on our channels for 12 months, and an exclusivity clause preventing y",
+    "exclusivity": "exclusivity clause preventing you from working with other activewear brands for 6 months",
+    "missing_info": [
+      "deliverables"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,200. Is there flexibility in the budget? Could you confirm the deliverables?\n\nBest,\nFitWithFiona"
+  },
+  {
+    "id": "adaption-4e88f3b54e51259bebe2",
+    "category": "lowball_offer",
+    "brand_name": "Phonics First Publishing",
+    "budget_usd": 100.0,
+    "deliverables": [
+      "a story"
+    ],
+    "deadline": "tomorrow",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $600. Is there flexibility in the budget? Could you confirm the usage rights, exclusivity?\n\nBest,\nMs. Emily White"
+  },
+  {
+    "id": "adaption-4ce83e05e2d78ec6405d",
+    "category": "lowball_offer",
+    "brand_name": "Lumen Coffee",
+    "budget_usd": 300.0,
+    "deliverables": [
+      "a sponsored video",
+      "a dedicated video"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": "exclusive rights to the content for 1 year across all media",
+    "missing_info": [
+      "publication date",
+      "usage rights"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,800. Is there flexibility in the budget? Could you confirm the publication date, usage rights?\n\nBest,\nMorgan DeSantis"
+  },
+  {
+    "id": "adaption-5692294c969ddce9c73c",
+    "category": "gifting_only",
+    "brand_name": "LuxeStay Resorts",
+    "budget_usd": null,
+    "deliverables": [
+      "one Reel"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nTravelWithTara"
+  },
+  {
+    "id": "adaption-1d9e893313f01d6b2526",
+    "category": "lowball_offer",
+    "brand_name": "AudioTech Global",
+    "budget_usd": 12000.0,
+    "deliverables": [
+      "1 Dedicated TikTok video",
+      "2 TikTok Stories",
+      "1 Instagram Reel"
+    ],
+    "deadline": "next month",
+    "usage_rights": "Usage Rights: We need perpetual usage rights for paid ads (whitelisting) across all social platforms",
+    "exclusivity": "Exclusivity: No other headphone brand mentions for 3 months",
+    "missing_info": [],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $8,500. Is there flexibility in the budget? Could you send the full campaign brief and payment schedule?\n\nBest,\nDavid Chen"
+  },
+  {
+    "id": "adaption-8b8930e6be255a189630",
+    "category": "follow_up",
+    "brand_name": "Pawsome Treats",
+    "budget_usd": 400.0,
+    "deliverables": [
+      "One dedicated TikTok video",
+      "three Instagram Stories",
+      "One dedicated video",
+      "three Stories"
+    ],
+    "deadline": null,
+    "usage_rights": "usage rights for our ads, for $750",
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the publication date, exclusivity?\n\nBest,\nCasey Morgan"
+  },
+  {
+    "id": "adaption-d8ed1b1d4f932b2aa572",
+    "category": "scam",
+    "brand_name": "Ad Tech Chronicles",
+    "budget_usd": 1200.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Suspicious language flagged by the classifier. Verify the sender."
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-a86372a69b279ac67c43",
+    "category": "lowball_offer",
+    "brand_name": "Mega Chains Chicago",
+    "budget_usd": 1.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $8,000. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nRichard Stone"
+  },
+  {
+    "id": "adaption-47ca5033fae124d80afa",
+    "category": "paid_deal",
+    "brand_name": null,
+    "budget_usd": 6000.0,
+    "deliverables": [],
+    "deadline": "tomorrow",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Missing or invalid sender address. Verify before replying."
+    ],
+    "priority": 2,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-cdefc31252a22d009b66",
+    "category": "paid_deal",
+    "brand_name": "Cursor",
+    "budget_usd": 4000.0,
+    "deliverables": [
+      "two Shorts"
+    ],
+    "deadline": null,
+    "usage_rights": "usage rights for our social channels",
+    "exclusivity": "exclusivity window where you don't review competing IDEs",
+    "missing_info": [
+      "publication date"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the publication date?\n\nBest,\nAlex Thorne"
+  },
+  {
+    "id": "adaption-458283da78d7a2938483",
+    "category": "scam",
+    "brand_name": "Penny Pincher App",
+    "budget_usd": 2500.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Suspicious language flagged by the classifier. Verify the sender."
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-165ae976d3e6d29425fc",
+    "category": "paid_deal",
+    "brand_name": "Titan Tools",
+    "budget_usd": 50000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nDerek Vance"
+  },
+  {
+    "id": "adaption-0217b2f85573f5303848",
+    "category": "lowball_offer",
+    "brand_name": "CodeSprint Academy",
+    "budget_usd": 200.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,000. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nPriya Das"
+  },
+  {
+    "id": "adaption-d00747c1980fa2696b02",
+    "category": "gifting_only",
+    "brand_name": "Gig Platform X",
+    "budget_usd": null,
+    "deliverables": [
+      "a video"
+    ],
+    "deadline": null,
+    "usage_rights": "repost your video on our page",
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nTom Baker"
+  },
+  {
+    "id": "adaption-3fd8d7bb7d101494789d",
+    "category": "scam",
+    "brand_name": "Trendylabels Global",
+    "budget_usd": 500.0,
+    "deliverables": [
+      "3 Reels",
+      "5 Stories"
+    ],
+    "deadline": "next month",
+    "usage_rights": null,
+    "exclusivity": "EXCLUSIVE partnership",
+    "missing_info": [
+      "usage rights"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Asks for sensitive personal documents",
+      "Pressure to act fast"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-0eda00d2111c77656ea1",
+    "category": "gifting_only",
+    "brand_name": "BookWorld Editions",
+    "budget_usd": null,
+    "deliverables": [
+      "a post"
+    ],
+    "deadline": "next month",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nTaylor Swift (Not the singer)"
+  },
+  {
+    "id": "adaption-40a79f15001c9d78c0b2",
+    "category": "paid_deal",
+    "brand_name": "PureSugar Ltd",
+    "budget_usd": 5000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": "perpetual ownership of the content for use in our global TV campaigns",
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the deliverables, publication date, exclusivity?\n\nBest,\nElena Rossi"
+  },
+  {
+    "id": "adaption-62b3cc7de958db0253d4",
+    "category": "paid_deal",
+    "brand_name": "Rhodope Roots",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the budget, deliverables, publication date?\n\nBest,\nIvan Radev"
+  },
+  {
+    "id": "adaption-b553bd1f50ca9b175555",
+    "category": "lowball_offer",
+    "brand_name": "Iron Grip Supps",
+    "budget_usd": 200.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $2,000. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nMarcus Thorne"
+  },
+  {
+    "id": "adaption-eae3e62e4c24551eeda3",
+    "category": "scam",
+    "brand_name": "Nike's",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Pressure to act fast"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-a5cb9608eb60e21ad7ee",
+    "category": "lowball_offer",
+    "brand_name": "Glitch Energy",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "medium",
+    "scam_reasons": [
+      "Sender uses a high-risk domain ending (.biz)"
+    ],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $8,000. Is there flexibility in the budget? Could you confirm the budget, deliverables, publication date?\n\nBest,\nJaxson Thorne"
+  },
+  {
+    "id": "adaption-2c23f0b620326d825cd2",
+    "category": "paid_deal",
+    "brand_name": "LegalEdge AI",
+    "budget_usd": 2500.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nPriya Sharma"
+  },
+  {
+    "id": "adaption-7db4b6f1b9a5732ea95b",
+    "category": "gifting_only",
+    "brand_name": "Zen Mat Co",
+    "budget_usd": null,
+    "deliverables": [
+      "a video",
+      "a post"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nPriya Desai"
+  },
+  {
+    "id": "adaption-c778e5640c392b154ffb",
+    "category": "scam",
+    "brand_name": "Cryptoquick Invest",
+    "budget_usd": 10000.0,
+    "deliverables": [
+      "a video"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Unusual payment method"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-f063704ce9999e85f9ca",
+    "category": "lowball_offer",
+    "brand_name": "Malibu Estates",
+    "budget_usd": 1000.0,
+    "deliverables": [
+      "a post"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $3,800. Is there flexibility in the budget? Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nJulian Costa"
+  },
+  {
+    "id": "adaption-2bb5563b1d6d6cc97f68",
+    "category": "gifting_only",
+    "brand_name": "Activewear Plus",
+    "budget_usd": null,
+    "deliverables": [
+      "a story",
+      "a Reel"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nSophie Martin"
+  },
+  {
+    "id": "adaption-ed696fda35c3fbd678b0",
+    "category": "scam",
+    "brand_name": "Crypto Gold Invest",
+    "budget_usd": 1000.0,
+    "deliverables": [
+      "a video"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Asks for sensitive personal documents",
+      "Pressure to act fast"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-4de761b63e72df391486",
+    "category": "scam",
+    "brand_name": "Enterprise Software Inc.",
+    "budget_usd": 4000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Suspicious language flagged by the classifier. Verify the sender."
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-3e96c01bc78ef99a6b45",
+    "category": "gifting_only",
+    "brand_name": "Lugano Tourism",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nMaya Sterling"
+  },
+  {
+    "id": "adaption-9ec16a0b8ee16faf2e00",
+    "category": "gifting_only",
+    "brand_name": "Auto Flash Lights",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "medium",
+    "scam_reasons": [
+      "Requests false or risky claims"
+    ],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nRobert 'Rob' Hayes"
+  },
+  {
+    "id": "adaption-1d5b1766d48c5a5dd00b",
+    "category": "follow_up",
+    "brand_name": "Plantpower Protein",
+    "budget_usd": 600.0,
+    "deliverables": [
+      "two TikTok videos",
+      "3 stories"
+    ],
+    "deadline": "next Friday",
+    "usage_rights": "usage rights for paid ads if you are interested",
+    "exclusivity": null,
+    "missing_info": [
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the exclusivity?\n\nBest,\nPriya Patel"
+  },
+  {
+    "id": "adaption-f28cd87fa6b7a29697d4",
+    "category": "lowball_offer",
+    "brand_name": "Viralboost Asia",
+    "budget_usd": null,
+    "deliverables": [
+      "three videos"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $3,500. Is there flexibility in the budget? Could you confirm the budget, publication date, usage rights?\n\nBest,\nPriya Sharma"
+  },
+  {
+    "id": "adaption-81679b7ad8af941ca1b7",
+    "category": "gifting_only",
+    "brand_name": "Scent Sation Beauty",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nGlowUpDTC |"
+  },
+  {
+    "id": "adaption-a6aa9904a55176322c7d",
+    "category": "lowball_offer",
+    "brand_name": "Folk Instruments",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $400. Is there flexibility in the budget? Could you confirm the budget, deliverables, publication date?\n\nBest,\nStefan Petrov"
+  },
+  {
+    "id": "adaption-d82fc1074b539c84f744",
+    "category": "paid_deal",
+    "brand_name": "Trek Gear Global",
+    "budget_usd": 2000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nKai Zen"
+  },
+  {
+    "id": "adaption-4e068a8169d542ca12e0",
+    "category": "lowball_offer",
+    "brand_name": "Dyslexia Fonts",
+    "budget_usd": 250.0,
+    "deliverables": [
+      "a video"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "medium",
+    "scam_reasons": [
+      "Requests false or risky claims"
+    ],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,800. Is there flexibility in the budget? Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nAlex Mercer"
+  },
+  {
+    "id": "adaption-71ef7dc887a2680a9dc5",
+    "category": "lowball_offer",
+    "brand_name": "Gamer Gear Pro",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $300. Is there flexibility in the budget? Could you confirm the budget, deliverables, publication date?\n\nBest,\nLiam O'Connor"
+  },
+  {
+    "id": "adaption-a6a7b286a4b0a12506be",
+    "category": "scam",
+    "brand_name": "BloomBox Global",
+    "budget_usd": 50000.0,
+    "deliverables": [],
+    "deadline": "tomorrow",
+    "usage_rights": null,
+    "exclusivity": "exclusive deal",
+    "missing_info": [
+      "deliverables",
+      "usage rights"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Asks the creator to pay a fee",
+      "Asks for sensitive personal documents",
+      "Pressure to act fast",
+      "Requests false or risky claims"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-e506194e0463b6dd6d05",
+    "category": "gifting_only",
+    "brand_name": "Moonchildjewelry",
+    "budget_usd": null,
+    "deliverables": [
+      "2 stories"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nPriya Patel"
+  },
+  {
+    "id": "adaption-3be982152cc2863fd1ad",
+    "category": "scam",
+    "brand_name": "Cloud Crm Solution",
+    "budget_usd": 3000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Suspicious language flagged by the classifier. Verify the sender."
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-5f60a5aecc025762cf42",
+    "category": "paid_deal",
+    "brand_name": "Task Master App",
+    "budget_usd": 5000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nKevin Zhang"
+  },
+  {
+    "id": "adaption-eb72a85bb25a0c8cc090",
+    "category": "lowball_offer",
+    "brand_name": "Fortune Retail Corp",
+    "budget_usd": 500.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $3,900. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nRachel Green"
+  },
+  {
+    "id": "adaption-0466213e17b6b2b5f51d",
+    "category": "lowball_offer",
+    "brand_name": "Pixel Nostalgia",
+    "budget_usd": 200.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $400. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nMia 'Glitch' Sato"
+  },
+  {
+    "id": "adaption-3989c381930786e316ed",
+    "category": "lowball_offer",
+    "brand_name": "Global Resorts",
+    "budget_usd": 2000.0,
+    "deliverables": [
+      "one TikTok video"
+    ],
+    "deadline": "Dec 10",
+    "usage_rights": "perpetual usage rights for all our global advertising channels without additional compensation",
+    "exclusivity": "exclusivity; you cannot post about any other travel brand for 60 days",
+    "missing_info": [],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $4,500. Is there flexibility in the budget? Could you send the full campaign brief and payment schedule?\n\nBest,\nElena Rodriguez"
+  },
+  {
+    "id": "adaption-f4686020536fd0a41d41",
+    "category": "lowball_offer",
+    "brand_name": "Retail Automation Pro",
+    "budget_usd": 2000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $2,500. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nLifecycle Email Architect |"
+  },
+  {
+    "id": "adaption-251886d26a41d6693411",
+    "category": "lowball_offer",
+    "brand_name": "Esper Mythos Games",
+    "budget_usd": 500.0,
+    "deliverables": [
+      "a video"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $3,200. Is there flexibility in the budget? Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nHiro Tanaka"
+  },
+  {
+    "id": "adaption-7aef2bebe73701e6b4dc",
+    "category": "scam",
+    "brand_name": "Luvme Promo",
+    "budget_usd": 10000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Sender domain looks like an imitation (luvme-promo.net)",
+      "Asks the creator to pay a fee",
+      "Unusual payment method",
+      "Asks for sensitive personal documents",
+      "Pressure to act fast",
+      "Threatens a penalty"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-0cb30c5498809b5f10c7",
+    "category": "lowball_offer",
+    "brand_name": "Highland Estates",
+    "budget_usd": 400.0,
+    "deliverables": [],
+    "deadline": "today",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,100. Is there flexibility in the budget? Could you confirm the deliverables, usage rights, exclusivity?\n\nBest,\nSilas Vane;"
+  },
+  {
+    "id": "adaption-44fc339db3a2eb43a9e0",
+    "category": "paid_deal",
+    "brand_name": "Luxe Home Goods",
+    "budget_usd": 4000.0,
+    "deliverables": [
+      "1 dedicated Reel",
+      "3 Story"
+    ],
+    "deadline": "July 15",
+    "usage_rights": "usage rights for paid social ads for 6 months and exclusivity from competing home brands during the campaign per",
+    "exclusivity": "exclusive usage rights for paid social ads for 6 months and exclusivity from competing home brands",
+    "missing_info": [],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you send the full campaign brief and payment schedule?\n\nBest,\nElena Rodriguez"
+  },
+  {
+    "id": "adaption-de89d31ff954e7ea14f7",
+    "category": "lowball_offer",
+    "brand_name": "FitGear Pro",
+    "budget_usd": 200.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": "usage rights: 30 days in ads",
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $4,500. Is there flexibility in the budget? Could you confirm the deliverables, publication date, exclusivity?\n\nBest,\nAlex Rivera"
+  },
+  {
+    "id": "adaption-0ba1bc0c5e433d977255",
+    "category": "scam",
+    "brand_name": "Viral Growth Agency",
+    "budget_usd": null,
+    "deliverables": [
+      "a video"
+    ],
+    "deadline": "next week",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Unusual payment method",
+      "Pressure to act fast"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-b8135f3d2acabc57e09b",
+    "category": "follow_up",
+    "brand_name": "Fittech Solutions",
+    "budget_usd": 900.0,
+    "deliverables": [
+      "one Reel"
+    ],
+    "deadline": "this Friday",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the usage rights, exclusivity?\n\nBest,\nJess Klinger"
+  },
+  {
+    "id": "adaption-76fa0023532f9dd85d6f",
+    "category": "lowball_offer",
+    "brand_name": "Mars Colony Sim",
+    "budget_usd": 300.0,
+    "deliverables": [
+      "a blog post"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,600. Is there flexibility in the budget? Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nElena Mars"
+  },
+  {
+    "id": "adaption-183e8255ed05b0e986c1",
+    "category": "scam",
+    "brand_name": "Cloud Scale Solutions",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Suspicious language flagged by the classifier. Verify the sender."
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-4b279c92ea4ee2337571",
+    "category": "scam",
+    "brand_name": "Wellnessway Global",
+    "budget_usd": 99.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Sender uses a high-risk domain ending (.biz)"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-32af277158dc1c24656f",
+    "category": "scam",
+    "brand_name": "Glow Miracle Dropz",
+    "budget_usd": 10000.0,
+    "deliverables": [],
+    "deadline": "within 24 hours",
+    "usage_rights": null,
+    "exclusivity": "exclusive",
+    "missing_info": [
+      "deliverables",
+      "usage rights"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Sender uses a high-risk domain ending (.biz)",
+      "Asks the creator to pay a fee",
+      "Unusual payment method",
+      "Pressure to act fast",
+      "Requests false or risky claims"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-694261fe0e9157d104ba",
+    "category": "scam",
+    "brand_name": "Startup Disruptor",
+    "budget_usd": 2500.0,
+    "deliverables": [],
+    "deadline": "tomorrow",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Suspicious language flagged by the classifier. Verify the sender."
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-7a406b7d405a9cdd6620",
+    "category": "paid_deal",
+    "brand_name": "Ironclad Gear",
+    "budget_usd": 900.0,
+    "deliverables": [
+      "1 Reel",
+      "3 Story"
+    ],
+    "deadline": null,
+    "usage_rights": "Usage Rights: We request 90 days of paid social usage rights (Spark Ads/Partnership Ads) across Meta platforms",
+    "exclusivity": "Exclusivity: 30-day category exclusivity (no other dumbbell brands)",
+    "missing_info": [
+      "publication date"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the publication date?\n\nBest,\nChris Evans (No relation to actor)"
+  },
+  {
+    "id": "adaption-6fb60d57e148db19419f",
+    "category": "paid_deal",
+    "brand_name": "Giga-Energy",
+    "budget_usd": 2000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nJaxson Vane"
+  },
+  {
+    "id": "adaption-0279e94909654a77371e",
+    "category": "gifting_only",
+    "brand_name": "Homehaven Brands",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nPriya Patel"
+  },
+  {
+    "id": "adaption-96ebb4ecd76f4d1015a7",
+    "category": "lowball_offer",
+    "brand_name": "Lumen Coffee",
+    "budget_usd": 900.0,
+    "deliverables": [
+      "three Instagram Stories"
+    ],
+    "deadline": null,
+    "usage_rights": "paid ad usage would be a separate conversation",
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,200. Is there flexibility in the budget? Could you confirm the publication date, exclusivity?\n\nBest,\nJordan Lee"
+  },
+  {
+    "id": "adaption-9c38786e4dc9878a6466",
+    "category": "lowball_offer",
+    "brand_name": "FlowState App",
+    "budget_usd": 1500.0,
+    "deliverables": [
+      "10 videos"
+    ],
+    "deadline": null,
+    "usage_rights": "usage rights to run the video as a Spark Ad for 6 months and exclusivity in the productivity software niche for",
+    "exclusivity": "exclusivity in the productivity software niche for 30 days",
+    "missing_info": [
+      "publication date"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,200. Is there flexibility in the budget? Could you confirm the publication date?\n\nBest,\nDavid Chen"
+  },
+  {
+    "id": "adaption-a271160b19b001e09c12",
+    "category": "scam",
+    "brand_name": "Cheapstays Global",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": "tomorrow",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Links to a high-risk domain (cheapstays-verify-portal.xyz)",
+      "Link goes to a different site than the sender (cheapstays-verify-portal.xyz)",
+      "Asks for passwords or account access",
+      "Pressure to act fast"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-7e05182cf1a6ca899038",
+    "category": "gifting_only",
+    "brand_name": "Oxford Vintage Books",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": "paid ad",
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nAria Sterling"
+  },
+  {
+    "id": "adaption-212c291499d73cb931f3",
+    "category": "lowball_offer",
+    "brand_name": "FinTech Flow",
+    "budget_usd": 3000.0,
+    "deliverables": [
+      "two videos"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $10,000. Is there flexibility in the budget? Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nSam Rivera"
+  },
+  {
+    "id": "adaption-5695a9f67cc26ffbeb9c",
+    "category": "lowball_offer",
+    "brand_name": "Future Phone Tech",
+    "budget_usd": 3000.0,
+    "deliverables": [],
+    "deadline": "next Tuesday",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $14,000. Is there flexibility in the budget? Could you confirm the deliverables, usage rights, exclusivity?\n\nBest,\nTechSpecsSF |"
+  },
+  {
+    "id": "adaption-0f411790ea28c4370043",
+    "category": "follow_up",
+    "brand_name": "PlantBased Proteins",
+    "budget_usd": 600.0,
+    "deliverables": [
+      "two Stories"
+    ],
+    "deadline": null,
+    "usage_rights": "usage rights",
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the publication date, exclusivity?\n\nBest,\nElena Rodriguez"
+  },
+  {
+    "id": "adaption-c7331f5644bd9acd07c8",
+    "category": "lowball_offer",
+    "brand_name": "Retro Toons",
+    "budget_usd": 400.0,
+    "deliverables": [
+      "a tutorial"
+    ],
+    "deadline": "this week",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $3,000. Is there flexibility in the budget? Could you confirm the usage rights, exclusivity?\n\nBest,\nBeatrice Holloway"
+  },
+  {
+    "id": "adaption-78fbef9b6e9004011497",
+    "category": "scam",
+    "brand_name": "Luxe Living Deals",
+    "budget_usd": 500.0,
+    "deliverables": [
+      "a post"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Asks the creator to pay a fee",
+      "Pressure to act fast",
+      "Requests false or risky claims"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-853ed68d34d0d9e534b0",
+    "category": "lowball_offer",
+    "brand_name": "Bro Code App",
+    "budget_usd": 500.0,
+    "deliverables": [
+      "3 posts"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,300. Is there flexibility in the budget? Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nDavid Thorne;"
+  },
+  {
+    "id": "adaption-cb82374f80be3261faf8",
+    "category": "lowball_offer",
+    "brand_name": "MotorOil Pro",
+    "budget_usd": 8000.0,
+    "deliverables": [
+      "a dedicated video"
+    ],
+    "deadline": null,
+    "usage_rights": "usage rights for the video clip on our TV commercials for 1 year",
+    "exclusivity": "exclusivity clause regarding motor oil brands and full usage rights for the video clip on our TV comm",
+    "missing_info": [
+      "publication date"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $25,000. Is there flexibility in the budget? Could you confirm the publication date?\n\nBest,\nChris Evans (No relation to actor)"
+  },
+  {
+    "id": "adaption-bbc2b57795fd97d6234d",
+    "category": "lowball_offer",
+    "brand_name": "Downtown Bakery",
+    "budget_usd": 150.0,
+    "deliverables": [
+      "a shoutout"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "medium",
+    "scam_reasons": [
+      "Unusual payment method"
+    ],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $500. Is there flexibility in the budget? Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nMain Street Maven |"
+  },
+  {
+    "id": "adaption-9029ee81d18396b8c527",
+    "category": "gifting_only",
+    "brand_name": "Luxe Estates Global",
+    "budget_usd": null,
+    "deliverables": [
+      "a post",
+      "3 stories",
+      "1 Reel"
+    ],
+    "deadline": "next Tuesday",
+    "usage_rights": null,
+    "exclusivity": "exclusive rights to your image forever so we can use it in ads worldwide",
+    "missing_info": [
+      "budget",
+      "usage rights"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nMarcus Thorne"
+  },
+  {
+    "id": "adaption-6374aafd445558cb6eca",
+    "category": "lowball_offer",
+    "brand_name": "Gearuppc",
+    "budget_usd": 1000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,500. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nLeo Kim"
+  },
+  {
+    "id": "adaption-506e852eaf4a5b275174",
+    "category": "scam",
+    "brand_name": "Penny Stock Alerts",
+    "budget_usd": 100.0,
+    "deliverables": [],
+    "deadline": "tomorrow",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Sender uses a high-risk domain ending (.biz)",
+      "Unusual payment method"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-4af4ab838b545d2b81c8",
+    "category": "lowball_offer",
+    "brand_name": "Unlikable Protagonists",
+    "budget_usd": 250.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,400. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nRaven Dark"
+  },
+  {
+    "id": "adaption-9d13bf436b67b19ffcfd",
+    "category": "lowball_offer",
+    "brand_name": "Taboo Art Europe",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": "next week",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $650. Is there flexibility in the budget? Could you confirm the budget, deliverables, usage rights?\n\nBest,\nDr. Ana Popescu"
+  },
+  {
+    "id": "adaption-611950ae934274b41f3c",
+    "category": "scam",
+    "brand_name": "Moon Dao Bsc",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": "tomorrow",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Suspicious language flagged by the classifier. Verify the sender."
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-300e8fea8bd397765686",
+    "category": "lowball_offer",
+    "brand_name": "Sugar Snap Snacks",
+    "budget_usd": 200.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $600. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nDr. Linda Wu"
+  },
+  {
+    "id": "adaption-8adf3c1303a42bd88195",
+    "category": "gifting_only",
+    "brand_name": "Nocturne Wear",
+    "budget_usd": null,
+    "deliverables": [
+      "3 posts",
+      "5 stories"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nZara Quinn"
+  },
+  {
+    "id": "adaption-6819be8b8dee0dacf0d8",
+    "category": "lowball_offer",
+    "brand_name": "Tacgear Supply",
+    "budget_usd": 2000.0,
+    "deliverables": [
+      "a dedicated review"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $3,500. Is there flexibility in the budget? Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nSilas Thorne"
+  },
+  {
+    "id": "adaption-3f5d3c48a669e453189a",
+    "category": "paid_deal",
+    "brand_name": "Slavic Arts",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the budget, deliverables, publication date?\n\nBest,\nStefan Ivanov;"
+  },
+  {
+    "id": "adaption-7289679f5b05450c9859",
+    "category": "gifting_only",
+    "brand_name": "Visit Albania Tourism Board",
+    "budget_usd": null,
+    "deliverables": [
+      "3 Reels",
+      "10 Stories",
+      "a blog post"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nSofia Rossi"
+  },
+  {
+    "id": "adaption-6a191877ccbb00cc1863",
+    "category": "scam",
+    "brand_name": "Global Music Fest",
+    "budget_usd": 2000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Pressure to act fast",
+      "Requests false or risky claims"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-5c1eb0e78c8a7a7eae69",
+    "category": "gifting_only",
+    "brand_name": "GlamFast",
+    "budget_usd": null,
+    "deliverables": [
+      "a video"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [
+      "Pressure to act fast"
+    ],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nZara Vane"
+  },
+  {
+    "id": "adaption-004106e88fe2a31d319b",
+    "category": "paid_deal",
+    "brand_name": "Dawn Celebration",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the budget, deliverables, publication date?\n\nBest,\nNikolay Petrov;"
+  },
+  {
+    "id": "adaption-48496fb0b04479e2e115",
+    "category": "lowball_offer",
+    "brand_name": "Glow Up Labs",
+    "budget_usd": 1500.0,
+    "deliverables": [
+      "a video"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $3,000. Is there flexibility in the budget? Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nChloe Kim"
+  },
+  {
+    "id": "adaption-341e6d072da41066a60e",
+    "category": "lowball_offer",
+    "brand_name": "Neuro Boost",
+    "budget_usd": 1000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $2,500. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nDr. Aris Thorne"
+  },
+  {
+    "id": "adaption-46ff2859c1dedb969903",
+    "category": "gifting_only",
+    "brand_name": "Snack Attack Brands",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nKyle 'MemeLord' Davis |"
+  },
+  {
+    "id": "adaption-4b91961f59ea920b6fac",
+    "category": "scam",
+    "brand_name": "Luxe Essentials",
+    "budget_usd": 500.0,
+    "deliverables": [
+      "a shoutout",
+      "a dedicated TikTok video"
+    ],
+    "deadline": "next month",
+    "usage_rights": "repost your content on all our channels forever",
+    "exclusivity": "exclusive products in exchange for a shoutout on your stories and a dedicated TikTok video",
+    "missing_info": [],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Pressure to act fast"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-7a87e3cfdd7f75c43ec2",
+    "category": "lowball_offer",
+    "brand_name": "Stream Giant Nyc",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $9,000. Is there flexibility in the budget? Could you confirm the budget, deliverables, publication date?\n\nBest,\nAmanda Pierce"
+  },
+  {
+    "id": "adaption-37cdf017e6413e3e562c",
+    "category": "scam",
+    "brand_name": "GlowUp Beauty",
+    "budget_usd": 200.0,
+    "deliverables": [
+      "2 Reels"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Pressure to act fast"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-062d637230b55f733cdd",
+    "category": "gifting_only",
+    "brand_name": "GlowBoost",
+    "budget_usd": null,
+    "deliverables": [
+      "a post"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nElena Ross"
+  },
+  {
+    "id": "adaption-0626b5dd9eaee6e21ae4",
+    "category": "gifting_only",
+    "brand_name": "Greenlife Hydroponics",
+    "budget_usd": null,
+    "deliverables": [
+      "a post"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nMarcus Thorne"
+  },
+  {
+    "id": "adaption-f4c960afa540ea3815ce",
+    "category": "lowball_offer",
+    "brand_name": "Heritage Travel",
+    "budget_usd": 2000.0,
+    "deliverables": [
+      "a dedicated feature"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $7,000. Is there flexibility in the budget? Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nLeo Vance"
+  },
+  {
+    "id": "adaption-f3aa1f1688c0fa9677c4",
+    "category": "lowball_offer",
+    "brand_name": "Eastern Oregon Lands",
+    "budget_usd": 600.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,500. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nRex Sterling;"
+  },
+  {
+    "id": "adaption-fcc1e5d591a26eef7432",
+    "category": "gifting_only",
+    "brand_name": "Glowup Beauty",
+    "budget_usd": null,
+    "deliverables": [
+      "a story"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nMarcus Thorne"
+  },
+  {
+    "id": "adaption-19f49f5f11b1deec699d",
+    "category": "gifting_only",
+    "brand_name": "Pixel Heart Studios",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nChloe Sims"
+  },
+  {
+    "id": "adaption-eb0c9536bc69c89cf049",
+    "category": "gifting_only",
+    "brand_name": "Eastern Bloc Arts",
+    "budget_usd": null,
+    "deliverables": [
+      "a post",
+      "a shoutout"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nElena Dimitrova"
+  },
+  {
+    "id": "adaption-5535a22fad138320ecd4",
+    "category": "gifting_only",
+    "brand_name": "Zen Life App",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nPriya Patel"
+  },
+  {
+    "id": "adaption-961e1cdd4665909f8c41",
+    "category": "scam",
+    "brand_name": "Quick Delivery App",
+    "budget_usd": 100.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Suspicious language flagged by the classifier. Verify the sender."
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-e64f8ed80c658ce07089",
+    "category": "lowball_offer",
+    "brand_name": "Bubble Tea Summer",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,200. Is there flexibility in the budget? Could you confirm the budget, deliverables, publication date?\n\nBest,\nLin Wei"
+  },
+  {
+    "id": "adaption-79f97c85abed3be9eb86",
+    "category": "scam",
+    "brand_name": "GreenThumb Global",
+    "budget_usd": 500.0,
+    "deliverables": [
+      "3 posts",
+      "2 stories"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": "exclusive rights to your image forever",
+    "missing_info": [
+      "publication date",
+      "usage rights"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Missing or invalid sender address. Verify before replying."
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-47e081451c7a9a01d95c",
+    "category": "lowball_offer",
+    "brand_name": "Apex Coatings",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $4,000. Is there flexibility in the budget? Could you confirm the budget, deliverables, publication date?\n\nBest,\nMarcus 'The Gearhead' Thorne"
+  },
+  {
+    "id": "adaption-66392cdc68e0fccc0a26",
+    "category": "gifting_only",
+    "brand_name": "Greenlifehome",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nMarcus Thorne"
+  },
+  {
+    "id": "adaption-957035f66c84f6482b84",
+    "category": "gifting_only",
+    "brand_name": "GlowUp Beauty",
+    "budget_usd": null,
+    "deliverables": [
+      "a post"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": "exclusivity for 6 months",
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nLayla Hassan"
+  },
+  {
+    "id": "adaption-f26522c94f70f86f7ed6",
+    "category": "paid_deal",
+    "brand_name": "Nexgencorp",
+    "budget_usd": 4000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nChloe Sims"
+  },
+  {
+    "id": "adaption-9fe4828cbf175aecf893",
+    "category": "lowball_offer",
+    "brand_name": "Veggie Bite",
+    "budget_usd": 300.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": "exclusivity agreement with them",
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $500. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nZara Quinn"
+  },
+  {
+    "id": "adaption-4e3128e8409e620d0f09",
+    "category": "paid_deal",
+    "brand_name": "SafeSilo Storage",
+    "budget_usd": 12000.0,
+    "deliverables": [
+      "three videos"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "medium",
+    "scam_reasons": [
+      "Sender uses a high-risk domain ending (.biz)"
+    ],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nToby 'Trek' Jenkins"
+  },
+  {
+    "id": "adaption-4e6e08b9108d0c0015a2",
+    "category": "scam",
+    "brand_name": "Glowessence",
+    "budget_usd": 50.0,
+    "deliverables": [
+      "3 posts"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": "exclusivity for 6 months",
+    "missing_info": [
+      "publication date",
+      "usage rights"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Sender uses a high-risk domain ending (.biz)",
+      "Asks the creator to pay a fee",
+      "Pressure to act fast",
+      "Requests false or risky claims"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-7f2a7a84fa1f6a5f66f3",
+    "category": "gifting_only",
+    "brand_name": "Pawsomecollars",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nZoe Williams"
+  },
+  {
+    "id": "adaption-6c3393548fdf8d3a78ad",
+    "category": "lowball_offer",
+    "brand_name": "Saigon Properties",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": "next week",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $2,200. Is there flexibility in the budget? Could you confirm the budget, deliverables, usage rights?\n\nBest,\nLinh Nguyen"
+  },
+  {
+    "id": "adaption-01e137add58ddae9822b",
+    "category": "paid_deal",
+    "brand_name": "Summit Leadership",
+    "budget_usd": 3000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nMarcus Sterling"
+  },
+  {
+    "id": "adaption-4fc519dc5ffaf395647a",
+    "category": "scam",
+    "brand_name": "QuickCash Crypto",
+    "budget_usd": 100.0,
+    "deliverables": [
+      "a dedicated video"
+    ],
+    "deadline": "next week",
+    "usage_rights": null,
+    "exclusivity": "exclusivity; you cannot mention any other trading apps for 12 months",
+    "missing_info": [
+      "usage rights"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Asks the creator to pay a fee",
+      "Unusual payment method",
+      "Pressure to act fast",
+      "Requests false or risky claims"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-fb3cf8f565faae08b44a",
+    "category": "gifting_only",
+    "brand_name": "Greenlifeessentials",
+    "budget_usd": null,
+    "deliverables": [
+      "a post"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nMarcus Thorne"
+  },
+  {
+    "id": "adaption-5306d67b809595b77f93",
+    "category": "lowball_offer",
+    "brand_name": "Meatlessmiracles",
+    "budget_usd": 4000.0,
+    "deliverables": [
+      "4 Reels",
+      "8 Stories"
+    ],
+    "deadline": "next month",
+    "usage_rights": "usage rights for our website and email newsletters",
+    "exclusivity": "exclusivity against other plant-based protein brands during the contract term",
+    "missing_info": [],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $2,500. Is there flexibility in the budget? Could you send the full campaign brief and payment schedule?\n\nBest,\nPriya Patel"
+  },
+  {
+    "id": "adaption-c88e818ad468dfac3663",
+    "category": "scam",
+    "brand_name": "Crypto Wealth Secrets",
+    "budget_usd": 50000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Unusual payment method",
+      "Pressure to act fast"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-85a3830a1750b1134a0a",
+    "category": "scam",
+    "brand_name": "Retro Stranger Things Clone",
+    "budget_usd": 800.0,
+    "deliverables": [
+      "a video"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Suspicious language flagged by the classifier. Verify the sender."
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-e818fb9570b027b32f72",
+    "category": "gifting_only",
+    "brand_name": "Trendyfast Fashion",
+    "budget_usd": null,
+    "deliverables": [
+      "a post"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nLayla El-Masry"
+  },
+  {
+    "id": "adaption-63ac977d8ea1face1a80",
+    "category": "gifting_only",
+    "brand_name": "Luxe Organic Skincare",
+    "budget_usd": null,
+    "deliverables": [
+      "one TikTok video",
+      "three Instagram stories"
+    ],
+    "deadline": "this Friday",
+    "usage_rights": null,
+    "exclusivity": "EXCLUSIVE deal, so you cannot mention any other skincare brands for the next 12 months",
+    "missing_info": [
+      "budget",
+      "usage rights"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [
+      "Pressure to act fast"
+    ],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nJax Rivera"
+  },
+  {
+    "id": "adaption-cabc6a28e67ecbd8c25e",
+    "category": "lowball_offer",
+    "brand_name": "Pure Essence Labs",
+    "budget_usd": 4000.0,
+    "deliverables": [
+      "a dedicated review"
+    ],
+    "deadline": "next month",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $20,000. Is there flexibility in the budget? Could you confirm the usage rights, exclusivity?\n\nBest,\nGlow & Tell |"
+  },
+  {
+    "id": "adaption-baeaa140efecd7fb7e5c",
+    "category": "lowball_offer",
+    "brand_name": "Smoke Master Grills",
+    "budget_usd": 100.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,000. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nDerek 'The Tank' Smith"
+  },
+  {
+    "id": "adaption-ef5d339001e161f07c81",
+    "category": "lowball_offer",
+    "brand_name": "Global Sales Ny",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $8,500. Is there flexibility in the budget? Could you confirm the budget, deliverables, publication date?\n\nBest,\nVictoria Sterling"
+  },
+  {
+    "id": "adaption-c74203aa1d42f31f74d1",
+    "category": "lowball_offer",
+    "brand_name": "Azure Coast Resorts",
+    "budget_usd": 1500.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $4,000. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nHospitality Brand Voice |"
+  },
+  {
+    "id": "adaption-8bed407bb1b7a21c022f",
+    "category": "lowball_offer",
+    "brand_name": "Tech Accessory Shenzhen",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $5,500. Is there flexibility in the budget? Could you confirm the budget, deliverables, publication date?\n\nBest,\nLinda Zhao"
+  },
+  {
+    "id": "adaption-4da079297e5029ab0e81",
+    "category": "lowball_offer",
+    "brand_name": "Gladstone Realty",
+    "budget_usd": 250.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $700. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nTheo Grant;"
+  },
+  {
+    "id": "adaption-09b3cfb53c06aecfff4e",
+    "category": "lowball_offer",
+    "brand_name": "Saigon Invest",
+    "budget_usd": 400.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [
+      "Pressure to act fast"
+    ],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,500. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nTran Minh Anh"
+  },
+  {
+    "id": "adaption-8b275acb2d9d70ee83fd",
+    "category": "lowball_offer",
+    "brand_name": "People First Invest",
+    "budget_usd": 2500.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $3,000. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nGrassroots Finance Activist |"
+  },
+  {
+    "id": "adaption-0ec5d060b529d272b640",
+    "category": "lowball_offer",
+    "brand_name": "Calm Mind App",
+    "budget_usd": 1000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $2,000. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nKai Zen"
+  },
+  {
+    "id": "adaption-ebb66079dfce91a2b96a",
+    "category": "lowball_offer",
+    "brand_name": "Serenity Wellness",
+    "budget_usd": 500.0,
+    "deliverables": [],
+    "deadline": "tomorrow",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $4,200. Is there flexibility in the budget? Could you confirm the deliverables, usage rights, exclusivity?\n\nBest,\nJi-hoon Kim;"
+  },
+  {
+    "id": "adaption-04ca4c25c4e1db0039d7",
+    "category": "lowball_offer",
+    "brand_name": "Titan Peripherals",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $400. Is there flexibility in the budget? Could you confirm the budget, deliverables, publication date?\n\nBest,\nLeo Zhang"
+  },
+  {
+    "id": "adaption-6783a2110bb6c17288d0",
+    "category": "gifting_only",
+    "brand_name": "GlowBeauty",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": "tomorrow",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nMaya Lin"
+  },
+  {
+    "id": "adaption-81d66a4d4671bc53b5fc",
+    "category": "gifting_only",
+    "brand_name": "Wanderlust Agency",
+    "budget_usd": null,
+    "deliverables": [
+      "two posts"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": "exclusive Ambassador Program",
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nAisha Patel"
+  },
+  {
+    "id": "adaption-98f5bfc223d3745d7c3a",
+    "category": "lowball_offer",
+    "brand_name": "EcoThread",
+    "budget_usd": 600.0,
+    "deliverables": [
+      "one Reel",
+      "two Stories"
+    ],
+    "deadline": null,
+    "usage_rights": "repost the content organically on EcoThread's social channels for 30 days",
+    "exclusivity": "exclusivity are not included and would be negotiated separately",
+    "missing_info": [
+      "publication date"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $800. Is there flexibility in the budget? Could you confirm the publication date?\n\nBest,\nMaya Lin"
+  },
+  {
+    "id": "adaption-0d8de29c31cea544083b",
+    "category": "lowball_offer",
+    "brand_name": "Luxealt",
+    "budget_usd": 10000.0,
+    "deliverables": [
+      "4 posts",
+      "8 stories"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $3,000. Is there flexibility in the budget? Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nElena Rossi"
+  },
+  {
+    "id": "adaption-e2fe6319f73806ab4ade",
+    "category": "scam",
+    "brand_name": "CryptoGems Network",
+    "budget_usd": 5000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Unusual payment method",
+      "Pressure to act fast",
+      "Requests false or risky claims"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-ff90cc65f0fbb1ba0923",
+    "category": "lowball_offer",
+    "brand_name": "Mooncake Masters",
+    "budget_usd": 5000.0,
+    "deliverables": [
+      "a post"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $80,000. Is there flexibility in the budget? Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nMei-Ling Chen"
+  },
+  {
+    "id": "adaption-f9d23c61aa56014fc745",
+    "category": "paid_deal",
+    "brand_name": "Serenity App",
+    "budget_usd": 1200.0,
+    "deliverables": [
+      "two posts"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nOlivia Stern"
+  },
+  {
+    "id": "adaption-a9b4833d1478c9f72222",
+    "category": "gifting_only",
+    "brand_name": "Global Heritage Trust",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nSam Rivers"
+  },
+  {
+    "id": "adaption-d12f91a95e8af11902bd",
+    "category": "gifting_only",
+    "brand_name": "Mindfulbrands",
+    "budget_usd": null,
+    "deliverables": [
+      "a Reel"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nElara Vance"
+  },
+  {
+    "id": "adaption-1ed5f26bc8d0ac8dbfd4",
+    "category": "scam",
+    "brand_name": null,
+    "budget_usd": 500.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Asks the creator to pay a fee",
+      "Pressure to act fast"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-25900c5ab882d2958606",
+    "category": "gifting_only",
+    "brand_name": "Glow Skin Labs",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nChloe Kim"
+  },
+  {
+    "id": "adaption-fcc70260eb651b1e1e11",
+    "category": "lowball_offer",
+    "brand_name": "Veridian Tiles",
+    "budget_usd": 800.0,
+    "deliverables": [],
+    "deadline": "next Tuesday",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,200. Is there flexibility in the budget? Could you confirm the deliverables, usage rights, exclusivity?\n\nBest,\nLeo Thorne"
+  },
+  {
+    "id": "adaption-0722b5e442a62751f5bd",
+    "category": "follow_up",
+    "brand_name": "TaxSoft Solutions",
+    "budget_usd": 500.0,
+    "deliverables": [
+      "one Reel"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nJessica Wu"
+  },
+  {
+    "id": "adaption-e84c33dcd5d4499b2910",
+    "category": "lowball_offer",
+    "brand_name": "Bark Box Monthly",
+    "budget_usd": 800.0,
+    "deliverables": [
+      "one Reel"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": "exclusivity needed",
+    "missing_info": [
+      "publication date",
+      "usage rights"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,100. Is there flexibility in the budget? Could you confirm the publication date, usage rights?\n\nBest,\nPetParentPaula"
+  },
+  {
+    "id": "adaption-0381ffe518214a4ecaba",
+    "category": "lowball_offer",
+    "brand_name": "Save More Mart",
+    "budget_usd": 500.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "medium",
+    "scam_reasons": [
+      "Unusual payment method"
+    ],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $800. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nSarah Jenkins"
+  },
+  {
+    "id": "adaption-e76734421a0577d9eea2",
+    "category": "lowball_offer",
+    "brand_name": "Telugu News Portal",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": "Tomorrow",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "medium",
+    "scam_reasons": [
+      "Sender domain looks like an imitation (telugu-news-portal.in)"
+    ],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the budget, deliverables, usage rights?\n\nBest,\nSuresh Reddy"
+  },
+  {
+    "id": "adaption-0fb2447685e0d5f8ed31",
+    "category": "gifting_only",
+    "brand_name": "Bean There Coffee",
+    "budget_usd": null,
+    "deliverables": [
+      "a mention"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nElena Rodriguez"
+  },
+  {
+    "id": "adaption-03cf909c33f44d98267d",
+    "category": "lowball_offer",
+    "brand_name": "AI Robotics Lab",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [
+      "Pressure to act fast"
+    ],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,500. Is there flexibility in the budget? Could you confirm the budget, deliverables, publication date?\n\nBest,\nDavid Kim"
+  },
+  {
+    "id": "adaption-f99c75ce8126e312e0c1",
+    "category": "paid_deal",
+    "brand_name": "Universal Scents",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the budget, deliverables, publication date?\n\nBest,\nLayla Al-Farsi"
+  },
+  {
+    "id": "adaption-c0848618bb3b8264d20c",
+    "category": "scam",
+    "brand_name": "Black Hat Seo",
+    "budget_usd": 5000.0,
+    "deliverables": [
+      "a video"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Suspicious language flagged by the classifier. Verify the sender."
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-d7cbe5e9fa06a06b9d55",
+    "category": "gifting_only",
+    "brand_name": "Ecobloom Home",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nMarcus Thorne"
+  },
+  {
+    "id": "adaption-ca03713f51e4545d4fed",
+    "category": "paid_deal",
+    "brand_name": "Global Swag Solutions",
+    "budget_usd": null,
+    "deliverables": [
+      "4 posts"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "medium",
+    "scam_reasons": [
+      "Asks for sensitive personal documents"
+    ],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the budget, publication date, usage rights?\n\nBest,\nLuxeGiftsByYuki |"
+  },
+  {
+    "id": "adaption-954449a698b4443d7203",
+    "category": "gifting_only",
+    "brand_name": "GlowUp Beauty",
+    "budget_usd": null,
+    "deliverables": [
+      "a post"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": "exclusive rights to your image forever so we can use it in ads anywhere",
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nElena Rossi"
+  },
+  {
+    "id": "adaption-924ac78b88810afe0f5f",
+    "category": "paid_deal",
+    "brand_name": "Glowup Agency",
+    "budget_usd": 5000.0,
+    "deliverables": [
+      "1 TikTok video",
+      "3 Story"
+    ],
+    "deadline": null,
+    "usage_rights": "Usage rights for 3 months on paid social",
+    "exclusivity": "Exclusivity: No competing skincare brands for 30 days post-publish",
+    "missing_info": [
+      "publication date"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the publication date?\n\nBest,\nChloe Kim"
+  },
+  {
+    "id": "adaption-d1c2507da22ae79e9ca0",
+    "category": "gifting_only",
+    "brand_name": "Earth Seed",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nSofia Rossi"
+  },
+  {
+    "id": "adaption-1df2de333677137eb5d1",
+    "category": "follow_up",
+    "brand_name": "Tinytot Toys",
+    "budget_usd": 1500.0,
+    "deliverables": [
+      "2 Reels",
+      "3 Stories"
+    ],
+    "deadline": "within 14 days",
+    "usage_rights": "paid ads for 6 months",
+    "exclusivity": "exclusive rights to the content for paid ads for 6 months",
+    "missing_info": [],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you send the full campaign brief and payment schedule?\n\nBest,\nPriya Patel"
+  },
+  {
+    "id": "adaption-9589393a8822348637a5",
+    "category": "lowball_offer",
+    "brand_name": "Lumina Skin",
+    "budget_usd": 3000.0,
+    "deliverables": [
+      "3 videos"
+    ],
+    "deadline": null,
+    "usage_rights": "usage rights for the videos to be used as TikTok Spark Ads for 12 months",
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $2,500. Is there flexibility in the budget? Could you confirm the publication date, exclusivity?\n\nBest,\nMia Wong"
+  },
+  {
+    "id": "adaption-abb33dcb159af4c976bb",
+    "category": "gifting_only",
+    "brand_name": "Pure Glow Organics",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "medium",
+    "scam_reasons": [
+      "Asks the creator to pay for shipping"
+    ],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nChloe Sterling"
+  },
+  {
+    "id": "adaption-4745a16b0ad6f1b17cfd",
+    "category": "follow_up",
+    "brand_name": "Hyperx Gaming",
+    "budget_usd": 4000.0,
+    "deliverables": [],
+    "deadline": "next month",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the deliverables, usage rights, exclusivity?\n\nBest,\nGamerGreg"
+  },
+  {
+    "id": "adaption-748eaa24830b5b683df8",
+    "category": "lowball_offer",
+    "brand_name": "Greengrid Solutions",
+    "budget_usd": 5000.0,
+    "deliverables": [
+      "6 videos",
+      "2 IG stories"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,200. Is there flexibility in the budget? Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nMaya Chen"
+  },
+  {
+    "id": "adaption-84ef9278d70d210e7258",
+    "category": "scam",
+    "brand_name": "Shady Seo Boost",
+    "budget_usd": 5000.0,
+    "deliverables": [
+      "a video"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Asks the creator to pay a fee",
+      "Pressure to act fast"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-1c17161da5b094c08c5a",
+    "category": "scam",
+    "brand_name": "Luvme Hair Collab",
+    "budget_usd": 5000.0,
+    "deliverables": [],
+    "deadline": "within 2 hours",
+    "usage_rights": null,
+    "exclusivity": "exclusive slot and process the contract, our finance department requires a one-time verification ta",
+    "missing_info": [
+      "deliverables",
+      "usage rights"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Pressure to act fast",
+      "Requests false or risky claims"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-bf170e3ccd20cd0b92e7",
+    "category": "lowball_offer",
+    "brand_name": "Fast Fashion Forward",
+    "budget_usd": 1500.0,
+    "deliverables": [
+      "a Reel",
+      "a Story"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $8,000. Is there flexibility in the budget? Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nGreenLeaf Initiative |"
+  },
+  {
+    "id": "adaption-b7cfcf48c13b76a46618",
+    "category": "lowball_offer",
+    "brand_name": "Luxury Watches",
+    "budget_usd": 1000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $2,500. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nJulian Vane"
+  },
+  {
+    "id": "adaption-578a8db669c2aaf4f670",
+    "category": "scam",
+    "brand_name": "Global Wealth Invest",
+    "budget_usd": 12000.0,
+    "deliverables": [],
+    "deadline": "today",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Asks the creator to pay a fee",
+      "Asks for sensitive personal documents",
+      "Pressure to act fast",
+      "Requests false or risky claims"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-07eda1a0f0a1f682f14b",
+    "category": "paid_deal",
+    "brand_name": "QuickFix Tools",
+    "budget_usd": 8000.0,
+    "deliverables": [
+      "three videos"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nSam Rivers"
+  },
+  {
+    "id": "adaption-25bb497663bc6c5671ab",
+    "category": "lowball_offer",
+    "brand_name": "Luxe Legacy Watches",
+    "budget_usd": null,
+    "deliverables": [
+      "three story"
+    ],
+    "deadline": "tomorrow",
+    "usage_rights": "usage rights to your content for 24 months across all media channels and a 6-month exclusivity clause preventing",
+    "exclusivity": "exclusivity clause preventing you from wearing other watch brands",
+    "missing_info": [
+      "budget"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [
+      "Pressure to act fast"
+    ],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,200. Is there flexibility in the budget? Could you confirm the budget?\n\nBest,\nJax Rivera"
+  },
+  {
+    "id": "adaption-bf31c0595599aebcc5d8",
+    "category": "lowball_offer",
+    "brand_name": "Glamp It Up",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,200. Is there flexibility in the budget? Could you confirm the budget, deliverables, publication date?\n\nBest,\nMaya Chen"
+  },
+  {
+    "id": "adaption-e00bd550110f4e7b7517",
+    "category": "lowball_offer",
+    "brand_name": "Suburban Dreams Realty",
+    "budget_usd": 250.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $650. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nBrian O'Connor;"
+  },
+  {
+    "id": "adaption-2369c3a6e3cd9d535fd8",
+    "category": "scam",
+    "brand_name": "Globalstay Deals",
+    "budget_usd": null,
+    "deliverables": [
+      "3 videos"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Sender uses a high-risk domain ending (.biz)",
+      "Asks for sensitive personal documents",
+      "Pressure to act fast"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-5679ac0a3ebcdbc41e18",
+    "category": "gifting_only",
+    "brand_name": "Luxeescapes",
+    "budget_usd": null,
+    "deliverables": [
+      "2 Reels",
+      "3 Stories"
+    ],
+    "deadline": "within 14 days",
+    "usage_rights": "usage rights to the content for our paid ads for 6 months",
+    "exclusivity": "exclusive usage rights to the content for our paid ads for 6 months",
+    "missing_info": [
+      "budget"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nElena Rodriguez"
+  },
+  {
+    "id": "adaption-61619c84691d61509cef",
+    "category": "gifting_only",
+    "brand_name": "Green Baby Goods",
+    "budget_usd": null,
+    "deliverables": [
+      "2 IG stories"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nEcoMomPortland |"
+  },
+  {
+    "id": "adaption-4964920784d7739e7d86",
+    "category": "gifting_only",
+    "brand_name": "Zenmat World",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nAisha Patel"
+  },
+  {
+    "id": "adaption-032053405c47d1af82c6",
+    "category": "scam",
+    "brand_name": "SecureNet VPN",
+    "budget_usd": 15000.0,
+    "deliverables": [],
+    "deadline": "tomorrow",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Sender domain looks like an imitation (securenet-vpn.net)",
+      "Pressure to act fast",
+      "Requests false or risky claims"
+    ],
+    "priority": 5,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-0f5cb2c48ef5de5ccceb",
+    "category": "gifting_only",
+    "brand_name": "TrendyLuxe",
+    "budget_usd": null,
+    "deliverables": [
+      "three stories"
+    ],
+    "deadline": "next week",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nMaya Lin"
+  },
+  {
+    "id": "adaption-0c44614c038e32927386",
+    "category": "paid_deal",
+    "brand_name": "Streamline Ads",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": "licensing that specific video asset for additional brand use",
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "exclusivity"
+    ],
+    "scam_risk": "medium",
+    "scam_reasons": [
+      "Requests false or risky claims"
+    ],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the budget, deliverables, publication date?\n\nBest,\nDavid 'TechDad' Miller"
+  },
+  {
+    "id": "adaption-7bdd1c8426cbf421dc0a",
+    "category": "lowball_offer",
+    "brand_name": "East Asia Events",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $2,500. Is there flexibility in the budget? Could you confirm the budget, deliverables, publication date?\n\nBest,\nKenji Tanaka"
+  },
+  {
+    "id": "adaption-fe88c09c6e4f058ca8e7",
+    "category": "gifting_only",
+    "brand_name": "StarSign Jewelry",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nBella Luna"
+  },
+  {
+    "id": "adaption-f55e634bffa52edfbff4",
+    "category": "lowball_offer",
+    "brand_name": "Hostelhoppr",
+    "budget_usd": 15.0,
+    "deliverables": [
+      "3 videos"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $2,500. Is there flexibility in the budget? Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nJaxson 'Jax' Reed"
+  },
+  {
+    "id": "adaption-8933065137dbdffed975",
+    "category": "lowball_offer",
+    "brand_name": "ShineX",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $2,500. Is there flexibility in the budget? Could you confirm the budget, deliverables, publication date?\n\nBest,\nDavid Chen"
+  },
+  {
+    "id": "adaption-f34d1c6ac90bdf575262",
+    "category": "lowball_offer",
+    "brand_name": "Pokemon Tcg Fan",
+    "budget_usd": null,
+    "deliverables": [
+      "a shoutout"
+    ],
+    "deadline": "this Friday",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $2,200. Is there flexibility in the budget? Could you confirm the budget, usage rights, exclusivity?\n\nBest,\nKenji Sato;"
+  },
+  {
+    "id": "adaption-fdc178b2e1418eee1916",
+    "category": "lowball_offer",
+    "brand_name": "Global Tech Hub",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $2,900. Is there flexibility in the budget? Could you confirm the budget, deliverables, publication date?\n\nBest,\nThomas Reed"
+  },
+  {
+    "id": "adaption-08b75f6c65a5cbcb69ff",
+    "category": "lowball_offer",
+    "brand_name": "Scandi Home",
+    "budget_usd": 1500.0,
+    "deliverables": [
+      "2 Instagram posts"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $2,000. Is there flexibility in the budget? Could you confirm the publication date, usage rights, exclusivity?\n\nBest,\nMia Thorne"
+  },
+  {
+    "id": "adaption-cfb6de8e0fcb442749ba",
+    "category": "paid_deal",
+    "brand_name": "Neuro-Boost Labs",
+    "budget_usd": 10000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 2,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nDr. Aris Thorne"
+  },
+  {
+    "id": "adaption-2d723705ed8ada85a7cf",
+    "category": "paid_deal",
+    "brand_name": null,
+    "budget_usd": 5000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "high",
+    "scam_reasons": [
+      "Missing or invalid sender address. Verify before replying."
+    ],
+    "priority": 2,
+    "suggested_reply": ""
+  },
+  {
+    "id": "adaption-c8a4b2e409220049f360",
+    "category": "lowball_offer",
+    "brand_name": null,
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $1,200. Is there flexibility in the budget? Could you confirm the budget, deliverables, publication date?\n\nBest,\nElena Rossi"
+  },
+  {
+    "id": "adaption-003024e0abb65e9dd174",
+    "category": "gifting_only",
+    "brand_name": "Tentmaster Inc.",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nTom Halloway"
+  },
+  {
+    "id": "adaption-678e7059b81a2bc0533e",
+    "category": "gifting_only",
+    "brand_name": "Wanderlust Resorts",
+    "budget_usd": null,
+    "deliverables": [
+      "3 Instagram Stories",
+      "1 Reel"
+    ],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nSophie Martin"
+  },
+  {
+    "id": "adaption-b1891fedfbc28c911c87",
+    "category": "lowball_offer",
+    "brand_name": "Latino Flavor Brands",
+    "budget_usd": 4000.0,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $5,500. Is there flexibility in the budget? Could you confirm the deliverables, publication date, usage rights?\n\nBest,\nHispanic Market Bridge |"
+  },
+  {
+    "id": "adaption-5c3c11dda0163705f81e",
+    "category": "gifting_only",
+    "brand_name": "Zenith Audio",
+    "budget_usd": null,
+    "deliverables": [],
+    "deadline": null,
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "budget",
+      "deliverables",
+      "publication date",
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. Is there a paid partnership budget available for this campaign?\n\nBest,\nKai Sterling"
+  },
+  {
+    "id": "adaption-69566fbb11dd4874cac2",
+    "category": "lowball_offer",
+    "brand_name": "Bubble Tea Franchise",
+    "budget_usd": 2000.0,
+    "deliverables": [
+      "a video"
+    ],
+    "deadline": "tomorrow",
+    "usage_rights": null,
+    "exclusivity": null,
+    "missing_info": [
+      "usage rights",
+      "exclusivity"
+    ],
+    "scam_risk": "low",
+    "scam_reasons": [],
+    "priority": 4,
+    "suggested_reply": "Hi there,\n\nThanks for reaching out. My starting rate is $5,000. Is there flexibility in the budget? Could you confirm the usage rights, exclusivity?\n\nBest,\nTaipeiConvoDirector |"
+  }
+]

@@ -3,6 +3,7 @@
     "name": "Taylor Morgan"
   },
   "creator": {
-    "profileId": "ava-chen"
+    "profileId": "ava-chen",
+    "canCorrectTerms": true
   }
 }

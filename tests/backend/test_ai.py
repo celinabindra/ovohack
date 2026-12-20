@@ -51,6 +51,8 @@ class FakeClient:
 def isolated(tmp_path, monkeypatch):
     """Temporary database, and never call the real API from tests."""
     monkeypatch.setenv("OVOHACK_DB", str(tmp_path / "test.db"))
+    monkeypatch.setenv("OVOHACK_LOCAL", "1")
+    monkeypatch.delenv("OVOHACK_ACCOUNTS", raising=False)
 
     def no_key():
         raise ai.AIUnavailable("no key in tests")
@@ -99,11 +101,29 @@ def test_rules_backup_categories():
 def test_analyze_endpoint_without_key_uses_rules():
     with TestClient(app) as client:
         response = client.post("/api/messages/m3/analyze")
+        saved = client.get("/api/messages/m3").json()
         missing = client.post("/api/messages/nope/analyze")
     assert response.status_code == 200
     assert response.json()["aiSource"] == "rules"
     assert response.json()["kind"] == "Sponsorship"
+    assert saved["edit"]["commercial"]["history"][0]["entries"]["base_fee"]["raw"] == "$200"
     assert missing.status_code == 404
+
+
+def test_reanalysis_preserves_reviewed_terms():
+    path = "/api/messages/m3"
+    fee = {"amount": "500", "currency": "CAD"}
+    decision = {"key": "base_fee", "entry": {"status": "verified", "state": "known", "value": fee}}
+    with TestClient(app) as client:
+        assert client.post(path + "/analyze").is_success
+        assert client.patch(path + "/edit", json={
+            "commandId": "review-fee", "expectedRevision": 0,
+            "terms": {"op": "decide", "decisions": [decision]},
+        }).is_success
+        reviewed = client.get(path).json()["edit"]
+        assert reviewed["commercial"]["history"][-1]["entries"]["base_fee"]["value"] == fee
+        assert client.post(path + "/analyze").json()["fee"] == "$200"
+        assert client.get(path).json()["edit"] == reviewed
 
 
 def test_paste_email_endpoint_adds_and_analyzes():

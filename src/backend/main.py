@@ -1,10 +1,13 @@
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 
-from fastapi import FastAPI, HTTPException
-
-from datetime import datetime, timezone
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 
 from backend import ai, db, gmail, team
+from backend import workflow as wf
+from backend.configuration import router as configuration
+from backend.delivery import router as delivery
 from backend.models import Approval, EditPatch, EmailIn, NewEmail, ScamCheckResult
 from backend.scam_rules import check_email
 
@@ -18,11 +21,31 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="ovohack", lifespan=lifespan)
 
 
-def _require_message(message_id: str) -> dict:
-    message = db.get_message(message_id)
-    if message is None:
-        raise HTTPException(status_code=404, detail="Message not found")
-    return message
+app.include_router(configuration)
+app.include_router(delivery)
+
+
+@app.middleware("http")
+async def membership(request: Request, call_next):
+    if request.url.path in ("/api/health", "/api/scam-check"):
+        return await call_next(request)
+    try:
+        user = wf.authenticate(request)
+    except HTTPException as exc:
+        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+    token = db.workspace_id.set(user.workspace)
+    try:
+        request.state.user = user
+        db.init_db()
+        with db.connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            wf.pin(conn)
+            wf.reconcile_reviewers(conn, user)
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+    finally:
+        db.workspace_id.reset(token)
 
 
 @app.get("/api/health")
@@ -30,59 +53,52 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-def _for_creator(items: list[dict], creator_id: str | None, key: str = "creatorId") -> list[dict]:
-    return items if not creator_id else [item for item in items if item.get(key) == creator_id]
-
-
 @app.get("/api/workspace")
-def workspace(creatorId: str | None = None) -> dict:  # noqa: N803 - matches the frontend field name
-    """Everything the inbox needs in one call: creators, messages and saved edits.
-
-    The talent manager calls it with no creatorId and sees everyone. A creator
-    passes their own creatorId and sees only their profile and emails.
-    """
-    messages = _for_creator(db.list_messages(), creatorId)
-    ids = {m["id"] for m in messages}
-    return {
-        "profiles": _for_creator(db.list_creators(), creatorId, key="id"),
-        "messages": messages,
-        "edits": {k: v for k, v in db.get_edits().items() if k in ids},
-    }
+def workspace(request: Request, creatorId: str | None = None) -> dict:
+    return wf.workspace(request.state.user, creatorId)
 
 
 @app.get("/api/team")
-def get_team() -> dict:
+def get_team(request: Request) -> dict:
     """The talent manager and the demo creators, with who is managed."""
-    return team.roster()
+    roster = team.roster()
+    roster["creators"] = [
+        c for c in roster["creators"] if request.state.user.permits(c["id"])
+    ]
+    return roster
 
 
 @app.get("/api/creators")
-def creators() -> list[dict]:
-    return db.list_creators()
+def creators(request: Request) -> list[dict]:
+    return workspace(request)["profiles"]
 
 
 @app.get("/api/messages")
-def messages(creatorId: str | None = None) -> list[dict]:  # noqa: N803
-    """All messages, or only one creator's when creatorId is given."""
-    return _for_creator(db.list_messages(), creatorId)
+def messages(request: Request, creatorId: str | None = None) -> list[dict]:
+    return workspace(request, creatorId)["messages"]
 
 
 @app.get("/api/messages/{message_id}")
-def message(message_id: str) -> dict:
-    return {**_require_message(message_id), "edit": db.get_edits().get(message_id, {})}
+def message(request: Request, message_id: str) -> dict:
+    with db.connect() as conn:
+        m, state, _, _ = wf.record(conn, message_id, request.state.user)
+        return {**m, "edit": wf.filtered(state, request.state.user)}
 
 
 @app.patch("/api/messages/{message_id}/edit")
-def save_edit(message_id: str, patch: EditPatch) -> dict:
-    _require_message(message_id)
-    return db.save_edit(message_id, patch.model_dump(exclude_none=True))
+def save_edit(request: Request, message_id: str, patch: EditPatch) -> dict:
+    with db.connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        return wf.transition(
+            conn, message_id, patch.model_dump(exclude_none=True), request.state.user
+        )
 
 
 @app.post("/api/messages/{message_id}/approve")
-def approve(message_id: str, approval: Approval) -> dict:
-    """Save the exact reviewed reply. Nothing is sent."""
-    _require_message(message_id)
-    return db.save_edit(message_id, {"status": "Approved", "draft": approval.reply})
+def approve(request: Request, message_id: str, approval: Approval) -> dict:
+    return save_edit(
+        request, message_id, EditPatch(**approval.model_dump(), action="approve")
+    )
 
 
 @app.post("/api/scam-check")
@@ -91,18 +107,26 @@ def scam_check(email: EmailIn) -> ScamCheckResult:
     return ScamCheckResult(risk=result.risk, score=result.score, reasons=result.reasons)
 
 
+def _require_local_mailbox(request: Request):
+    # The demo token file is shared by the server, unlike per-workspace bindings.
+    if wf.accounts() or request.state.user.workspace != "local":
+        raise HTTPException(403, "Demo mailbox available only in local mode")
+
+
 @app.get("/api/gmail/status")
-def gmail_status() -> dict:
+def gmail_status(request: Request) -> dict:
     """Whether a Gmail account is connected, and which one."""
+    _require_local_mailbox(request)
     return gmail.status()
 
 
 @app.post("/api/gmail/sync")
-def gmail_sync(max_results: int = 20, analyze: bool = True, refresh: bool = False) -> dict:
+def gmail_sync(request: Request, max_results: int = 20, analyze: bool = True, refresh: bool = False) -> dict:
     """Pull recent emails from the connected Gmail account into the inbox, then analyze the new ones.
 
     refresh=true re-imports and re-analyzes emails that were already synced.
     """
+    _require_local_mailbox(request)
     try:
         result = gmail.sync(max_results=max_results, refresh=refresh)
     except gmail.GmailNotConnected as error:
@@ -121,18 +145,23 @@ def ai_status() -> dict:
 
 
 @app.post("/api/messages/{message_id}/analyze")
-def analyze(message_id: str) -> dict:
+def analyze(request: Request, message_id: str) -> dict:
     """Run the AI on one email: deal details, scam risk and a draft reply. Saves the result."""
-    updated = ai.analyze_and_save(message_id)
-    if updated is None:
-        raise HTTPException(status_code=404, detail="Message not found")
-    return updated
+    user = request.state.user
+    with db.connect() as conn:
+        wf.record(conn, message_id, user)
+        if not user.is_handler():
+            raise HTTPException(403, "Handler access required")
+        wf.require_editable(conn, message_id)
+    ai.analyze_and_save(message_id)
+    with db.connect() as conn:
+        return wf.record(conn, message_id, user)[0]
 
 
 @app.post("/api/emails")
-def add_email(email: NewEmail) -> dict:
+def add_email(request: Request, email: NewEmail) -> dict:
     """Add a pasted email to the inbox and analyze it."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     record = {
         "id": f"manual-{now.strftime('%Y%m%d%H%M%S%f')}",
         "source": "manual",
@@ -151,6 +180,9 @@ def add_email(email: NewEmail) -> dict:
     if not email.creatorId:
         creator = team.assign(email.to, email.subject, email.message)
         record["creatorId"] = creator["id"] if creator else None
+    user = request.state.user
+    if not user.is_handler() or not user.permits(record["creatorId"]):
+        raise HTTPException(403, "Handler access required for this creator")
     db.upsert_creators(team.CREATORS)
     db.upsert_messages([record])
     return ai.analyze_and_save(record["id"])

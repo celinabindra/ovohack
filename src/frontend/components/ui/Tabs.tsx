@@ -4,6 +4,7 @@ import styles from "./Tabs.module.css";
 type TabsProps<T extends string> = {
   label: string;
   items: readonly T[];
+  dividerBefore?: T;
   value: T;
   onChange: (value: T) => void;
   count?: (value: T) => number;
@@ -14,6 +15,7 @@ type TabsProps<T extends string> = {
 export function Tabs<T extends string>({
   label,
   items,
+  dividerBefore,
   value,
   onChange,
   count,
@@ -30,6 +32,7 @@ export function Tabs<T extends string>({
             <button
               type="button"
               key={item}
+              className={item === dividerBefore ? styles.divided : undefined}
               id={id + i}
               role="tab"
               aria-selected={item === value}

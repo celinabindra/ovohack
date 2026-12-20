@@ -1,16 +1,10 @@
 import DOMPurify from "dompurify";
 import { useId, type Ref } from "react";
-import {
-  ChevronDown,
-  Download,
-  File as FileIcon,
-  FileImage,
-  FileText,
-  Paperclip,
-  X,
-} from "lucide-react";
+import { ChevronDown, Download, File as FileIcon, FileImage, FileText, Paperclip, X } from "lucide-react";
 import { Avatar } from "../components/ui";
-import type { Mail, ReplyData } from "./model";
+import { MailTime, fullTimestamp } from "./MailTime";
+import { mailboxes } from "./recipients";
+import type { Inquiry, ReplyData } from "./model";
 
 export function clean(html: string) {
   return DOMPurify.sanitize(html, {
@@ -113,7 +107,7 @@ export function Addresses({
       <dt>From</dt>
       <dd>{from}</dd>
       <dt>To</dt>
-      <dd>{reply.to}</dd>
+      <dd>{reply.to || "Undisclosed recipients"}</dd>
       {reply.cc && (
         <>
           <dt>Cc</dt>
@@ -157,12 +151,13 @@ function attachments(item: { attachment?: string; brief?: string }) {
     : undefined;
 }
 
-export function threadMessages(m: Mail): ThreadMessage[] {
+export function threadMessages(m: Inquiry): ThreadMessage[] {
   const earlier = (m.history ?? []).map((entry) => ({
     id: entry.id,
     sender: entry.sender,
     from: entry.sender + " <" + entry.address + ">",
-    to: entry.recipient,
+    to: entry.recipient || (entry.outgoing ? m.sender + " <" + m.address + ">" : m.recipient),
+    cc: entry.cc,
     outgoing: entry.outgoing,
     sentAt: entry.sentAt,
     text: entry.message,
@@ -173,6 +168,7 @@ export function threadMessages(m: Mail): ThreadMessage[] {
     sender: m.sender,
     from: m.sender + " <" + m.address + ">",
     to: m.recipient,
+    cc: m.cc,
     outgoing: false,
     sentAt: m.received.toISOString(),
     text: [m.greeting, m.message, m.signature].filter(Boolean).join("\n\n"),
@@ -180,20 +176,25 @@ export function threadMessages(m: Mail): ThreadMessage[] {
   };
   const replies = (m.edit.sent ?? []).map((reply) => ({
     ...reply,
-    id: "sent-" + reply.sentAt,
+    id: reply.id,
     sender: m.creator,
     to: reply.to === m.address ? inquiry.from : reply.to,
     outgoing: true,
-    simulated: true,
+    simulated: !("provider" in reply && reply.provider),
   }));
-  return [...earlier, inquiry, ...replies];
+  const incoming = (m.edit.inbound ?? []).map((entry) => ({
+    ...inquiry,
+    id: entry.id,
+    to: entry.recipient ?? (mailboxes(m.recipient).length === 1 ? m.recipient : m.originalMailbox),
+    cc: entry.cc,
+    text: entry.message,
+    sentAt: entry.sentAt,
+    files: undefined,
+  }));
+  return [...earlier, inquiry, ...replies, ...incoming].sort(
+    (a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt),
+  );
 }
-
-const timestamp = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
 
 export function EmailMessage({
   message,
@@ -207,35 +208,26 @@ export function EmailMessage({
   source?: Ref<HTMLLIElement>;
 }) {
   const detailsId = useId();
-  const recipient = message.to.split(" <")[0];
+  const to = mailboxes(message.to);
+  const recipient = to[0]?.name;
+  const others = to.length - 1 + mailboxes(message.cc).length;
   const sentAt = new Date(message.sentAt);
-  const today = new Date();
-  const shortDate =
-    sentAt.toDateString() === today.toDateString()
-      ? sentAt.toLocaleTimeString("en-US", { timeStyle: "short" })
-      : sentAt.toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: sentAt.getFullYear() === today.getFullYear() ? undefined : "numeric",
-        });
   return (
     <li className="emailMessage" ref={source}>
       <div className="messageHeader">
         <Avatar warm={!message.outgoing} name={message.sender} />
         <span className="messageIdentity">
           <b>{message.sender}</b>
-          {message.outgoing && (
-            <span className="delivery">Sent{message.simulated && " · Demo"}</span>
-          )}
+          {message.outgoing && <span className="delivery">Sent{message.simulated && " · Demo"}</span>}
         </span>
         <span className="messageMeta">
           {!!message.files?.length && <Paperclip aria-label="Attachment" />}
-          <time dateTime={message.sentAt}>{shortDate}</time>
+          <MailTime date={sentAt} />
         </span>
       </div>
       <div className="messageContent">
         <button className="recipients" popoverTarget={detailsId} title="Show message details">
-          {recipient.includes("@") ? "Recipient details" : "to " + recipient}
+          {recipient ? "to " + recipient + (others > 0 ? " +" + others : "") : "Recipient details"}
           <span className="recipientChevron">
             <ChevronDown />
           </span>
@@ -247,12 +239,7 @@ export function EmailMessage({
           role="group"
           aria-label="Message details"
         >
-          <Addresses
-            reply={message}
-            from={message.from}
-            subject={subject}
-            date={timestamp.format(sentAt) + " UTC"}
-          />
+          <Addresses reply={message} from={message.from} subject={subject} date={fullTimestamp(sentAt)} />
         </div>
         <MessageBody reply={message} highlight={highlight} />
         <Files files={message.files} />

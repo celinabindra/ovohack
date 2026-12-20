@@ -8,6 +8,7 @@ __pycache__/
 .env
 .env.local
 data/*.db
+data/runs/
 data/gmail_credentials.json
 data/gmail_token.json
 data/adaption/eval_results.json

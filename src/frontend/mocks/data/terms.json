@@ -1,0 +1,681 @@
+{
+  "version": 1,
+  "fields": [
+    {
+      "key": "basis",
+      "label": "Compensation",
+      "type": "single_select",
+      "required": true,
+      "options": [
+        {
+          "id": "flat",
+          "label": "Flat"
+        },
+        {
+          "id": "hybrid",
+          "label": "Hybrid"
+        },
+        {
+          "id": "affiliate",
+          "label": "Affiliate"
+        },
+        {
+          "id": "gift",
+          "label": "Gift"
+        },
+        {
+          "id": "retainer",
+          "label": "Retainer"
+        },
+        {
+          "id": "performance",
+          "label": "Performance"
+        },
+        {
+          "id": "licensing",
+          "label": "Licensing"
+        },
+        {
+          "id": "event",
+          "label": "Event"
+        },
+        {
+          "id": "range",
+          "label": "Range"
+        },
+        {
+          "id": "other",
+          "label": "Other"
+        }
+      ]
+    },
+    {
+      "key": "base_fee",
+      "isOffer": true,
+      "label": "Base fee",
+      "type": "money",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "includeUnset": true,
+            "any": [
+              "flat",
+              "hybrid",
+              "retainer",
+              "licensing",
+              "event",
+              "range"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "upper_fee",
+      "label": "Upper bound",
+      "type": "money",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "any": [
+              "range"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "deliverables",
+      "label": "Deliverables",
+      "type": "group",
+      "titleField": "item",
+      "required": true,
+      "children": [
+        {
+          "key": "item",
+          "label": "Work",
+          "type": "short_text",
+          "required": true
+        },
+        {
+          "key": "deadline",
+          "label": "Due date",
+          "type": "date"
+        },
+        {
+          "key": "rights",
+          "label": "Item rights",
+          "type": "short_text"
+        }
+      ]
+    },
+    {
+      "key": "publication",
+      "label": "First publication",
+      "type": "date",
+      "required": true
+    },
+    {
+      "key": "rights",
+      "label": "Usage rights",
+      "type": "single_select",
+      "required": true,
+      "options": [
+        {
+          "id": "organic_only",
+          "label": "Organic only"
+        },
+        {
+          "id": "paid_ads",
+          "label": "Paid ads"
+        },
+        {
+          "id": "none",
+          "label": "None"
+        },
+        {
+          "id": "custom",
+          "label": "Custom"
+        }
+      ]
+    },
+    {
+      "key": "rights_text",
+      "label": "Custom usage",
+      "type": "long_text",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "rights",
+            "any": [
+              "custom"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "duration",
+      "label": "Advertising duration",
+      "type": "duration",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "rights",
+            "any": [
+              "paid_ads"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "platforms",
+      "label": "Platforms",
+      "type": "multi_select",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "rights",
+            "any": [
+              "paid_ads"
+            ]
+          }
+        ]
+      },
+      "options": [
+        {
+          "id": "instagram",
+          "label": "Instagram"
+        },
+        {
+          "id": "facebook",
+          "label": "Facebook"
+        },
+        {
+          "id": "tiktok",
+          "label": "TikTok"
+        },
+        {
+          "id": "youtube",
+          "label": "YouTube"
+        },
+        {
+          "id": "website",
+          "label": "Website"
+        },
+        {
+          "id": "tv",
+          "label": "TV"
+        },
+        {
+          "id": "other",
+          "label": "Other"
+        }
+      ]
+    },
+    {
+      "key": "territory",
+      "label": "Territory",
+      "type": "short_text",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "rights",
+            "any": [
+              "paid_ads"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "licensing",
+      "label": "Licensing fee",
+      "type": "single_select",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "rights",
+            "any": [
+              "paid_ads"
+            ]
+          }
+        ]
+      },
+      "options": [
+        {
+          "id": "separate",
+          "label": "Separate"
+        },
+        {
+          "id": "included",
+          "label": "Included"
+        },
+        {
+          "id": "waived",
+          "label": "Waived"
+        }
+      ]
+    },
+    {
+      "key": "ad_fee",
+      "label": "Additional fee",
+      "type": "money",
+      "required": true,
+      "min": 0.000001,
+      "when": {
+        "all": [
+          {
+            "key": "licensing",
+            "any": [
+              "separate"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "exclusivity",
+      "label": "Exclusivity",
+      "type": "long_text",
+      "required": true
+    },
+    {
+      "key": "payment",
+      "label": "Payment terms",
+      "type": "long_text",
+      "required": true
+    },
+    {
+      "key": "commission",
+      "label": "Commission",
+      "type": "percentage",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "any": [
+              "affiliate",
+              "hybrid"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "conversion",
+      "label": "Qualifying event",
+      "type": "short_text",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "any": [
+              "affiliate",
+              "hybrid"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "window",
+      "label": "Attribution window",
+      "type": "duration",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "any": [
+              "affiliate",
+              "hybrid"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "frequency",
+      "label": "Payment frequency",
+      "type": "short_text",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "any": [
+              "affiliate",
+              "hybrid"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "product",
+      "label": "Product",
+      "type": "short_text",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "any": [
+              "gift"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "retail",
+      "label": "Retail value",
+      "type": "money",
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "any": [
+              "gift"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "period",
+      "label": "Monthly retainer length",
+      "type": "duration",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "any": [
+              "retainer"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "renewal",
+      "label": "Renewal",
+      "type": "short_text",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "any": [
+              "retainer"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "bonus",
+      "label": "Performance bonus",
+      "type": "boolean",
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "any": [
+              "flat",
+              "hybrid",
+              "affiliate",
+              "retainer",
+              "event",
+              "licensing"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "metric",
+      "label": "Metric",
+      "type": "short_text",
+      "required": true,
+      "when": {
+        "any": [
+          {
+            "key": "basis",
+            "any": [
+              "performance"
+            ]
+          },
+          {
+            "key": "bonus",
+            "any": [
+              "yes"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "threshold",
+      "label": "Threshold",
+      "type": "number",
+      "required": true,
+      "unit": "units",
+      "min": 1,
+      "precision": 0,
+      "when": {
+        "any": [
+          {
+            "key": "basis",
+            "any": [
+              "performance"
+            ]
+          },
+          {
+            "key": "bonus",
+            "any": [
+              "yes"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "measurement",
+      "label": "Measurement window",
+      "type": "duration",
+      "required": true,
+      "when": {
+        "any": [
+          {
+            "key": "basis",
+            "any": [
+              "performance"
+            ]
+          },
+          {
+            "key": "bonus",
+            "any": [
+              "yes"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "payout",
+      "label": "Bonus payout",
+      "type": "money",
+      "required": true,
+      "when": {
+        "any": [
+          {
+            "key": "basis",
+            "any": [
+              "performance"
+            ]
+          },
+          {
+            "key": "bonus",
+            "any": [
+              "yes"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "uncapped",
+      "label": "Uncapped",
+      "type": "boolean",
+      "required": true,
+      "when": {
+        "any": [
+          {
+            "key": "basis",
+            "any": [
+              "performance"
+            ]
+          },
+          {
+            "key": "bonus",
+            "any": [
+              "yes"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "cap",
+      "label": "Cap",
+      "type": "money",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "uncapped",
+            "any": [
+              "no"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "assets",
+      "label": "Licensed assets",
+      "type": "long_text",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "any": [
+              "licensing"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "license_length",
+      "label": "License length",
+      "type": "duration",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "any": [
+              "licensing"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "event_day",
+      "label": "Event date",
+      "type": "date",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "any": [
+              "event"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "travel",
+      "label": "Travel reimbursement",
+      "type": "boolean",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "any": [
+              "event"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "lodging",
+      "label": "Accommodation",
+      "type": "short_text",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "any": [
+              "event"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "other",
+      "label": "Compensation details",
+      "type": "long_text",
+      "required": true,
+      "when": {
+        "all": [
+          {
+            "key": "basis",
+            "any": [
+              "other"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "key": "brief",
+      "label": "Campaign brief",
+      "type": "url"
+    }
+  ]
+}
