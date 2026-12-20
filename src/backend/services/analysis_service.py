@@ -269,7 +269,9 @@ def analyze_message(message: dict, creator: dict, client=None):
 def analyze_and_save(message_id: str, client=None):
     from backend.services.graph import Services
 
-    return Services(db.database).analysis.analyze_and_save(message_id, client)
+    services = Services(db.database)
+    analysis = AnalysisService(services.inquiries, services.roster, EmailAnalyzer(make_client))
+    return analysis.analyze_and_save(message_id, client)
 
 
 def status():

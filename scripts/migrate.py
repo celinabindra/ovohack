@@ -5,10 +5,12 @@ import json
 import os
 import sqlite3
 import sys
+from contextlib import closing
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from backend import db
+from backend.identity_db import IdentityDatabase
 from backend.services import inquiry_service
 
 
@@ -81,9 +83,43 @@ def migrate(source: Path, destination: Path):
             os.environ["OVOHACK_DB"] = previous
 
 
+def adopt(copy: Path, email: str):
+    """Owner-approved offline cutover to a verified, unused agency workspace."""
+    identities = IdentityDatabase(db.database)
+    if not identities.path.is_file():
+        raise ValueError("Register the agency owner before cutover")
+    workspace = identities.one(
+        "SELECT w.id FROM workspaces w JOIN users u ON w.owner=u.id WHERE u.email=? AND w.personal=0",
+        email.strip().casefold(),
+    )
+    if not workspace:
+        raise ValueError("No verified agency owner with this email")
+    wid = workspace["id"]
+    if identities.one("SELECT 1 FROM mailboxes WHERE workspace=?", wid):
+        raise ValueError("Choose an unused workspace without a mailbox")
+    target = db.db_path(wid)
+    if target.resolve() == copy.resolve():
+        raise ValueError("Use a separate migration copy")
+    with closing(sqlite3.connect(copy.resolve().as_uri() + "?mode=ro", uri=True)) as source:
+        if source.execute("SELECT 1 FROM outbox WHERE status IN ('pending','uncertain')").fetchone():
+            raise ValueError("Reconcile pending delivery in the source before cutover")
+        with closing(sqlite3.connect(target)) as destination:
+            if destination.execute("SELECT 1 FROM sqlite_master WHERE type='table'").fetchone():
+                tables = ("messages", "creators", "preferences", "definition_drafts", "migrations")
+                if (any(destination.execute(f"SELECT 1 FROM {table}").fetchone() for table in tables)
+                        or destination.execute("SELECT count(*) FROM templates").fetchone()[0] != 1
+                        or json.loads(destination.execute("SELECT data FROM inquiry_layout").fetchone()[0]) != db.DEFAULT_LAYOUT):
+                    raise ValueError("Destination contains workspace data or custom settings")
+            source.backup(destination)
+    return wid
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("destination", type=Path)
+    parser.add_argument("--agency-owner", help="Copy the checked result into this verified owner's empty agency")
     args = parser.parse_args()
     print(migrate(args.source, args.destination))
+    if args.agency_owner:
+        print("Upgraded agency", adopt(args.destination, args.agency_owner))

@@ -13,35 +13,32 @@ from backend.models.delivery import (
     Received,
     Send,
 )
-from backend.scam_rules import check_email
 from backend.services.inquiry_service import InquiryService, now
 
 router = APIRouter(prefix="/api/messages/{uid}")
 
 
 class DeliveryService:
-    def __init__(self, inquiries: InquiryService, gmail):
+    def __init__(self, inquiries: InquiryService, gmail, mail):
         self.inquiries = inquiries
         self.database = inquiries.database
         self.access = inquiries.access
         self.gmail = gmail
+        self.mail = mail
 
     def context(self, conn, user, uid) -> DeliveryContext:
         if not self.access.is_handler(user):
             raise HTTPException(403, "Handler required")
         inquiry = self.inquiries.record(conn, uid, user)
         person = self.inquiries.profiles(conn).get(inquiry.creator_id)
-        config = self.gmail.assigned_binding(user.workspace, uid, person)
-        if not config:
-            raise HTTPException(
-                409, "Connect the assigned mailbox and verify the thread first"
-            )
+        if user.delegated and not user.grants.get(uid):
+            raise HTTPException(403, "The mailbox owner has not granted sending permission.")
+        if not person or not inquiry.message.get("mailbox"):
+            raise HTTPException(409, "Assign a creator and use an imported Gmail conversation.")
+        config = self.mail.connections.config(user.workspace, inquiry.message)
         key = (config["mailbox"].casefold(), config["thread"])
-        conn.bind_thread(*key, uid)
-        if (
-            conn.thread_owner(*key).fetchone()[0]
-            != uid
-        ):
+        bound = conn.thread_owner(*key).fetchone()
+        if not bound or bound[0] != uid:
             raise HTTPException(409, "Thread already belongs to another inquiry")
         return DeliveryContext(
             inquiry=inquiry, creator=Creator.model_validate(person), config=config
@@ -66,8 +63,6 @@ class DeliveryService:
             return {"status": status}
 
     def deliver(self, user, uid: str, body: Send) -> DeliveryResult:
-        if not self.gmail.enabled():
-            raise HTTPException(403, "External delivery is disabled")
         with self.database.connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
             delivery = self.context(conn, user, uid)
@@ -94,7 +89,10 @@ class DeliveryService:
                 reviewerAvailable=delivery.creator.id in self.access.reviewers(user),
             )
             parts = self.gmail.thread(config, m)
-            if next(self.gmail.incoming(parts, m, state), None):
+            if updated["sent"][-1]["from"] != config["mailbox"]:
+                raise HTTPException(409, "Review the sending address.")
+            seen = self.mail.seen(delivery.inquiry)
+            if any(p["id"] not in seen and "DRAFT" not in p.get("labelIds", []) for p in parts):
                 raise HTTPException(
                     409, "New mail has arrived. Sync and review before sending."
                 )
@@ -147,28 +145,7 @@ class DeliveryService:
             result = self.gmail.lookup(config, payload["identifier"])
             return self.finish(job["id"], user, "sent" if result else "uncertain", result)
         parts = self.gmail.thread(config, delivery.inquiry.message)
-        count = 0
-        with self.database.connect() as conn:
-            conn.execute("BEGIN IMMEDIATE")
-            inquiry = self.context(conn, user, uid).inquiry
-            m = inquiry.message
-            state = inquiry.state
-            for incoming in self.gmail.incoming(parts, m, state):
-                safety = check_email(m["address"], m["subject"], incoming["message"])
-                if safety.risk != "low":
-                    incoming["risk"] = " · ".join(safety.reasons) or "Verify this message"
-                result = self.inquiries.transition(
-                    conn,
-                    uid,
-                    {
-                        "commandId": "gmail-" + uid + "-" + incoming["id"],
-                        "expectedRevision": state.get("revision", 0),
-                        "inbound": incoming,
-                    },
-                    user,
-                )
-                state["revision"] = result["revision"]
-                count += 1
+        count = self.mail.ingest(user, config["mailbox"], config["thread"], parts, expected=uid)
         return {"received": count}
 
 

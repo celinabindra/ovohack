@@ -111,7 +111,7 @@ class ConfigurationService:
     def get(self, user):
         self.access.require_admin(user)
         with self.database.connect() as conn:
-            row = conn.definition_draft(user.name).fetchone()
+            row = conn.definition_draft(user.key).fetchone()
             return {
                 "current": self.inquiries.current_template(conn),
                 "layout": self.inquiries.inquiry_layout(conn),
@@ -132,13 +132,13 @@ class ConfigurationService:
             conn.execute("BEGIN IMMEDIATE")
             result = self.inspect(conn, user, draft)
             result.pop("migrated", None)
-            conn.save_draft(user.name, draft.model_dump_json())
+            conn.save_draft(user.key, draft.model_dump_json())
             return result
 
     def cancel(self, user):
         self.access.require_admin(user)
         with self.database.connect() as conn:
-            conn.delete_draft(user.name)
+            conn.delete_draft(user.key)
         return {"cancelled": True}
 
     def publish(self, user, body: Publish):
@@ -147,7 +147,7 @@ class ConfigurationService:
             raise HTTPException(422, "Give a reason for this change")
         with self.database.connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
-            row = conn.definition_draft(user.name).fetchone()
+            row = conn.definition_draft(user.key).fetchone()
             if not row:
                 raise HTTPException(409, "Preview the draft first")
             draft = Draft.model_validate_json(row[0])
@@ -173,7 +173,7 @@ class ConfigurationService:
                 conn.save_migration(json.dumps(audit))
             else:
                 conn.publish_template(template['version'], json.dumps(template), json.dumps(audit))
-            conn.delete_draft(user.name)
+            conn.delete_draft(user.key)
             return audit
 
 

@@ -1,7 +1,7 @@
 import { MailboxAction } from "./MailboxAction";
 import { Addresses, clean, MessageBody } from "./EmailMessage";
 import { RecipientField } from "./RecipientField";
-import { useLayoutEffect, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { useLayoutEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import {
   Bold,
   Italic,
@@ -11,10 +11,7 @@ import {
   Link2,
   Check,
   Copy,
-  Sparkles,
   Trash2,
-  Undo2,
-  X,
 } from "lucide-react";
 import { Button } from "../components/ui";
 import { draftVersion } from "./inquiryWorkflow";
@@ -46,47 +43,6 @@ function CopyReply({ text }: { text: string }) {
     >
       <Copy /> {status || "Copy"}
     </button>
-  );
-}
-
-function WritingAssistant({
-  m,
-  insert,
-  dismiss,
-}: Pick<Props, "m"> & {
-  insert: (text: string) => void;
-  dismiss: () => void;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const preview = m.reply;
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-  return (
-    <dialog ref={dialog} className="assistant" aria-label="Writing assistant" onClose={dismiss}>
-      <div className="replyBar">
-        <h3>
-          <Sparkles /> Writing assistant
-        </h3>
-        <button className="plain" aria-label="Dismiss" onClick={() => dialog.current?.close()}>
-          <X />
-        </button>
-      </div>
-      <p>
-        {m.edit.draft?.text.trim()
-          ? `Suggest a paragraph for ${m.creator}’s draft`
-          : `Reply as ${m.creator} to ${m.sender}`}
-      </p>
-          <div className="suggestion prose" aria-label="Suggestion preview" role="region" aria-live="polite">
-            {preview}
-          </div>
-        <div className="tools">
-              <CopyReply key={preview} text={preview} />
-              <Button size="sm" onClick={() => insert(preview)}>
-                {m.edit.draft?.text.trim() ? "Append to draft" : "Insert into draft"}
-              </Button>
-        </div>
-    </dialog>
   );
 }
 
@@ -138,11 +94,10 @@ function FormatTools() {
 }
 
 export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<OpenComposer> }) {
-  const [assistant, setAssistant] = useState(false);
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState(false);
-  const [undo, setUndo] = useState<ReplyData>();
-  const [blank, setBlank] = useState<ReplyData>({ text: "", to: m.address });
+  const recipient = m.edit.inbound?.at(-1)?.address ?? m.address;
+  const [blank, setBlank] = useState<ReplyData>({ text: "", to: recipient });
   const [cc, setCc] = useState(false);
   const [bcc, setBcc] = useState(false);
   const [expectResponse, setExpectResponse] = useState(true);
@@ -150,13 +105,13 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
   const form = useRef<HTMLFormElement>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const reply = m.edit.draft ?? blank;
-  const from = m.creatorAddress ? m.creator + " <" + m.creatorAddress + ">" : m.creator;
+  const from = m.mailbox ?? "Draft only";
   const approved = m.edit.approval?.status === "approved";
   const pending = m.edit.approval?.status === "requested";
   const locked = approved || pending;
   const editing = !locked && !review && (open || !!m.edit.draft);
   const request = m.approvalRequired && !(approved && m.edit.approval?.by === "creator");
-  const changedRecipient = reply.to.trim().toLowerCase() !== m.address.toLowerCase();
+  const changedRecipient = reply.to.trim().toLowerCase() !== recipient.toLowerCase();
   const active = !!reply.text.trim();
 
   function showBody(value: ReplyData) {
@@ -175,7 +130,7 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
     });
   }
   useImperativeHandle(ref, () => (recipients) => {
-    if (!m.edit.draft) setBlank({ text: "", to: m.address, ...recipients });
+    if (!m.edit.draft) setBlank({ text: "", to: recipient, ...recipients });
     setOpen(true);
     focus();
   });
@@ -191,8 +146,7 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
     setOpen(false);
     setReview(false);
     setExpectResponse(true);
-    setUndo(undefined);
-    setBlank({ text: "", to: m.address });
+    setBlank({ text: "", to: recipient });
     setCc(false);
     setBcc(false);
   }
@@ -263,7 +217,7 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
               </label>
             )}
             {approved && m.canCompose && !m.delivery?.enabled && (
-              <p>No sending mailbox connected. Copy the reply to send it from your email account.</p>
+              <p>Sending unavailable. Copy the approved reply to use it in your email account.</p>
             )}
             <div className="tools">
               {reply.text.trim() && <CopyReply text={reply.text} />}
@@ -306,7 +260,7 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
                   Approve reply
                 </Button>
               )}
-              {review && request && !m.canRequest && <p>Reviewer unavailable. Restore access in Settings.</p>}
+              {review && request && !m.canRequest && <p>Reviewer unavailable. Restore access in Playbook.</p>}
             </div>
           </section>
         ) : (
@@ -336,13 +290,11 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
               {changedRecipient && (
                 <div className="recipientNotice">
                   <span>
-                    {m.analysisState === "ready"
-                      ? "Writing assistant paused for a different recipient."
-                      : "Recipient changed."}{" "}
+                    Recipient changed.{" "}
                     Check the greeting and terms.
                   </span>
-                  <button type="button" className="plain" onClick={() => update({ ...reply, to: m.address })}>
-                    Use {m.address}
+                  <button type="button" className="plain" onClick={() => update({ ...reply, to: recipient })}>
+                    Use {recipient}
                   </button>
                 </div>
               )}
@@ -377,38 +329,12 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
                   document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
                 }}
                 onInput={(e) => {
-                  setUndo(undefined);
                   const body = e.currentTarget;
                   update({ ...reply, text: body.innerText, html: clean(body.innerHTML) });
                 }}
               />
               <div className="tools composeTools">
                 <FormatTools />
-                {m.assistant && !!m.reply && m.analysisState === "ready" && (
-                  <button
-                    type="button"
-                    className="plain"
-                    disabled={changedRecipient}
-                    onClick={() => setAssistant(true)}
-                  >
-                    <Sparkles /> Writing assistant
-                  </button>
-                )}
-                {undo && (
-                  <button
-                    type="button"
-                    className="plain"
-                    onClick={() => {
-                      const value = { ...reply, text: undo.text, html: undo.html };
-                      showBody(value);
-                      update(value);
-                      setUndo(undefined);
-                      focus();
-                    }}
-                  >
-                    <Undo2 /> Undo insertion
-                  </button>
-                )}
               </div>
               <div className="tools sendTools">
                 <Button size="sm" disabled={!active} type="submit">
@@ -443,27 +369,6 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
           )
         )}
       </form>
-      {assistant && m.reply && (
-        <WritingAssistant
-          m={m}
-          dismiss={() => setAssistant(false)}
-          insert={(suggestion) => {
-            const text = reply.text.trim() ? reply.text + "\n\n" + suggestion : suggestion;
-            const el = document.createElement("div");
-            el.textContent = suggestion;
-            const value = {
-              ...reply,
-              text,
-              html: reply.html && reply.text.trim() ? reply.html + "<br><br>" + el.innerHTML : undefined,
-            };
-            setAssistant(false);
-            setUndo(reply);
-            showBody(value);
-            update(value);
-            focus();
-          }}
-        />
-      )}
     </>
   );
 }

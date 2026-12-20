@@ -30,6 +30,8 @@ class InquiryService:
         self.database.init_db()
         with self.database.connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
+            if user.personal and not user.delegated and user.creatorId not in self.profiles(conn):
+                conn.save_creator(dict(id=user.creatorId, name=user.name, address=user.email))
             self.pin(conn)
             self.reconcile_reviewers(conn, user)
 
@@ -133,6 +135,8 @@ class InquiryService:
         result = {}
         for row in conn.creators():
             person = json.loads(row["data"])
+            if person.get("removed"):
+                continue
             person.setdefault("address", "")
             person.setdefault("approvalRequired", False)
             person.setdefault("tone", "")
@@ -148,7 +152,7 @@ class InquiryService:
             raise HTTPException(404, "Inquiry not found")
         m, state = self.normalize(row), json.loads(saved["data"])
         cid = state.get("creatorId", m.get("creatorId"))
-        if not self.access.permits(user, cid):
+        if not self.access.can_view(user, cid, uid):
             raise HTTPException(404, "Inquiry not found")
         return InquiryRecord(
             message=m, state=state, creator_id=cid, initial_terms=json.loads(saved["initial_terms"])
@@ -177,7 +181,7 @@ class InquiryService:
     def filtered(self, state, user):
         result = dict(state)
         if "viewerFlags" in result:
-            result["viewerFlags"] = {user.name: state["viewerFlags"].get(user.name, {})}
+            result["viewerFlags"] = {user.name: state["viewerFlags"].get(user.key, {})}
         if user.role == "creator":
             result["versions"] = [
                 v for v in state.get("versions", []) if v["creatorId"] == user.creatorId
@@ -199,49 +203,20 @@ class InquiryService:
 
         with self.database.connect() as conn:
             conn.execute("BEGIN")
-            if user.role == "admin" and not user.handler:
-                self.access.require_admin(user)
-                records = [
-                    dict(row)
-                    for row in conn.references()
-                ]
-                return {
-                    "account": user.model_dump(),
-                    "profiles": [],
-                    "messages": [],
-                    "edits": {},
-                    "preferences": conn.preferences(user.name),
-                    "configurationRecords": records,
-                    "layout": self.inquiry_layout(conn),
-                    "reviewers": [],
-                    "templateVersion": self.current_template(conn)["version"],
-                }
-            handler = (
-                user.name
-                if self.access.is_handler(user)
-                else next(
-                    (
-                        a.name
-                        for a in self.access.accounts().values()
-                        if a.workspace == user.workspace
-                        and self.access.is_handler(a)
-                        and self.access.permits(a, user.creatorId)
-                    ),
-                    None,
-                )
-            )
+            handler = user.ownerName
+            statuses = self.access.status(user)
             people = self.profiles(conn)
-            roster = [p for cid, p in people.items() if visible(cid)]
+            roster = [dict(p, access=statuses.get(cid, "Managed")) for cid, p in people.items() if visible(cid)]
             messages, edits = [], {}
+            binding = self.gmail.binding(user.workspace)
             for row in conn.workspace_rows():
                 state = json.loads(row["state"])
                 cid = state.get("creatorId", row["creator"])
-                if not visible(cid):
+                if not visible(cid) or not self.access.can_view(user, cid, row["id"]):
                     continue
                 message = self.normalize(row)
-                if self.access.is_handler(user) and self.gmail.assigned_binding(
-                    user.workspace, row["id"], people.get(cid)
-                ):
+                if (self.access.is_handler(user) and binding
+                        and message.get("mailbox") == binding["address"]):
                     job = conn.latest_job(row['id']).fetchone()
                     status = (
                         job["status"]
@@ -250,15 +225,14 @@ class InquiryService:
                         else None
                     )
                     message["delivery"] = {
-                        "creatorId": cid,
-                        "enabled": self.gmail.enabled(),
+                        "enabled": self.gmail.configured and (not user.delegated or user.grants[row["id"]]),
                         "status": status,
                     }
                 messages.append(message)
                 edits[row["id"]] = self.filtered(state, user)
             return {
                 "handler": handler,
-                "preferences": conn.preferences(user.name),
+                "preferences": {k: v for k, v in conn.preferences(user.key).items() if k == "panes"},
                 "layout": self.inquiry_layout(conn),
                 "profiles": roster,
                 "messages": messages,
@@ -322,7 +296,7 @@ class InquiryService:
         cid = inquiry.creator_id
         payload = json.dumps([uid, patch], sort_keys=True)
         command_id = patch["commandId"]
-        receipt = conn.receipt(user.name, command_id).fetchone()
+        receipt = conn.receipt(user.key, command_id).fetchone()
         if receipt:
             if receipt["payload"] != payload:
                 raise HTTPException(409, "Command ID already used")
@@ -330,7 +304,9 @@ class InquiryService:
         if patch["expectedRevision"] != state.get("revision", 0):
             raise HTTPException(409, "Inquiry changed. Reload before continuing.")
         self.require_editable(conn, uid)
-        if patch.get("creatorId") and state.get("duplicates"):
+        if user.delegated and (patch.get("creatorId") or patch.get("duplicateOf") or (patch.get("action") == "reopen" and state.get("duplicateOf"))):
+            raise HTTPException(403, "Only the owner can change linked inquiries.")
+        if patch.get("creatorId") and (user.personal or (cid and state.get("duplicates"))):
             raise HTTPException(409, "Unlink duplicates before reassigning this inquiry")
         people = self.profiles(conn)
         target = patch.get("creatorId")
@@ -338,15 +314,11 @@ class InquiryService:
             not self.access.permits(user, target) or target not in people or user.role == "creator"
         ):
             raise HTTPException(403, "Creator unavailable")
-        if patch.get("retry") == "complete" and (
-            not inquiry.message.get("failed") or state.get("retry") == "complete"
-        ):
-            raise HTTPException(409, "No failed analysis")
         if "terms" in patch:
             self.validate_decisions(patch["terms"])
         sources = self.access.reviewers(user)
         updated = self.engine.apply(
-            state=state,
+            actor_id=user.key, state=state,
             patch=patch,
             message=inquiry.message,
             creator=people.get(cid),
@@ -360,7 +332,7 @@ class InquiryService:
         )
         self.update_original(conn, uid, state, cid, patch, user)
         self.put(conn, uid, updated)
-        conn.save_receipt(user.name, command_id, payload, updated['revision'])
+        conn.save_receipt(user.key, command_id, payload, updated['revision'])
         return {"revision": updated["revision"]}
 
     def validate_decisions(self, change):

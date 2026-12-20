@@ -73,11 +73,10 @@ export type WorkflowDecision = {
 
 export type Inquiry = WorkflowDecision & Pick<Schema["Message"],
   "id" | "number" | "brand" | "sender" | "address" | "creatorId" | "subject" | "message" |
-  "history" | "cc" | "attachment" | "brief" | "delivery" | "greeting" | "signature"
+  "history" | "mailbox" | "files" | "cc" | "attachment" | "brief" | "delivery" | "greeting" | "signature"
 > & {
   commercial: Commercial;
   comparable: boolean;
-  assistant: boolean;
   handler: string;
   canHandle: boolean;
   canCorrectTerms: boolean;
@@ -108,7 +107,6 @@ export type Inquiry = WorkflowDecision & Pick<Schema["Message"],
   exclusive?: string;
   risk?: string;
   flagged: boolean;
-  analysisState: "ready" | "failed" | "missing";
   minimum?: number;
   minimumCurrency?: string;
   rightsConflict: boolean;
@@ -116,6 +114,4 @@ export type Inquiry = WorkflowDecision & Pick<Schema["Message"],
   amount: number;
   low: boolean;
   missing: string[];
-  reply: string;
-  recommendation: string;
 };

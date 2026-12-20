@@ -6,6 +6,98 @@
 
 
 export interface paths {
+  "/api/auth/register": {
+    /** Register */
+    post: operations["register_api_auth_register_post"];
+  };
+  "/api/auth/verify": {
+    /** Verify */
+    post: operations["verify_api_auth_verify_post"];
+  };
+  "/api/auth/login": {
+    /** Login */
+    post: operations["login_api_auth_login_post"];
+  };
+  "/api/auth/recover": {
+    /** Recover */
+    post: operations["recover_api_auth_recover_post"];
+  };
+  "/api/auth/reset": {
+    /** Reset */
+    post: operations["reset_api_auth_reset_post"];
+  };
+  "/api/auth/logout": {
+    /** Logout */
+    post: operations["logout_api_auth_logout_post"];
+  };
+  "/api/auth/me": {
+    /** Me */
+    get: operations["me_api_auth_me_get"];
+  };
+  "/api/gmail/status": {
+    /** Status */
+    get: operations["status_api_gmail_status_get"];
+  };
+  "/api/gmail/connect": {
+    /** Connect */
+    post: operations["connect_api_gmail_connect_post"];
+  };
+  "/api/gmail/callback": {
+    /** Callback */
+    get: operations["callback_api_gmail_callback_get"];
+  };
+  "/api/gmail/intake": {
+    /** Intake */
+    put: operations["intake_api_gmail_intake_put"];
+  };
+  "/api/gmail/sync": {
+    /** Sync */
+    post: operations["sync_api_gmail_sync_post"];
+  };
+  "/api/gmail/disconnect": {
+    /** Disconnect */
+    delete: operations["disconnect_api_gmail_disconnect_delete"];
+  };
+  "/api/messages/{uid}/attachments/{mid}/{index}": {
+    /** Download */
+    get: operations["download_api_messages__uid__attachments__mid___index__get"];
+  };
+  "/api/creators": {
+    /** Creators */
+    get: operations["creators_api_creators_get"];
+    /** Create */
+    post: operations["create_api_creators_post"];
+  };
+  "/api/creators/{cid}/invite": {
+    /** Invite */
+    post: operations["invite_api_creators__cid__invite_post"];
+    /** Cancel */
+    delete: operations["cancel_api_creators__cid__invite_delete"];
+  };
+  "/api/creators/{cid}/link": {
+    /** Unlink */
+    delete: operations["unlink_api_creators__cid__link_delete"];
+  };
+  "/api/creators/{cid}": {
+    /** Remove */
+    delete: operations["remove_api_creators__cid__delete"];
+  };
+  "/api/invitations/inspect": {
+    /** Inspect */
+    post: operations["inspect_api_invitations_inspect_post"];
+  };
+  "/api/invitations/respond": {
+    /** Respond */
+    post: operations["respond_api_invitations_respond_post"];
+  };
+  "/api/messages/{uid}/managers": {
+    /** Managers */
+    get: operations["managers_api_messages__uid__managers_get"];
+  };
+  "/api/messages/{uid}/managers/{agency}": {
+    /** Share */
+    put: operations["share_api_messages__uid__managers__agency__put"];
+  };
   "/api/templates/layout": {
     /** Save Layout */
     put: operations["save_layout_api_templates_layout_put"];
@@ -48,10 +140,6 @@ export interface paths {
     /** Get Team */
     get: operations["get_team_api_team_get"];
   };
-  "/api/creators": {
-    /** Creators */
-    get: operations["creators_api_creators_get"];
-  };
   "/api/messages": {
     /** Messages */
     get: operations["messages_api_messages_get"];
@@ -72,40 +160,10 @@ export interface paths {
     /** Scam Check */
     post: operations["scam_check_api_scam_check_post"];
   };
-  "/api/gmail/status": {
-    /**
-     * Gmail Status
-     * @description Whether a Gmail account is connected, and which one.
-     */
-    get: operations["gmail_status_api_gmail_status_get"];
-  };
-  "/api/gmail/sync": {
-    /**
-     * Gmail Sync
-     * @description Pull recent emails from the connected Gmail account into the inbox, then analyze the new ones.
-     *
-     * refresh=true re-imports and re-analyzes emails that were already synced.
-     */
-    post: operations["gmail_sync_api_gmail_sync_post"];
-  };
-  "/api/ai/status": {
-    /**
-     * Ai Status
-     * @description Which model is used and whether the Adaption API key is set.
-     */
-    get: operations["ai_status_api_ai_status_get"];
-  };
-  "/api/messages/{message_id}/analyze": {
-    /**
-     * Analyze
-     * @description Run the AI on one email: deal details, scam risk and a draft reply. Saves the result.
-     */
-    post: operations["analyze_api_messages__message_id__analyze_post"];
-  };
   "/api/emails": {
     /**
      * Add Email
-     * @description Add a pasted email to the inbox and analyze it.
+     * @description Create a manual inquiry.
      */
     post: operations["add_email_api_emails_post"];
   };
@@ -148,6 +206,40 @@ export interface components {
        * @default false
        */
       handler?: boolean;
+      /**
+       * Userid
+       * @default
+       */
+      userId?: string;
+      /**
+       * Email
+       * @default
+       */
+      email?: string;
+      /**
+       * Personal
+       * @default false
+       */
+      personal?: boolean;
+      /**
+       * Delegated
+       * @default false
+       */
+      delegated?: boolean;
+      /**
+       * Workspacename
+       * @default
+       */
+      workspaceName?: string;
+      /**
+       * Ownername
+       * @default
+       */
+      ownerName?: string;
+      /** Grants */
+      grants?: {
+        [key: string]: boolean;
+      };
     };
     /** Activity */
     Activity: {
@@ -166,12 +258,17 @@ export interface components {
       version?: number;
       note?: components["schemas"]["Note"];
     };
-    /** AiStatus */
-    AiStatus: {
-      /** Model */
-      model: string;
-      /** Keyset */
-      keySet: boolean;
+    /** AddCreator */
+    AddCreator: {
+      /** Email */
+      email: string;
+      /** Name */
+      name: string;
+      /**
+       * Invite
+       * @default false
+       */
+      invite?: boolean;
     };
     /** AllConditions */
     AllConditions: {
@@ -217,6 +314,11 @@ export interface components {
       affected?: string[];
       /** Rollback */
       rollback?: number | null;
+    };
+    /** Authorization */
+    Authorization: {
+      /** Url */
+      url: string;
     };
     /** Cancelled */
     Cancelled: {
@@ -316,6 +418,11 @@ export interface components {
     };
     /** Creator */
     Creator: {
+      /**
+       * Access
+       * @default Managed
+       */
+      access?: string;
       /** Id */
       id: string;
       /** Name */
@@ -357,8 +464,6 @@ export interface components {
     };
     /** Delivery */
     Delivery: {
-      /** Creatorid */
-      creatorId: string;
       /** Enabled */
       enabled: boolean;
       status: components["schemas"]["DeliveryStatus"] | null;
@@ -447,8 +552,11 @@ export interface components {
       restore?: number | null;
       /** Reason */
       reason?: string | null;
-      /** Retry */
-      retry?: "complete" | null;
+    };
+    /** EmailAddress */
+    EmailAddress: {
+      /** Email */
+      email: string;
     };
     /** EmailEvidence */
     EmailEvidence: {
@@ -474,29 +582,15 @@ export interface components {
       /** Message */
       message: string;
     };
-    /** GmailStatus */
-    GmailStatus: {
-      /** Connected */
-      connected: boolean;
-      /** Email */
-      email: string | null;
-      /** Error */
-      error?: string;
-    };
-    /** GmailSync */
-    GmailSync: {
-      /** Imported */
-      imported: number;
-      /** Skipped */
-      skipped: number;
-      /** Ids */
-      ids: string[];
-      /** Query */
-      query: string;
-      /** Analyzed */
-      analyzed?: number;
-      /** Usedai */
-      usedAI?: number;
+    /** Grant */
+    Grant: {
+      /** Shared */
+      shared: boolean;
+      /**
+       * Send
+       * @default false
+       */
+      send?: boolean;
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -513,6 +607,12 @@ export interface components {
     };
     /** Inbound */
     Inbound: {
+      /** Files */
+      files?: components["schemas"]["MailFile"][];
+      /** Sender */
+      sender?: string;
+      /** Address */
+      address?: string;
       /** Id */
       id: string;
       /** Message */
@@ -535,7 +635,27 @@ export interface components {
       /** Type */
       type?: string;
     };
-    JsonValue: unknown;
+    /** Intake */
+    Intake: {
+      /** Label */
+      label: string;
+    };
+    /** Invitation */
+    Invitation: {
+      /** Agency */
+      agency: string;
+      /** Creator */
+      creator: string;
+      /** Workspace */
+      workspace: string;
+    };
+    /** InvitationDecision */
+    InvitationDecision: {
+      /** Token */
+      token: string;
+      /** Accept */
+      accept: boolean;
+    };
     /** @enum {string} */
     Kind: "short_text" | "long_text" | "number" | "money" | "percentage" | "date" | "duration" | "single_select" | "multi_select" | "boolean" | "url" | "group";
     /** Layout */
@@ -552,12 +672,79 @@ export interface components {
     };
     /** @enum {string} */
     Lifecycle: "New" | "Open" | "Waiting" | "Closed";
+    /** Link */
+    Link: {
+      /** Token */
+      token: string;
+    };
+    /** Login */
+    Login: {
+      /** Email */
+      email: string;
+      /** Password */
+      password: string;
+    };
+    /** MailFile */
+    MailFile: {
+      /** Name */
+      name: string;
+      /** Size */
+      size: number;
+      /** Messageid */
+      messageId: string;
+      /** Attachmentid */
+      attachmentId: string;
+    };
+    /** MailboxInfo */
+    MailboxInfo: {
+      /** Connected */
+      connected: boolean;
+      /**
+       * Email
+       * @default
+       */
+      email?: string;
+      /**
+       * Label
+       * @default
+       */
+      label?: string;
+      /**
+       * Lastsync
+       * @default
+       */
+      lastSync?: string;
+      /** Labels */
+      labels?: {
+        [key: string]: string;
+      };
+      /** Configured */
+      configured: boolean;
+      /**
+       * Error
+       * @default
+       */
+      error?: string;
+    };
     /** Manager */
     Manager: {
       /** Name */
       name: string;
       /** Role */
       role: string;
+    };
+    /** ManagerAccess */
+    ManagerAccess: {
+      /** Id */
+      id: string;
+      /** Name */
+      name: string;
+      /** Agency */
+      agency: string;
+      /** Shared */
+      shared: boolean;
+      /** Send */
+      send: boolean;
     };
     /** ManualEvidence */
     ManualEvidence: {
@@ -577,6 +764,10 @@ export interface components {
     };
     /** Message */
     Message: {
+      /** Mailbox */
+      mailbox?: string;
+      /** Files */
+      files?: components["schemas"]["MailFile"][];
       /** Id */
       id: string;
       /** Number */
@@ -632,33 +823,23 @@ export interface components {
       payment?: string;
       /** Status */
       status?: string;
-      /** Reply */
-      reply?: string;
       /** Kind */
       kind?: string;
       /** Missing */
       missing?: string[];
       /** Priority */
       priority?: number | null;
-      /** Analysis */
-      analysis?: {
-        [key: string]: components["schemas"]["JsonValue"];
-      };
-      /** Analyzedfor */
-      analyzedFor?: string | null;
-      /** Analyzed */
-      analyzed?: boolean;
-      /** Aisource */
-      aiSource?: string;
       /** Risk */
       risk?: string;
       /** Riskreasons */
       riskReasons?: string[];
-      /** Failed */
-      failed?: boolean;
     };
     /** MessageDetail */
     MessageDetail: {
+      /** Mailbox */
+      mailbox?: string;
+      /** Files */
+      files?: components["schemas"]["MailFile"][];
       /** Id */
       id: string;
       /** Number */
@@ -714,47 +895,35 @@ export interface components {
       payment?: string;
       /** Status */
       status?: string;
-      /** Reply */
-      reply?: string;
       /** Kind */
       kind?: string;
       /** Missing */
       missing?: string[];
       /** Priority */
       priority?: number | null;
-      /** Analysis */
-      analysis?: {
-        [key: string]: components["schemas"]["JsonValue"];
-      };
-      /** Analyzedfor */
-      analyzedFor?: string | null;
-      /** Analyzed */
-      analyzed?: boolean;
-      /** Aisource */
-      aiSource?: string;
       /** Risk */
       risk?: string;
       /** Riskreasons */
       riskReasons?: string[];
-      /** Failed */
-      failed?: boolean;
       edit: components["schemas"]["ConversationState"];
     };
     /**
      * NewEmail
-     * @description A pasted email to add to the inbox and analyze.
+     * @description A manual inquiry, independent from Gmail.
      */
     NewEmail: {
+      /** Address */
+      address: string;
       /**
        * Sender
        * @default
        */
       sender?: string;
       /**
-       * Address
+       * Brand
        * @default
        */
-      address?: string;
+      brand?: string;
       /**
        * Subject
        * @default
@@ -793,11 +962,6 @@ export interface components {
     };
     /** Preferences */
     Preferences: {
-      /**
-       * Assistant
-       * @default true
-       */
-      assistant?: boolean;
       panes?: components["schemas"]["Panes"];
     };
     /** Preview */
@@ -863,6 +1027,25 @@ export interface components {
       /** Number */
       number: number;
     };
+    /** Registration */
+    Registration: {
+      /** Token */
+      token: string;
+      /** Password */
+      password: string;
+      /** Name */
+      name: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "personal" | "agency";
+      /**
+       * Workspacename
+       * @default
+       */
+      workspaceName?: string;
+    };
     /** Reply */
     Reply: {
       /** Text */
@@ -896,6 +1079,13 @@ export interface components {
       termsRevision: number;
       reply: components["schemas"]["Reply"];
     };
+    /** Reset */
+    Reset: {
+      /** Token */
+      token: string;
+      /** Password */
+      password: string;
+    };
     /** RestoreTerm */
     RestoreTerm: {
       /**
@@ -907,6 +1097,11 @@ export interface components {
       revision: number;
       /** Key */
       key: string;
+    };
+    /** Result */
+    Result: {
+      /** Message */
+      message: string;
     };
     /** Review */
     Review: {
@@ -1008,6 +1203,17 @@ export interface components {
       provider?: boolean;
       /** Providerid */
       providerId?: string;
+    };
+    /** Session */
+    Session: {
+      /** Userid */
+      userId: string;
+      /** Email */
+      email: string;
+      /** Name */
+      name: string;
+      /** Workspaces */
+      workspaces: components["schemas"]["WorkspaceChoice"][];
     };
     /** Team */
     Team: {
@@ -1118,6 +1324,12 @@ export interface components {
     };
     /** ThreadMessage */
     ThreadMessage: {
+      /** Files */
+      files?: components["schemas"]["MailFile"][];
+      /** Sender */
+      sender: string;
+      /** Address */
+      address: string;
       /** Id */
       id: string;
       /** Message */
@@ -1132,10 +1344,6 @@ export interface components {
       cc?: string;
       /** Outgoing */
       outgoing: boolean;
-      /** Sender */
-      sender: string;
-      /** Address */
-      address: string;
       /** Attachment */
       attachment?: string;
       /** Brief */
@@ -1191,6 +1399,18 @@ export interface components {
       /** Configurationrecords */
       configurationRecords?: components["schemas"]["RecordRef"][];
     };
+    /** WorkspaceChoice */
+    WorkspaceChoice: {
+      /** Id */
+      id: string;
+      /** Name */
+      name: string;
+      /**
+       * Access
+       * @enum {string}
+       */
+      access: "owner" | "creator" | "delegate";
+    };
   };
   responses: never;
   parameters: never;
@@ -1205,6 +1425,466 @@ export type external = Record<string, never>;
 
 export interface operations {
 
+  /** Register */
+  register_api_auth_register_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmailAddress"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Result"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Verify */
+  verify_api_auth_verify_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Registration"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Result"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Login */
+  login_api_auth_login_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Login"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Result"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Recover */
+  recover_api_auth_recover_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmailAddress"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Result"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Reset */
+  reset_api_auth_reset_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reset"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Result"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Logout */
+  logout_api_auth_logout_post: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Result"];
+        };
+      };
+    };
+  };
+  /** Me */
+  me_api_auth_me_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Session"];
+        };
+      };
+    };
+  };
+  /** Status */
+  status_api_gmail_status_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MailboxInfo"];
+        };
+      };
+    };
+  };
+  /** Connect */
+  connect_api_gmail_connect_post: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Authorization"];
+        };
+      };
+    };
+  };
+  /** Callback */
+  callback_api_gmail_callback_get: {
+    parameters: {
+      query: {
+        state: string;
+        code?: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Intake */
+  intake_api_gmail_intake_put: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Intake"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Result"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Sync */
+  sync_api_gmail_sync_post: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Result"];
+        };
+      };
+    };
+  };
+  /** Disconnect */
+  disconnect_api_gmail_disconnect_delete: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Result"];
+        };
+      };
+    };
+  };
+  /** Download */
+  download_api_messages__uid__attachments__mid___index__get: {
+    parameters: {
+      path: {
+        uid: string;
+        mid: string;
+        index: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Creators */
+  creators_api_creators_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Creator"][];
+        };
+      };
+    };
+  };
+  /** Create */
+  create_api_creators_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AddCreator"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Creator"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Invite */
+  invite_api_creators__cid__invite_post: {
+    parameters: {
+      path: {
+        cid: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Result"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Cancel */
+  cancel_api_creators__cid__invite_delete: {
+    parameters: {
+      path: {
+        cid: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Result"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Unlink */
+  unlink_api_creators__cid__link_delete: {
+    parameters: {
+      path: {
+        cid: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Result"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Remove */
+  remove_api_creators__cid__delete: {
+    parameters: {
+      path: {
+        cid: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Result"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Inspect */
+  inspect_api_invitations_inspect_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Link"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Invitation"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Respond */
+  respond_api_invitations_respond_post: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InvitationDecision"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Invitation"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Managers */
+  managers_api_messages__uid__managers_get: {
+    parameters: {
+      path: {
+        uid: string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["ManagerAccess"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Share */
+  share_api_messages__uid__managers__agency__put: {
+    parameters: {
+      path: {
+        uid: string;
+        agency: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Grant"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Result"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   /** Save Layout */
   save_layout_api_templates_layout_put: {
     requestBody: {
@@ -1408,17 +2088,6 @@ export interface operations {
       };
     };
   };
-  /** Creators */
-  creators_api_creators_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Creator"][];
-        };
-      };
-    };
-  };
   /** Messages */
   messages_api_messages_get: {
     parameters: {
@@ -1540,90 +2209,8 @@ export interface operations {
     };
   };
   /**
-   * Gmail Status
-   * @description Whether a Gmail account is connected, and which one.
-   */
-  gmail_status_api_gmail_status_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["GmailStatus"];
-        };
-      };
-    };
-  };
-  /**
-   * Gmail Sync
-   * @description Pull recent emails from the connected Gmail account into the inbox, then analyze the new ones.
-   *
-   * refresh=true re-imports and re-analyzes emails that were already synced.
-   */
-  gmail_sync_api_gmail_sync_post: {
-    parameters: {
-      query?: {
-        max_results?: number;
-        analyze?: boolean;
-        refresh?: boolean;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["GmailSync"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
-   * Ai Status
-   * @description Which model is used and whether the Adaption API key is set.
-   */
-  ai_status_api_ai_status_get: {
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["AiStatus"];
-        };
-      };
-    };
-  };
-  /**
-   * Analyze
-   * @description Run the AI on one email: deal details, scam risk and a draft reply. Saves the result.
-   */
-  analyze_api_messages__message_id__analyze_post: {
-    parameters: {
-      path: {
-        message_id: string;
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Message"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /**
    * Add Email
-   * @description Add a pasted email to the inbox and analyze it.
+   * @description Create a manual inquiry.
    */
   add_email_api_emails_post: {
     requestBody: {

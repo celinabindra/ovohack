@@ -11,7 +11,6 @@ export function connectWorkspace(data: WorkspaceData) {
   const panes = data.preferences?.panes;
   current = {
     ...data,
-    assistant: data.preferences?.assistant ?? true,
     panePreferences: panes ? { [data.remote.accountKey]: panes } : {},
   };
   update({});
@@ -47,11 +46,11 @@ export function setInquiryLayout(layout: InquiryLayout) {
 let saving = Promise.resolve();
 function persistPreferences(report: (message: string) => void) {
   if (!current) return;
-  const { assistant, remote, panePreferences } = current;
+  const { remote, panePreferences } = current;
   const panes = panePreferences[remote.accountKey];
   saving = saving.then(async () => {
     if (current?.remote.accountKey !== remote.accountKey) return;
-    await request("/api/preferences", "put", { assistant, panes });
+    await request("/api/preferences", "put", { panes });
   }).catch(() => report("Preferences could not be saved."));
 }
 
@@ -59,11 +58,6 @@ export function setPanePreferences(key: string, preferences: PanePreferences, re
   update({ panePreferences: { [key]: preferences } });
   persistPreferences(report);
 }
-export function setAssistant(assistant: boolean, report: (message: string) => void) {
-  update({ assistant });
-  persistPreferences(report);
-}
-
 export function saveEdit(id: string, patch: Edit, solo: boolean, saved?: (state: ConversationState) => void) {
   if (!current || current.remote.solo !== solo) throw Error("Workspace changed. Reload the inquiry.");
   const previous = current.edits[id] ?? {};

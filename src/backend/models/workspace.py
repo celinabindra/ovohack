@@ -24,7 +24,6 @@ class Panes(Strict):
 
 
 class Preferences(Strict):
-    assistant: bool = True
     panes: Panes | MISSING = MISSING
 
 

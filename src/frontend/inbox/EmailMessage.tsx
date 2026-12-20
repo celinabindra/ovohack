@@ -1,5 +1,6 @@
 import DOMPurify from "dompurify";
-import { useId, type Ref } from "react";
+import { downloadFile as fetchFile } from "../services/apiClient";
+import { useState, useId, type Ref } from "react";
 import { ChevronDown, Download, File as FileIcon, FileImage, FileText, Paperclip, X } from "lucide-react";
 import { Avatar } from "../components/ui";
 import { MailTime, fullTimestamp } from "./MailTime";
@@ -155,6 +156,7 @@ export function threadMessages(m: Inquiry): ThreadMessageView[] {
     sentAt: entry.sentAt,
     text: entry.message,
     files: attachments(entry),
+    attachments: entry.files?.map((file) => ({ ...file, uid: m.id })),
   }));
   const inquiry = {
     id: m.id,
@@ -166,11 +168,12 @@ export function threadMessages(m: Inquiry): ThreadMessageView[] {
     sentAt: m.received.toISOString(),
     text: [m.greeting, m.message, m.signature].filter(Boolean).join("\n\n"),
     files: attachments(m),
+    attachments: m.files?.map((file) => ({ ...file, uid: m.id })),
   };
   const replies = (m.edit.sent ?? []).map((reply) => ({
     ...reply,
     id: reply.id,
-    sender: m.creator,
+    sender: reply.from,
     to: reply.to === m.address ? inquiry.from : reply.to,
     outgoing: true,
   }));
@@ -181,7 +184,10 @@ export function threadMessages(m: Inquiry): ThreadMessageView[] {
     cc: entry.cc,
     text: entry.message,
     sentAt: entry.sentAt,
+    sender: entry.sender ?? inquiry.sender,
+    from: entry.address ? (entry.sender ?? "") + " <" + entry.address + ">" : inquiry.from,
     files: undefined,
+    attachments: entry.files?.map((file) => ({ ...file, uid: m.id })),
   }));
   return [...earlier, inquiry, ...replies, ...incoming].sort(
     (a, b) => Date.parse(a.sentAt) - Date.parse(b.sentAt),
@@ -200,6 +206,7 @@ export function EmailMessage({
   source?: Ref<HTMLLIElement>;
 }) {
   const detailsId = useId();
+  const [error, report] = useState("");
   const to = mailboxes(message.to);
   const recipient = to[0]?.name;
   const others = to.length - 1 + mailboxes(message.cc).length;
@@ -213,7 +220,7 @@ export function EmailMessage({
           {message.outgoing && <span className="delivery">Sent</span>}
         </span>
         <span className="messageMeta">
-          {!!message.files?.length && <Paperclip aria-label="Attachment" />}
+          {(!!message.files?.length || !!message.attachments?.length) && <Paperclip aria-label="Attachment" />}
           <MailTime date={sentAt} />
         </span>
       </div>
@@ -235,6 +242,22 @@ export function EmailMessage({
         </div>
         <MessageBody reply={message} highlight={highlight} />
         <Files files={message.files} />
+        {!!message.attachments?.length && <ul className="attachments">
+          {message.attachments.map((file, index) => (
+            <li key={file.attachmentId} className="attachment">
+              <button className="attachmentDownload" onClick={async () => {
+                report("");
+                try {
+                  const blob = await fetchFile(file.uid, file.messageId, index);
+                  downloadFile(new File([blob], file.name));
+                } catch (error) { report((error as Error).message); }
+              }}>
+                <FileIcon /><span><strong>{file.name}</strong><small>{fileSize(file.size)}</small></span><Download />
+              </button>
+            </li>
+          ))}
+        </ul>}
+        {error && <p role="alert">{error}</p>}
       </div>
     </li>
   );

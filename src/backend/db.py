@@ -277,9 +277,9 @@ DEFAULT_LAYOUT = json.loads((DEFAULTS / "inquiry.json").read_text(encoding="utf-
 class Database:
     """Resolve the workspace from the current request for each transaction."""
 
-    def db_path(self) -> Path:
+    def db_path(self, workspace=None) -> Path:
         path = Path(os.environ.get("OVOHACK_DB", DEFAULT_DB))
-        name = workspace_id.get()
+        name = workspace or workspace_id.get()
         return (
             path if name == "local" else path.with_name(f"{path.stem}.{name}{path.suffix}")
         )

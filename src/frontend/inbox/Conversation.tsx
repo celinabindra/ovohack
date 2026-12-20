@@ -31,7 +31,6 @@ type Props = {
   resolveReview: () => void;
   identity: string;
   table: boolean;
-  retry: () => void;
   save: (patch: Edit, notice?: string) => boolean | void;
   back: () => void;
   notify: (message: string) => void;
@@ -230,7 +229,7 @@ export function Conversation(props: Props) {
               aria-label="Hand off draft"
               title="Hand off draft"
               onClick={() => {
-                if (window.confirm("Transfer this draft? Only the new author can edit and send it."))
+                if (window.confirm("Transfer this draft? Only the new author can edit it. Sending still requires mailbox permission."))
                   save({ action: "handoff" }, "Draft transferred");
               }}
             >
@@ -401,7 +400,7 @@ export function Conversation(props: Props) {
             <InternalNotes key={m.creatorId} m={m} add={(note) => save({ note }, "Internal note added")} />
           </div>
           <div hidden={view !== "Conversation"} className="conversationBody">
-            {m.delivery && <MailboxAction key={m.id} m={m} />}
+            {m.delivery?.enabled && <MailboxAction key={m.id} m={m} />}
             {["revise", "wait_creator", "wait_manager", "resolve_review", "review_delivery", "review_outcome"].includes(
               m.actionId,
             ) && <p className="assignmentHint">{m.reason}</p>}
@@ -452,21 +451,10 @@ export function Conversation(props: Props) {
                 </Button>
               </div>
             )}
-            {active && m.canHandle && m.analysisState === "failed" && (
-              <div className="risk" role="status">
-                {m.edit.retry === "pending" ? (
-                  "Analyzing email…"
-                ) : (
-                  <>
-                    Analysis failed. <Button onClick={props.retry}>Retry analysis</Button>
-                  </>
-                )}
-              </div>
-            )}
             {active && m.canHandle && m.flagged ? (
               <div className="risk">
                 <h3 tabIndex={-1}>
-                  <TriangleAlert /> Suspicious payment request
+                  <TriangleAlert /> Check the sender
                 </h3>
                 <p>Replies blocked. Verify the sender outside this thread before clearing this warning.</p>
                 <Button
@@ -486,7 +474,7 @@ export function Conversation(props: Props) {
               </div>
             ) : !active || m.flagged ? null : !m.creatorId ? (
               <p className="assignmentHint">
-                Assign a creator in Inquiry details to reply from their address.
+                Assign a creator in Inquiry details to draft a reply.
               </p>
             ) : (
               (m.canCompose || m.canReview) && (

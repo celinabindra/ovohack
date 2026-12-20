@@ -2,63 +2,98 @@
 
 ## Backend migration
 
-**Next milestone** — A new user can create an empty workspace, bring in one
-real email and return after signing out to find the same inquiry and draft.
-Keep the existing Inbox, Playbook and Settings workflows. Freeze unrelated UI
-enhancements while moving them onto the API.
+**Locked MVP · Track 1 · Reply in 5 Minutes**
 
-The [product spec](product_spec.md#how-creator-access-works) defines who can
-work on each inquiry. The [architecture](architecture.md#backend-ownership)
-describes the handoff from React to FastAPI. The [hackathon scope](#hackathon-scope)
-below records the separate competition requirements.
+A manager or independent creator should be able to open a sponsorship inquiry,
+record its terms and approve a useful reply in under five minutes. Time the
+workflow from opening the inquiry to approving the exact reply. Record any
+wait for another reviewer separately. Delivery is an explicit second decision.
+
+This release uses manual review throughout. AI classification, extraction,
+writing suggestions, model evaluation and Arena submissions are deferred.
+The [original competition brief](#hackathon-scope) is retained as historical
+context. Its demo steps and scoring requirements are outside this release.
+
+### Product decisions
+
+- Each person signs in with a verified personal or company email. A creator
+  profile can exist before its owner joins. Only accepting an invitation with
+  the matching verified address grants access to assigned agency inquiries.
+- Each owner may connect one Gmail mailbox to their workspace. The mailbox
+  supplies the sender and original thread. Signing in, adding a creator or
+  accepting an invitation grants no access to anyone else's Gmail account.
+- Managers can work on agency inquiries. An independent creator can share
+  one personal inquiry with a linked manager and separately allow sending.
+  Revoking access leaves the original conversation with its owner.
+- People enter the commercial terms. Settings defines available fields,
+  nested controls and defaults. Inquiry details holds the values. Status
+  tracks the inquiry. Deal stage tracks the commercial relationship.
+- Manual intake supports draft, review and copy. Gmail delivery requires
+  an authorized sender, an imported thread and a reviewed version.
 
 ### Implementation order
 
-The [Phase 1 implementation plan](phase_1.md) combines the domain and API
-contract work below. It brings forward removal of runtime fixtures so the
-frontend has one data source from the first integration.
-
-| Phase | Work | Verification |
+| Phase | Scope | Acceptance check |
 | --- | --- | --- |
-| 1. Domain model | Map accounts, memberships, creator access, mailboxes and inquiry records. Define who can assign, edit, approve and send. | Walk through an independent creator, a manager with two creators and an invited creator. An unassigned inquiry stays with the manager. |
-| 2. API contracts | Define Pydantic request and response models. Generate TypeScript types from FastAPI's OpenAPI schema. | Regenerate the types and build the frontend. Check for contract drift in CI. |
-| [3. Persistence](phase_2.md) | Build on SQLite and the existing edit API. Migrate workspace settings, Playbooks, term definitions and workflow rules to the backend. | Rehearse upgrades on a database copy. Verify existing IDs, term versions, drafts, approvals and History survive. Run the API without frontend files or Node. |
-| 4. Accounts and access | Add email registration, sign-in, sign-out, workspace creation, roster management and invitations. Enforce membership and creator access on the server. | An empty workspace opens without an import. Accepting an invitation links the existing profile. Another creator cannot read or change its inquiries. |
-| 5. Frontend migration | Replace mock services with API reads and writes. Keep autosave, retries and conflict recovery. | Complete the [first milestone](#first-milestone) with no demo data or mailbox credentials. |
-| 6. Remove simulation | Finish removing the demo paths as each real workflow takes over. | Run the [simulation removal checks](#simulation-removal-checks) against a fresh installation. |
-| 7. Connected email | Connect one Gmail mailbox per workspace. Sync inbound threads first, then enable explicit sending for authorized users. | Sync the same email twice and get one message. Send one reviewed reply, verify receipt in the external inbox and match the response to the original inquiry. |
-| 8. AI assistance | Connect classification, extraction, risk checks, Playbook assessment and optional writing suggestions to real inquiries. | A failed analysis leaves the original email and manual composer usable. Suggestions preserve user edits until accepted. |
-| 9. Release checks | Exercise permissions, retries, failure recovery, logging and deployment. | Verify a clean install and an upgrade. Check denied access, a stale edit, a disconnected mailbox and an uncertain send without losing work or sending twice. |
+| [1. Domain and contracts](phase_1.md) | Define backend models and generate TypeScript from the API. | Regenerate the contracts and build the frontend. |
+| [2. Persistence](phase_2.md) | Keep each workspace's records in SQLite. Save Playbooks, settings, terms, drafts and history on the server. | Restart the API and reopen a draft. Rehearse migration on a copy. |
+| 2.5. Product boundaries | Separate login, profile, workspace membership and Gmail authorization. | Register an independent creator and an agency. Confirm their inboxes start empty. |
+| 3. Identity and access | Verify email, sign in and recover access. Add, invite, link, unlink and remove creators. | Exercise an expired or reused link, revoke a grant and check that unrelated inquiries stay private. |
+| 4. Manual inbox | Create, assign and triage inquiries. Edit terms, write replies, request review and record approval. | Run the [first milestone](#first-milestone) with Gmail disconnected. |
+| 5. Connected mail | Connect a Gmail source, sync conversations, download attachments and send reviewed replies. | Sync twice, check one copy, confirm external receipt and match the next reply to the same inquiry. |
+| 6. Release | Check recovery, isolation, upgrade and elapsed time with authorized accounts. | Pass the [release checks](#release-checks) and record the results before claiming live readiness. |
 
 ### First milestone
 
-Use a fresh database and an actual test email. This checks persistence and
-access before adding mailbox synchronization.
-
-1. Register a talent manager with an email address and create a workspace.
-2. Confirm the roster and inbox are empty. Add a creator and save their Playbook.
-3. Import the test email through `POST /api/emails`. Open it in Inbox and assign the creator. Verify the roster still contains only the creator you added.
-4. Edit a commercial term inline. Check the inquiry summary and History.
-5. Type a manual reply, wait for autosave and leave the inquiry without sending.
-6. Reload, sign out and sign back in. Reopen the same inquiry from Drafts.
-   Verify the assignment, Playbook, term value, history and unsent text.
-7. Try the same inquiry with an account outside its allowed scope. Verify both
-   the UI and direct API requests prevent access.
+1. Register a manager. Open **Playbook**, add a creator, save their rate
+   and optionally invite them. Verify the empty inbox.
+2. Use **Inbox → +** to enter a genuine inquiry. Assign the creator,
+   record a fee and a deliverable and check the list, details and History.
+3. Write a reply. Leave the thread, reload and sign in again. Verify the
+   draft, creator, terms and history. Review the saved reply and copy it.
+4. Change the terms or reply. Verify the old approval clears. For a linked
+   creator requiring review, request approval and resume from their account.
+5. Repeat the workflow as an independent creator. Share just one inquiry,
+   check the manager's access, revoke it and verify access ends.
 
 ### Simulation removal checks
 
-Remove each mock dependency when its replacement passes the same workflow.
-Keep synthetic fixtures isolated to tests and offline evaluation.
+- A fresh installation starts with backend defaults and no sample inquiries,
+  fictitious roster entries, prepared replies or role switches.
+- An API failure shows the error and preserves pending edits where possible.
+  A disconnected mailbox leaves manual drafting available.
+- Approval keeps a reply unsent. Only a confirmed provider outcome records
+  delivery. An uncertain attempt stays locked while the user reconciles it.
 
-- [ ] A new workspace contains no sample users, creators, inquiries, analyses or replies.
-- [ ] The homepage, sign-in and onboarding use real accounts. Remove demo entry points, sample previews, role switches and reset controls.
-- [ ] Remove simulated incoming mail, demo copies, prewritten suggestions and fake send results. Keep delivery unavailable until the mailbox and sender are authorized.
-- [ ] Empty results, failed requests and disconnected mailboxes each show the actual state and a way to proceed. An API failure never loads sample data.
-- [ ] The application starts without fixture files. Workspace defaults come from backend configuration. A user's saved data survives a restart.
+### Release checks
+
+Follow the [run guide](integration.md) for credentials and the two-mailbox
+walkthrough. Complete registration, an invitation and password recovery through
+real SMTP. Verify Gmail consent, label intake, external delivery, a threaded
+response and disconnection. Time the manager and independent creator workflows.
+Check that a different account cannot open a private inquiry or its files,
+and that stale edits and repeated clicks cannot send an unreviewed second copy.
+Keep the live checks open until verified with authorized accounts.
+
+### Local verification record
+
+| Check | Result |
+| --- | --- |
+| Registration and recovery | A local SMTP receiver accepted verification, invitation and reset emails over STARTTLS. Both users registered in the browser. The wrong account could not accept the invitation. The intended creator accepted it. The manager signed in after resetting their password. |
+| Restart and review | Restarting FastAPI preserved the session, rate, assigned creator, fee, nested deliverable, draft and approval. Requiring creator approval put the relevant drafts back in review. The manager saw the creator's decision. |
+| Personal workspace | The linked creator started with an empty personal inbox. A single shared inquiry appeared for the manager. Revoking the grant removed access. Changing the work reopened review and preserved the draft. |
+| Timing | An automated browser entered a prepared inquiry, fee, deliverable and reply and waited for saved approval in 3.92 seconds as a manager and 3.91 seconds as an independent creator. Copy returned the reviewed text in both cases. These runs exclude human reading and writing time. |
+| Delivery logic | With the Gmail network calls intercepted locally, a repeat sync added zero messages. Two concurrent confirmations reached the send operation once. An uncertain attempt stayed locked until reconciliation. An unrelated account could not fetch the attachment. |
+
+**Still open** — Verify external SMTP delivery, Google authorization and the
+two-mailbox walkthrough. Measure both workflows with people reading a genuine
+inquiry and composing their own reply before claiming the five-minute target.
 
 ---
 
 ## Hackathon scope
+
+> Original brief for reference only. The locked MVP above governs this build.
 
 **OVO Hack 48 · Track 1 · Reply in 5 Minutes**
 

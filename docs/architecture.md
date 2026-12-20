@@ -60,23 +60,19 @@ FastAPI's lifespan in `src/backend/main.py` creates `app.state.services`.
 Follow the constructors in [services/graph.py](../src/backend/services/graph.py) to trace dependencies.
 
 ```text
-Database → Repository per transaction
-Database → RosterService
-Database + RosterService → GmailAdapter (mailbox)
+Database → Repository per workspace transaction
+Database → IdentityDatabase → SessionService + AuthenticationService
+SessionService + IdentityDatabase → AccessPolicy → MailboxService
 FieldValidator → CommercialTerms → WorkflowEngine
-Database + AccessPolicy + WorkflowEngine + mailbox → InquiryService
+Database + AccessPolicy + WorkflowEngine + MailboxService → InquiryService
+InquiryService + TransactionalMail → ManagementService
 InquiryService + FieldValidator → SettingsService
 InquiryService + CommercialTerms → ConfigurationService
-Model client factory → EmailAnalyzer
-InquiryService + RosterService + EmailAnalyzer → AnalysisService
-InquiryService + RosterService + AnalysisService + mailbox → MailService
-InquiryService + mailbox → DeliveryService
+InquiryService + RosterService + MailboxService → MailService
+InquiryService + GmailAdapter + MailService → DeliveryService
 ```
 
-Middleware authenticates the account and selects the workspace database for
-the duration of each request. SQLite upgrades a version 0 file on first use.
-The repository stores creator profiles and Playbooks together. Preferences
-are keyed by the unique account name within the workspace.
+A server session identifies the viewer. Middleware resolves current access to the selected workspace before opening its SQLite file. The identity database contains users, workspace ownership, memberships, invitations, sharing grants and encrypted mailbox credentials. Membership and roster changes use a joint SQLite transaction where both files must change together. Preferences and read flags use immutable account IDs. Creator profiles and Playbooks live in the workspace database.
 
 ## Persistent workspace
 
@@ -131,11 +127,9 @@ write transaction and retains earlier definitions and revision snapshots.
 
 ## Import and delivery
 
-`scripts/arena.py` separates training, prediction, evaluation, import and export.
-Only import writes to the inbox. Human drafts and corrections never become
-prediction inputs. Email delivery is disabled by default. The optional Gmail
-adapter records send intent before contacting the provider. Incoming mail and
-delivery reconciliation are explicit operations on a bound thread.
+Manual intake and Gmail sync run deterministic sender checks. The application does not call analysis services or generate replies. The offline competition commands have separate inputs and outputs.
+
+An owner authorizes one Gmail mailbox and selects an intake label. The server records a history cursor after a successful sync and binds one inquiry to each mailbox and thread pair. It checks provider message IDs on re-import. The original mailbox supplies the sender identity. Assigning a creator only changes who the deal represents. An approved version, current revision and explicit send command are required for delivery. The outbox records the attempt before the provider request. Uncertain attempts remain locked pending reconciliation.
 
 ## Development server
 

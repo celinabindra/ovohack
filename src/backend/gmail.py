@@ -3,7 +3,6 @@
 import base64
 import html
 import json
-import os
 import re
 from datetime import UTC, datetime
 from email.message import EmailMessage
@@ -24,12 +23,6 @@ class Rejected(Exception):
     """The provider returned a definitive rejection."""
 
 
-def binding(workspace, uid):
-    if not json.loads(os.getenv("OVOHACK_ACCOUNTS", "{}")):
-        return None
-    return json.loads(os.getenv("OVOHACK_GMAIL", "{}")).get(workspace, {}).get(uid)
-
-
 def api(config, path, body=None):
     request = Request(
         "https://gmail.googleapis.com/gmail/v1/users/me/" + path,
@@ -43,6 +36,8 @@ def api(config, path, body=None):
         with urlopen(request, timeout=15) as response:
             return json.load(response)
     except HTTPError as exc:
+        if exc.code == 404 and not body:
+            raise HTTPException(404, "Gmail record no longer available.") from exc
         if body and exc.code in (400, 401, 403, 404, 413, 422, 429):
             raise Rejected() from exc
         raise HTTPException(502, "Gmail request failed. Check mailbox access.") from exc
@@ -51,7 +46,7 @@ def api(config, path, body=None):
 
 
 def headers(part):
-    return {h["name"].lower(): h["value"] for h in part["payload"]["headers"]}
+    return {h["name"].lower(): h["value"] for h in part.get("payload", {}).get("headers", [])}
 
 
 def body(payload):
@@ -122,6 +117,8 @@ def _body(payload: dict) -> str:
     plain, rich = [], []
 
     def walk(part: dict) -> None:
+        if part.get("filename"):
+            return
         mime = part.get("mimeType", "")
         data = part.get("body", {}).get("data")
         if data and mime == "text/plain":
@@ -144,7 +141,7 @@ def parse_message(message: dict) -> dict:
     name, address = parseaddr(headers.get("from", ""))
     try:
         received = parsedate_to_datetime(headers["date"]).astimezone(UTC)
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OverflowError):
         millis = int(message.get("internalDate", "0"))
         received = datetime.fromtimestamp(millis / 1000, tz=UTC)
     return {
@@ -211,12 +208,6 @@ class GmailAdapter:
         self.roster = roster
 
     @staticmethod
-    def enabled():
-        return os.getenv("OVOHACK_DELIVERY") == "gmail" and bool(
-            json.loads(os.getenv("OVOHACK_ACCOUNTS", "{}"))
-        )
-
-    @staticmethod
     def thread(config, message):
         if (
             api(config, "profile")["emailAddress"].casefold()
@@ -233,49 +224,19 @@ class GmailAdapter:
             raise HTTPException(409, "Original message is missing")
         root = headers(messages[start])
         if (
-            parseaddr(root["from"])[1].casefold() != message["address"].casefold()
-            or root["subject"] != message["subject"]
+            parseaddr(root.get("from", ""))[1].casefold() != message["address"].casefold()
+            or root.get("subject", "(no subject)") != message["subject"]
             or "message-id" not in root
         ):
             raise HTTPException(409, "Original message does not match this inquiry")
-        return messages[start:]
-
-    @staticmethod
-    def incoming(parts, message, state):
-        seen = {m["id"] for m in state.get("inbound", [])}
-        for part in parts[1:]:
-            if (
-                "SENT" in part["labelIds"]
-                or "DRAFT" in part["labelIds"]
-                or part["id"] in seen
-            ):
-                continue
-            envelope = headers(part)
-            if parseaddr(envelope["from"])[1].casefold() != message["address"].casefold():
-                raise HTTPException(
-                    409, "Thread sender changed. Inspect the mailbox before replying."
-                )
-            text = body(part["payload"])
-            if not text:
-                raise HTTPException(
-                    409, "Open this message in Gmail. Plain text is unavailable."
-                )
-            yield {
-                "id": part["id"],
-                "message": text,
-                "recipient": envelope.get("to", ""),
-                "cc": envelope.get("cc", ""),
-                "sentAt": datetime.fromtimestamp(
-                    int(part["internalDate"]) / 1000, UTC
-                ).isoformat(),
-            }
+        return messages
 
     @staticmethod
     def prepare(item, subject, parts, identifier):
         mail = EmailMessage()
         for key in ("from", "to", "cc", "bcc"):
             if item.get(key):
-                mail[key.title()] = item[key]
+                mail[key.title()] = item[key].replace(";", ",")
         mail["Subject"] = subject
         mail["Message-ID"] = identifier
         refs = [
@@ -321,15 +282,6 @@ class GmailAdapter:
             return {"connected": False, "email": None, "error": str(error)}
         return {"connected": True, "email": profile.get("emailAddress")}
 
-    @staticmethod
-    def assigned_binding(workspace, uid, creator):
-        """Expose the same mailbox to the inbox and to delivery."""
-        config = binding(workspace, uid)
-        address = creator.get("address") if creator else None
-        if not address or not config or address.casefold() != config.get("mailbox", "").casefold():
-            return None
-        return config
-
     def sync(self, import_messages, service=None, query=DEFAULT_QUERY, max_results=20, refresh=False) -> dict:
         """Copy recent Gmail messages into the database. Safe to run repeatedly.
 
@@ -360,4 +312,3 @@ def sync(service=None, query=DEFAULT_QUERY, max_results=20, refresh=False):
 
 # Public helpers used by standalone Gmail tooling.
 status = GmailAdapter.status
-enabled = GmailAdapter.enabled

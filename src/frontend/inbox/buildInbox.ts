@@ -1,14 +1,13 @@
 import { workflow } from "./inquiryWorkflow.ts";
 import { currentTerms, mentions, offer, valuesOf, missingTerms } from "./termValues.ts";
-import { describe, offerField } from "./termFieldRules.ts";
+import { describe } from "./termFieldRules.ts";
 import { standardDefaults } from "../models/api.generated.ts";
 import { mailboxes } from "./recipients.ts";
-import { recommend } from "./dealRecommendation.ts";
 import type { WorkspaceData } from "../models/workspace.ts";
 import type { Inquiry } from "../models/inquiry.ts";
 
 export function inbox(
-  { messages, profiles, edits, users, assistant, remote, layout }: WorkspaceData & { assistant: boolean },
+  { messages, profiles, edits, users, remote, layout }: WorkspaceData,
   solo = remote.solo,
   independent = false,
 ): Inquiry[] {
@@ -19,16 +18,12 @@ export function inbox(
     const original = profiles.find((p) => p.id === message.creatorId);
     const profile = edit.creatorId ? profiles.find((p) => p.id === edit.creatorId) : original;
     if (solo && (profile?.id !== users.creator.profileId)) return [];
-    const failed = message.failed && edit.retry !== "complete";
-    const result = failed ? undefined : message;
-    const analyzedFor = message.analyzedFor === undefined ? message.creatorId : message.analyzedFor;
-    const item = { ...message, reply: profile && analyzedFor === profile.id ? result?.reply ?? "" : "" };
-    const delivery = profile?.id === message.delivery?.creatorId ? message.delivery : undefined;
+    const delivery = profile ? message.delivery : undefined;
     const creator = profile?.name ?? "";
     const minimum = profile?.minimum;
     const commercial = edit.commercial!;
     const current = currentTerms(commercial);
-    const kind = result?.kind === "Spam" && edit.junk === false ? "" : result?.kind ?? "";
+    const kind = message.kind === "Spam" && edit.junk === false ? "" : message.kind ?? "";
     const inquiryType = edit.attributes?.type ?? kind;
     const values = valuesOf(current, true, inquiryType);
     const value = (k: string) =>
@@ -39,9 +34,9 @@ export function inbox(
     const summary = offer(commercial, inquiryType, layout?.defaults?.currency);
     const minimumCurrency = profile?.minimumCurrency ?? layout.defaults?.currency ?? standardDefaults.currency;
     const { flatFee } = summary;
-    const comparable = flatFee?.currency === minimumCurrency && !!values.deliverables;
+    const comparable = minimum !== undefined && minimum > 0 && flatFee?.currency === minimumCurrency;
     const rightsConflict = !!profile?.organicOnly && values.rights === "paid_ads";
-    const low = minimum !== undefined && comparable && Number(flatFee.amount) < minimum;
+    const low = comparable && Number(flatFee.amount) < minimum;
     const risk =
       edit.inbound
         ?.slice()
@@ -49,19 +44,17 @@ export function inbox(
         .find((m) => !!m.risk)?.risk ?? message.risk;
     const flagged = !!risk && !edit.riskReviewedBy;
     const lastSent = edit.sent?.at(-1);
-    const analysisState = failed ? "failed" : result?.analyzed || result?.kind ? "ready" : "missing";
     const brand = edit.attributes?.brand ?? message.brand;
     const contact = edit.attributes?.contact ?? message.sender;
     const canHandle = !solo || independent;
     const missing = missingTerms(current, inquiryType);
-    const received = new Date(item.received);
+    const received = new Date(message.received);
     return {
-      ...item,
+      ...message,
       id: message.id,
       canHandle,
       canCorrectTerms: canHandle || users.creator.canCorrectTerms,
       handler: independent ? creator : users.manager.name,
-      assistant,
       delivery,
       canReview: solo && !independent && edit.approval?.status === "requested",
       canRequest: remote.reviewers.includes(profile?.id ?? ""),
@@ -77,10 +70,10 @@ export function inbox(
       creatorId: profile?.id ?? null,
       creator,
       approvalRequired: !solo && !!profile?.approvalRequired,
-      creatorAddress: profile?.address ?? "",
-      originalMailbox: original?.address ?? mailboxes(item.recipient)[0]?.address ?? "",
+      creatorAddress: message.mailbox ?? "",
+      originalMailbox: message.mailbox ?? mailboxes(message.recipient)[0]?.address ?? "",
       recipient:
-        item.recipient ?? (original?.address ? original.name + " <" + original.address + ">" : original?.name || "Unknown recipient"),
+        message.recipient ?? (original?.address ? original.name + " <" + original.address + ">" : original?.name || "Unknown recipient"),
       edit:
         solo && edit.activity
           ? {
@@ -111,9 +104,8 @@ export function inbox(
       low,
       kind: inquiryType,
       risk,
-      analysisState,
       flagged,
-      ...workflow({ edit, creator, brand, kind, flagged, analysisState }, solo, independent),
+      ...workflow({ edit, creator, brand, kind, flagged }, solo, independent),
       ...(delivery?.status
         ? {
             nextAction: delivery.status === "failed" ? "Delivery failed" : "Check delivery",
@@ -127,24 +119,12 @@ export function inbox(
       lastActivity: new Date(
         Math.max(
           received.getTime(),
+          ...(message.history ?? []).map((entry) => Date.parse(entry.sentAt)),
           Date.parse(lastSent?.sentAt ?? "1970-01-01"),
           Date.parse(edit.inbound?.at(-1)?.sentAt ?? "1970-01-01"),
         ),
       ),
-      unread: edit.read === undefined ? !!edit.inbound?.length || item.unread : !edit.read,
-      recommendation:
-        assistant && profile && !flagged && result
-          ? recommend(
-              {
-                kind: inquiryType, brand, rights: value("rights"),
-                entries: current.entries, offerKey: offerField(current.fields)?.key,
-              },
-              low,
-              missing,
-              rightsConflict,
-              edit.stage,
-            )
-          : "",
+      unread: edit.read === undefined ? !!edit.inbound?.length || message.unread : !edit.read,
     };
   });
 }

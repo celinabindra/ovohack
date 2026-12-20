@@ -13,3 +13,14 @@ class Account(BaseModel):
     canCorrectTerms: bool = False
 
     handler: bool = False
+    userId: str = ""
+    email: str = ""
+    personal: bool = False
+    delegated: bool = False
+    workspaceName: str = ""
+    ownerName: str = ""
+    grants: dict[str, bool] = Field(default_factory=dict)
+
+    @property
+    def key(self):
+        return self.userId or self.name

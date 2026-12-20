@@ -18,16 +18,16 @@ class SettingsService:
 
     def preferences(self, user, body: Preferences):
         with self.inquiries.database.connect() as conn:
-            conn.save_preferences(user.name, body.model_dump())
+            conn.save_preferences(user.key, body.model_dump())
         return body
 
     def save_profile(self, user, uid, body: ProfileUpdate):
         access = self.inquiries.access
-        if not access.is_handler(user) or not access.permits(user, uid):
+        if user.delegated or not access.permits(user, uid):
             raise HTTPException(403, "Handler access required")
         if not body.name.strip() or not body.name.isprintable():
             raise HTTPException(422, "Enter a creator name.")
-        if body.address and not re.fullmatch(r"[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+", body.address):
+        if body.address and not re.fullmatch(r"[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+", body.address):
             raise HTTPException(422, "Enter a valid email address.")
         if body.minimumCurrency not in self.fields.currencies:
             raise HTTPException(422, "Unsupported currency")
@@ -36,6 +36,16 @@ class SettingsService:
             current = self.inquiries.profiles(conn).get(uid)
             if not current:
                 raise HTTPException(404, "Unknown creator")
+            status = access.status(user).get(uid, "Managed")
+            if body.approvalRequired and not current["approvalRequired"] and status != "Linked":
+                raise HTTPException(422, "Link a creator before requiring approval.")
+            if (status != "Managed" or current["approvalRequired"] or user.personal) and current["address"] != body.address:
+                raise HTTPException(409, "Cancel the invitation or unlink the account before changing the address.")
+            if current["approvalRequired"] and not body.approvalRequired and user.role != "creator":
+                raise HTTPException(403, "Only the linked creator can turn off required review.")
+            if any(p["id"] != uid and body.address and p["address"].casefold() == body.address.casefold()
+                   for p in self.inquiries.profiles(conn).values()):
+                raise HTTPException(409, "This email is already on the roster.")
             updated = {**current, **body.model_dump(), "name": body.name.strip()}
             sender_changed = any(current[k] != updated[k] for k in ("address", "name"))
             if sender_changed or current["approvalRequired"] != updated["approvalRequired"]:

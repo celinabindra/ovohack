@@ -13,10 +13,17 @@ class WorkflowEngine:
     def __init__(self, terms: CommercialTerms):
         self.terms = terms
 
-    def apply(self, *, state, patch, message, actor, creator, solo=False, reviewerAvailable=False,
+    def apply(self, *, actor_id=None, state, patch, message, actor, creator, solo=False, reviewerAvailable=False,
               assignedTo=None, base=None, inquiryTypes=(), canCorrectTerms=False):
         change = Transition(state, actor, creator, solo, message, patch)
+        change.actor_id = actor_id or actor
         change.execute(self.terms, reviewerAvailable, assignedTo, base, inquiryTypes, canCorrectTerms)
+        return change.state
+
+    def archive_draft(self, state, creator, message, actor):
+        change = Transition(state, actor, creator, False, message, {})
+        change.checkpoint()
+        change.state["revision"] -= 1
         return change.state
 
     def policy(self, state, creator, available, *, sender_changed=False):
@@ -99,9 +106,7 @@ class Transition:
         if not s.get("draft") or not self.cid:
             return None
         versions = s.setdefault("versions", [])
-        sender = self.creator["name"]
-        if self.creator.get("address"):
-            sender += " <" + self.creator["address"] + ">"
+        sender = self.message.get("mailbox", "Draft only")
         snapshot = {"creatorId": self.cid, "from": sender, "subject": self.message.get("subject", ""),
                     "reply": s["draft"], "termsRevision": s.get("termRevision", 0), "inboundId": self.latest}
         if versions and versions[-1]["number"] == s.get("checkpoint") and all(
@@ -132,7 +137,7 @@ class Transition:
         undelivered = s.get("paid") and not s.get("delivered")
         flags = {key: p[key] for key in ("read", "star") if key in p}
         if flags:
-            s.setdefault("viewerFlags", {}).setdefault(self.actor, {}).update(flags)
+            s.setdefault("viewerFlags", {}).setdefault(self.actor_id, {}).update(flags)
             if p.keys() <= {"star", "read", "commandId", "expectedRevision"}:
                 return
         if "inbound" in p:
@@ -147,6 +152,12 @@ class Transition:
             for viewer in s.get("viewerFlags", {}).values():
                 viewer["read"] = False
             self.log("New message received")
+        elif "outgoing" in p:
+            if s.get("draft"):
+                self.invalidate("A reply was sent in Gmail. Review before continuing.")
+            elif lifecycle != "Closed":
+                self.status("Waiting", "brand")
+            self.log("Reply sent in Gmail")
         elif "related" in p:
             uid, event = p["related"]["id"], p["related"]["event"]
             if event == "received":
@@ -210,7 +221,7 @@ class Transition:
         p, s = self.patch, self.state
         action = p.get("action")
         if assigned:
-            self.require(self.handler and not s.get("sent") and (not self.cid or p.get("confirmed"))
+            self.require(self.handler and (not self.cid or (not s.get("sent") and p.get("confirmed")))
                          and self.cid != p["creatorId"])
             self.checkpoint()
             self.revoke()
@@ -221,12 +232,6 @@ class Transition:
             self.drop("stage", "change", "restoreWait", "paid", "delivered")
             self.status("Open")
             self.log(("Reassigned from " + self.creator["name"] + " to " if self.cid else "Assigned to ") + assigned)
-        elif p.get("retry"):
-            self.require(self.handler)
-            s["retry"] = p["retry"]
-            if self.draft:
-                self.invalidate("Analysis updated. Check your draft against the latest terms.")
-            self.log("Analysis completed")
         elif action == "start":
             self.require(self.handler and s["lifecycle"] == "New")
             self.status("Open")
@@ -241,6 +246,8 @@ class Transition:
                     attrs[k] = v.strip()
                     changes.append(k + " to " + v.strip())
             self.require(changes)
+            if self.draft and "type" in p["attributes"]:
+                self.invalidate("Inquiry type changed. Review the terms before replying.")
             self.log("Updated " + ", ".join(changes))
         elif not self.cid:
             self.require(False)

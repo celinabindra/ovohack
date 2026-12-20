@@ -117,7 +117,6 @@ class EditPatch(Versioned):
     version: int | None = Field(default=None, ge=1)
     restore: int | None = Field(default=None, ge=1)
     reason: str | None = None
-    retry: Literal["complete"] | None = None
 
     @model_validator(mode="after")
     def one_command(self):
@@ -133,7 +132,6 @@ class EditPatch(Versioned):
             "creatorId",
             "close",
             "restore",
-            "retry",
         )
         count = sum(getattr(self, key) is not None for key in commands)
         if count > 1 or (not count and self.read is None and self.star is None):
