@@ -172,7 +172,16 @@ def connect(request: Request) -> Authorization:
 
 @router.get("/callback")
 def callback(request: Request, state: str, code: str = "") -> RedirectResponse:
-    return request.app.state.services.connections.callback(request, state, code)
+    connections = request.app.state.services.connections
+    try:
+        response = connections.callback(request, state, code)
+    except HTTPException as exc:
+        if "text/html" not in request.headers.get("accept", ""):
+            raise
+        reason = "cancelled" if not code and exc.status_code == 400 else "failed"
+        response = RedirectResponse(f"{connections.origin}/inbox?gmail={reason}#mailbox", status_code=303)
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 @router.put("/intake")

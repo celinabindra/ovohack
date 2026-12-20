@@ -43,7 +43,12 @@ export function AccountSettings() {
 
 function MailboxSettings() {
   const [info, show] = useState<Schema["MailboxInfo"]>();
-  const [notice, report] = useState("");
+  const [notice, report] = useState(() => {
+    const result = new URLSearchParams(location.search).get("gmail");
+    if (result === "cancelled") return "Gmail connection cancelled or expired. You can try again.";
+    if (result === "failed") return "Couldn’t connect Gmail. Check the account and allow both read and send access.";
+    return "";
+  });
   const [busy, wait] = useState(false);
   const [label, select] = useState("");
   function load() {
@@ -52,7 +57,14 @@ function MailboxSettings() {
       select(result.label ?? "");
     });
   }
-  useEffect(() => { load().catch((e) => report(e.message)); }, []);
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (url.searchParams.has("gmail")) {
+      url.searchParams.delete("gmail");
+      history.replaceState(history.state, "", url);
+    }
+    load().catch((e) => report(e.message));
+  }, []);
   async function apply(action: "connect" | "disconnect" | "sync" | "intake") {
     if (action === "disconnect" && !confirm("Disconnect Gmail? Imported inquiries will stay in this workspace.")) return;
     if (action === "intake" && label === "INBOX" && !confirm("Import every conversation in this inbox? Use a dedicated business inbox or choose a Gmail label to limit access.")) return;

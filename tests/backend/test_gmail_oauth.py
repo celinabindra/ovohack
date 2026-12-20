@@ -62,6 +62,19 @@ def test_expired_and_cancelled_states_cannot_be_reused(desk, monkeypatch):
     assert not desk.google.calls
 
 
+def test_browser_consent_failure_returns_to_settings_without_leaking_the_code(desk):
+    desk.register()
+    for code, reason in [("", "cancelled"), ("sensitive-code", "failed")]:
+        state = desk.authorize()["state"][0]
+        desk.google.tokens = 503
+        response = desk.client.get("/api/gmail/callback", params={"state": state, "code": code},
+                                   headers={"Accept": "text/html"}, follow_redirects=False)
+        assert response.status_code == 303
+        assert response.headers["location"] == ORIGIN + f"/inbox?gmail={reason}#mailbox"
+        assert response.headers["referrer-policy"] == "no-referrer"
+        assert desk.callback(state).status_code == 400
+
+
 @pytest.mark.parametrize("missing", ["scope", "refresh_token", "access_token"])
 def test_partial_consent_never_binds_a_mailbox(desk, missing):
     desk.register()
