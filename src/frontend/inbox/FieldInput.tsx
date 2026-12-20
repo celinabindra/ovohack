@@ -1,20 +1,9 @@
 import { useId } from "react";
 import { CircleMinus, Plus, ChevronDown } from "lucide-react";
 import { MoneyInput, Select } from "../components/ui";
-import {
-  fieldCurrencies,
-  fieldUnits,
-  emptyValue,
-  visible,
-  newRow,
-  standardDefaults,
-  type Field,
-  type Value,
-  type Row,
-  type TermDefaults,
-  type Amount,
-  type Duration,
-} from "./fields";
+import { fieldCurrencies, fieldUnits, emptyValue, visible, newRow } from "./termFieldRules";
+import { standardDefaults } from "../models/api.generated";
+import type { Field, Value, Row, TermDefaults, Amount, Duration } from "../models/termFields";
 
 type Props = {
   field: Field;

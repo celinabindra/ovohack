@@ -4,7 +4,9 @@ import { ChevronDown, Download, File as FileIcon, FileImage, FileText, Paperclip
 import { Avatar } from "../components/ui";
 import { MailTime, fullTimestamp } from "./MailTime";
 import { mailboxes } from "./recipients";
-import type { Inquiry, ReplyData } from "./model";
+import type { Inquiry } from "../models/inquiry";
+import type { ReplyData } from "../models/reply";
+import type { ThreadMessageView } from "../models/email";
 
 export function clean(html: string) {
   return DOMPurify.sanitize(html, {
@@ -136,21 +138,13 @@ export function Addresses({
   );
 }
 
-type ThreadMessage = ReplyData & {
-  id: string;
-  sender: string;
-  from: string;
-  sentAt: string;
-  outgoing: boolean;
-};
-
 function attachments(item: { attachment?: string; brief?: string }) {
   return item.attachment && item.brief !== undefined
     ? [new File([item.brief], item.attachment, { type: "text/plain" })]
     : undefined;
 }
 
-export function threadMessages(m: Inquiry): ThreadMessage[] {
+export function threadMessages(m: Inquiry): ThreadMessageView[] {
   const earlier = (m.history ?? []).map((entry) => ({
     id: entry.id,
     sender: entry.sender,
@@ -200,7 +194,7 @@ export function EmailMessage({
   highlight,
   source,
 }: {
-  message: ThreadMessage;
+  message: ThreadMessageView;
   subject: string;
   highlight?: string;
   source?: Ref<HTMLLIElement>;

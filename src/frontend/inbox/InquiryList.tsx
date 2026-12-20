@@ -1,10 +1,11 @@
 import { Columns3 } from "lucide-react";
 import { MenuButton } from "./MenuButton";
-import { activeFields, currentTerms, termText } from "./terms";
-import { offerField } from "./fields";
 import { StarButton } from "./StarButton";
 import { MailTime } from "./MailTime";
-import { inquiryStatus, missingOfferLabel, replyStatus, type Edit, type Inquiry } from "./model";
+import { activeFields, currentTerms, termText } from "./termValues";
+import { offerField } from "./termFieldRules";
+import { inquiryStatus, missingOfferLabel, replyStatus } from "./inquiryWorkflow";
+import type { Edit, Inquiry } from "../models/inquiry";
 
 type Props = {
   list: Inquiry[];

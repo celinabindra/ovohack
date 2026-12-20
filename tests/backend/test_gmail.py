@@ -2,7 +2,8 @@ import base64
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import db, gmail, workflow
+from backend import db, gmail
+from backend.services import inquiry_service
 from backend.main import app
 
 
@@ -141,7 +142,7 @@ def test_sync_endpoint_without_sign_in_returns_409(monkeypatch, tmp_path):
 def test_sync_keeps_ai_analysis_from_earlier_sync():
     service = fake_service([DEAL])
     gmail.sync(service=service)
-    workflow.save_analysis({**db.get_message("gmail-m1"), "analyzed": True, "reply": "Saved reply"})
+    inquiry_service.save_analysis({**db.get_message("gmail-m1"), "analyzed": True, "reply": "Saved reply"})
     result = gmail.sync(service=service)
     assert result["imported"] == 0 and result["skipped"] == 1
     assert db.get_message("gmail-m1")["reply"] == "Saved reply"
@@ -150,5 +151,5 @@ def test_sync_keeps_ai_analysis_from_earlier_sync():
 def test_refresh_reimports_analyzed_messages():
     service = fake_service([DEAL])
     gmail.sync(service=service)
-    workflow.save_analysis({**db.get_message("gmail-m1"), "analyzed": True})
+    inquiry_service.save_analysis({**db.get_message("gmail-m1"), "analyzed": True})
     assert gmail.sync(service=service, refresh=True)["imported"] == 1

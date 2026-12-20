@@ -1,6 +1,4 @@
-export type Pane = "list" | "details";
-type Widths = Partial<Record<Pane, number>>;
-export type PanePreferences = { defaults: Widths; current: Widths };
+import type { PanePreferences } from "../models/workspace.ts";
 
 export const paneLimits = {
   list: { label: "Inquiry list", min: 280, max: 560 },

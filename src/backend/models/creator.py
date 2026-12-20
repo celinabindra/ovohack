@@ -1,6 +1,6 @@
-from pydantic import MISSING, BaseModel
+from pydantic import MISSING, BaseModel, Field
 
-from .common import Strict
+from .api_base import Strict
 
 
 class Creator(BaseModel):
@@ -24,3 +24,13 @@ class Manager(Strict):
 class Team(Strict):
     manager: Manager | None
     creators: list[Creator]
+
+
+class ProfileUpdate(Strict):
+    name: str = Field(min_length=1, max_length=120)
+    address: str = Field(max_length=320)
+    minimum: float = Field(ge=0, allow_inf_nan=False)
+    minimumCurrency: str = Field(pattern="^[A-Z]{3}$")
+    tone: str = Field(max_length=1000)
+    organicOnly: bool
+    approvalRequired: bool

@@ -3,9 +3,10 @@ from typing import Literal
 
 from pydantic import MISSING, Field, JsonValue, model_validator
 
+from .api_base import Strict, Versioned
 from .commercial_terms import Commercial, TermsCommand
-from .common import Strict, Versioned
-from .email import Inbound, Message, Reply, ReplyVersion, SentReply
+from .email import Inbound, Message
+from .reply import Reply, ReplyVersion, Review, SentReply
 
 
 class InquiryAttributes(Strict):
@@ -38,15 +39,6 @@ class Activity(Strict):
 class ViewerFlags(Strict):
     read: bool | MISSING = MISSING
     star: bool | MISSING = MISSING
-
-
-class Review(Strict):
-    status: Literal["requested", "approved"]
-    version: int
-    by: Literal["creator", "manager"]
-    forManager: bool | MISSING = MISSING
-    at: str | MISSING = MISSING
-    reviewer: str | MISSING = MISSING
 
 
 class ConversationState(ViewerFlags):
@@ -167,3 +159,9 @@ class InquiryRecord:
     state: dict[str, JsonValue]
     creator_id: str | None
     initial_terms: dict[str, JsonValue]
+
+
+class Receipt(Strict):
+    revision: int
+    replay: bool | MISSING = MISSING
+    edits: dict[str, ConversationState] | MISSING = MISSING

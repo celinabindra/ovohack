@@ -1,26 +1,18 @@
-import type { Schema } from "../services/contracts.ts";
-import {
-  currencies,
-  offerField,
-  standardDefaults,
-  describe,
-  valid,
-  visible,
-  type Field,
-  type Template,
-  type Value,
-  type Amount,
-  type Row,
-  type Values,
-} from "./fields.ts";
+import { offerField, describe, valid, visible } from "./termFieldRules.ts";
+import { currencies, standardDefaults } from "../models/api.generated.ts";
+import type { Field, Template, Value, Amount, Row, Values } from "../models/termFields.ts";
+import type {
+  Term,
+  Revision,
+  Commercial,
+  SourceMessage,
+  TermsCommand,
+  TermEntries,
+  TermAnalysis,
+} from "../models/commercialTerms.ts";
 
-export type Term = Schema["Term"];
-export type Evidence = NonNullable<Term["source"]>;
-export type Revision = Schema["Revision"];
-export type Commercial = Schema["Commercial"];
-export type SourceMessage = Pick<Schema["Inbound"], "id" | "message" | "sentAt"> & { outgoing?: boolean };
-export type TermsCommand = Schema["TermsCommand"];
-type Entries = Revision["entries"];
+export const money = (value: number, currency = standardDefaults.currency) =>
+  value.toLocaleString("en-US", { style: "currency", currency, minimumFractionDigits: 0 });
 
 export function currentTerms(record: Commercial) {
   return record.history.at(-1)!;
@@ -52,7 +44,6 @@ export function termText(f: Field, t?: Term) {
   if (!t || t.status === "retired") return "Unknown";
   return t.state === "not_applicable" ? "Not applicable" : (t.raw ?? (describe(f, t.value) || "Unknown"));
 }
-type Analysis = Pick<Schema["Message"], "kind" | "fee" | "work" | "date" | "rights" | "exclusive" | "payment">;
 // Keep the original quote. A bare dollar sign still requires a currency decision.
 const decimal = String.raw`\d+(?:,\d{3})*(?:\.\d+)?`;
 const isoCode = "(?:" + currencies.join("|") + ")";
@@ -67,11 +58,11 @@ function parseFee(raw: string): Amount | undefined {
 }
 
 export function suggestedValues(
-  a: Analysis | undefined,
+  a: TermAnalysis | undefined,
   source: SourceMessage,
   template: Template,
-): Entries {
-  const entries: Entries = {};
+): TermEntries {
+  const entries: TermEntries = {};
   const suggest = (key: string, raw: string | undefined, value?: Value) => {
     if (!raw || !template.fields.some((f) => f.key === key && !f.retired && f.extraction !== false)) return;
     const i = source.message.toLowerCase().indexOf(raw.toLowerCase());
@@ -101,7 +92,7 @@ export function suggestedValues(
   }
   return entries;
 }
-export function initialTerms(message: SourceMessage, a: Analysis | undefined, template: Template): Commercial {
+export function initialTerms(message: SourceMessage, a: TermAnalysis | undefined, template: Template): Commercial {
   return {
     template,
     history: [

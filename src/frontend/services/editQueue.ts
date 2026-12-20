@@ -1,78 +1,9 @@
-import { describe } from "../inbox/fields.ts";
-import type { ReplyData } from "../inbox/model";
-import type { paths, Schema } from "./contracts.ts";
+import { describe } from "../inbox/termFieldRules.ts";
+import type { ReplyData } from "../models/reply.ts";
+import type { PendingEdit, WorkspaceData } from "../models/workspace.ts";
+import { Conflict, readWorkspace, request } from "./apiClient.ts";
 
-export type WorkspaceData = Awaited<ReturnType<typeof readWorkspace>>;
-
-class Conflict extends Error {}
-
-let bearer = "";
-export function setToken(value: string) {
-  bearer = value;
-}
-type Json<T> = T extends { content: { "application/json": infer Data } } ? Data : never;
-type Result<T> = T extends { responses: { 200: infer Ok } } ? Json<Ok> : never;
-type Params<T> = T extends { parameters: { path: infer P } } ? [params: P] : [];
-type Body<T> = T extends { requestBody: infer B } ? [body: Json<B>] : [];
-
-export async function request<P extends keyof paths, M extends keyof paths[P] & string>(
-  route: P, method: M, ...args: [...Params<paths[P][M]>, ...Body<paths[P][M]>]
-): Promise<Result<paths[P][M]>> {
-  const params = route.includes("{") ? args.shift() as Record<string, string> : {};
-  const path = route.replace(/\{(\w+)\}/g, (_, key) => encodeURIComponent(params[key]));
-  const [body] = args;
-  const response = await fetch(path, {
-    method: method.toUpperCase(),
-    cache: "no-store",
-    headers: {
-      ...(bearer ? { Authorization: "Bearer " + bearer } : {}),
-      ...(body ? { "Content-Type": "application/json" } : {}),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const result = await response.json().catch(() => null);
-  if (!response.ok || result === null) {
-    const detail = result?.detail;
-    const message =
-      typeof detail === "string"
-        ? detail
-        : (detail?.message ?? "Workspace unavailable. Check your server or credentials.");
-    if (response.status === 409) throw new Conflict("Conflict. " + message);
-    throw Error(message);
-  }
-  return result;
-}
-
-export async function readWorkspace() {
-  const page = await request("/api/workspace", "get");
-  if (!Array.isArray(page.messages) || !page.account || !Array.isArray(page.profiles))
-    throw Error("Invalid workspace response.");
-  const { account, reviewers } = page;
-  const profileId = account.creatorId ?? "";
-  const remote = {
-    actor: account.name,
-    accountKey: JSON.stringify([account.workspace, account.role, account.name, account.creatorId]),
-    configurationRecords: page.configurationRecords,
-    solo: account.role === "creator",
-    admin: account.role === "admin" && !account.creatorIds,
-    reviewers,
-    version: page.templateVersion,
-  };
-  return {
-    remote,
-    layout: page.layout,
-    profiles: page.profiles,
-    edits: page.edits,
-    users: {
-      manager: { name: page.handler ?? (remote.solo ? "Unassigned" : account.name) },
-      creator: { profileId, canCorrectTerms: account.canCorrectTerms === true },
-    },
-    messages: page.messages,
-  };
-}
-
-type Job = { id: string; patch: Schema["EditPatch"] };
-const pending: Job[] = [];
+const pending: PendingEdit[] = [];
 let writing = false;
 let failed = "";
 let conflicted = false;
@@ -172,10 +103,10 @@ export function abandon() {
   notify();
   return true;
 }
-export function enqueue(id: string, patch: Schema["EditPatch"]) {
+export function enqueue(id: string, patch: PendingEdit["patch"], saved: PendingEdit["saved"]) {
   if ("draft" in patch && !patch.draft) patch = { ...patch, action: "discard" };
   if ("riskReviewedBy" in patch && !patch.riskReviewedBy) patch = { ...patch, riskReviewedBy: "" };
-  pending.push({ id, patch });
+  pending.push({ id, patch, saved });
   notify();
   void flush();
 }
@@ -186,7 +117,7 @@ export async function flush(retry = false) {
   notify();
   try {
     while (pending.length) {
-      const { id, patch } = pending[0];
+      const { id, patch, saved } = pending[0];
       const result = await request(
         "/api/messages/{message_id}/edit",
         "patch", {message_id: id},
@@ -195,6 +126,7 @@ export async function flush(retry = false) {
       if (result.revision !== patch.expectedRevision! + 1)
         throw Error("Unexpected saved revision. Reload the inquiry.");
       pending.shift();
+      saved(result);
     }
   } catch (error) {
     conflicted = error instanceof Conflict;

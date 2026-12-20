@@ -1,7 +1,4 @@
 import standard from "../../src/backend/defaults/terms.json" with { type: "json" };
-const initialTerms = (source, analysis, template = standard) => initialize(source, analysis, template);
-import { test } from "node:test";
-import assert from "node:assert/strict";
 import {
   activeFields,
   initialTerms as initialize,
@@ -10,7 +7,7 @@ import {
   mentions,
   currentTerms,
   missingTerms,
-} from "../../src/frontend/inbox/terms.ts";
+} from "../../src/frontend/inbox/termValues.ts";
 import {
   validateTemplate,
   valid,
@@ -20,16 +17,21 @@ import {
   validateFields,
   newRow,
   prepareTerm,
-} from "../../src/frontend/inbox/fields.ts";
+} from "../../src/frontend/inbox/termFieldRules.ts";
+import { previewTemplate } from "../../src/frontend/inbox/previewTemplate.ts";
+import { test } from "node:test";
+import assert from "node:assert/strict";
 import {
   getWorkspaceData,
+  inbox,
   resetDemo,
   saveEdit,
   saveCreator,
   setReviewer,
   demoDuplicate,
 } from "./fixtures/session.ts";
-import { inbox } from "./fixtures/session.ts";
+
+const initialTerms = (source, analysis, template = standard) => initialize(source, analysis, template);
 const source = { id: "m", message: "We offer $4,500 for 2 Reels", sentAt: new Date().toISOString() };
 const amount = (amount, currency = "USD") => ({ amount, currency });
 const start = () => initialTerms(source);
@@ -442,7 +444,6 @@ test("Northline handoff and new emails leave manually edited terms intact", () =
   assert.equal(row().fee, "");
 });
 
-import { previewTemplate } from "../../src/frontend/inbox/template.ts";
 test("retiring a used option preserves all 75 originals, requires mappings and allows rollback", () => {
   const field = {
     key: "travel_class",

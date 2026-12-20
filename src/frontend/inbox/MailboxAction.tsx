@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { hasPending, request, readWorkspace } from "../services/api";
-import { connectWorkspace } from "../services/workspace";
-import type { Inquiry } from "./model";
+import { hasPending } from "../services/editQueue";
+import { request, readWorkspace } from "../services/apiClient";
+import { connectWorkspace } from "../services/workspaceStore";
+import type { Inquiry } from "../models/inquiry";
 
 export function MailboxAction({
   m,

@@ -13,7 +13,7 @@ import json
 import os
 import re
 
-from backend import db, team, workflow
+from backend import db
 from backend.adaption import KIND_BY_CATEGORY, _as_list, _text
 from backend.scam_rules import check_email, merge_risk
 
@@ -164,17 +164,6 @@ def rules_analysis(email: dict, creator: dict) -> dict:
     }
 
 
-def analyze_email(email: dict, creator: dict, client=None) -> tuple[dict, str]:
-    """Return (analysis, source). Source is "ai" or "rules"."""
-    try:
-        client = client or make_client()
-        return call_model(build_prompt(email, creator), client), "ai"
-    except Exception as error:  # missing key, network error, bad JSON: fall back
-        result = rules_analysis(email, creator)
-        result["fallback_reason"] = str(error)[:200]
-        return result, "rules"
-
-
 def to_inbox_fields(result: dict, email: dict) -> dict:
     """Turn the analysis JSON into the fields the inbox shows."""
     category = str(result.get("category", "")).lower()
@@ -212,37 +201,76 @@ def to_inbox_fields(result: dict, email: dict) -> dict:
     return fields
 
 
-def analyze_message(message: dict, creator: dict, client=None) -> dict:
-    """Analyze a stored inbox message and return the updated record (not yet saved)."""
-    result, source = analyze_email(message, creator, client)
-    fields = to_inbox_fields(result, message)
-    base = {k: v for k, v in message.items() if k not in ("risk", "riskReasons")}
-    return {**base, **fields, "aiSource": source}
+class EmailAnalyzer:
+    """Create a model client only when a message needs analysis."""
+
+    def __init__(self, client_factory):
+        self.client_factory = client_factory
+
+    def analyze_email(self, email: dict, creator: dict, client=None) -> tuple[dict, str]:
+        """Return (analysis, source). Source is "ai" or "rules"."""
+        try:
+            client = client or self.client_factory()
+            return call_model(build_prompt(email, creator), client), "ai"
+        except Exception as error:  # missing key, network error, bad JSON: fall back
+            result = rules_analysis(email, creator)
+            result["fallback_reason"] = str(error)[:200]
+            return result, "rules"
 
 
-def creator_for(message: dict) -> dict:
-    with db.connect() as conn:
-        row = conn.execute(
-            "SELECT json_extract(data, '$.creatorId') FROM inquiries WHERE id=?",
-            (message["id"],),
-        ).fetchone()
-    assigned = row[0] if row else None
-    return team.by_id(assigned or message.get("creatorId") or message.get("creator")) or {}
+    def analyze_message(self, message: dict, creator: dict, client=None) -> dict:
+        """Analyze a stored inbox message and return the updated record (not yet saved)."""
+        result, source = self.analyze_email(message, creator, client)
+        fields = to_inbox_fields(result, message)
+        base = {k: v for k, v in message.items() if k not in ("risk", "riskReasons")}
+        return {**base, **fields, "aiSource": source}
 
 
-def analyze_and_save(message_id: str, client=None) -> dict | None:
-    message = db.get_message(message_id)
-    if message is None:
-        return None
-    creator = creator_for(message)
-    updated = analyze_message(message, creator, client)
-    updated["analyzedFor"] = creator.get("id")
-    if not creator:
-        updated["reply"] = ""
-    workflow.save_analysis(updated)
-    return updated
+class AnalysisService:
+    def __init__(self, inquiries, roster, analyzer: EmailAnalyzer):
+        self.analyzer = analyzer
+        self.inquiries = inquiries
+        self.roster = roster
+        self.database = inquiries.database
+
+    def creator_for(self, message: dict) -> dict:
+        with self.database.connect() as conn:
+            row = conn.assigned_creator(message["id"])
+        assigned = row[0] if row else None
+        return self.roster.by_id(assigned or message.get("creatorId") or message.get("creator")) or {}
+
+    def analyze_and_save(self, message_id: str, client=None) -> dict | None:
+        message = self.database.get_message(message_id)
+        if message is None:
+            return None
+        creator = self.creator_for(message)
+        updated = self.analyzer.analyze_message(message, creator, client)
+        updated["analyzedFor"] = creator.get("id")
+        if not creator:
+            updated["reply"] = ""
+        self.inquiries.save_analysis(updated)
+        return updated
+
+    @staticmethod
+    def status() -> dict:
+        _load_env()
+        return {"model": model_name(), "keySet": bool(os.environ.get("ADAPTION_API_KEY"))}
 
 
-def status() -> dict:
-    _load_env()
-    return {"model": model_name(), "keySet": bool(os.environ.get("ADAPTION_API_KEY"))}
+# Offline evaluation uses the same analysis without starting the application.
+def analyze_email(email: dict, creator: dict, client=None):
+    return EmailAnalyzer(make_client).analyze_email(email, creator, client)
+
+
+def analyze_message(message: dict, creator: dict, client=None):
+    return EmailAnalyzer(make_client).analyze_message(message, creator, client)
+
+
+def analyze_and_save(message_id: str, client=None):
+    from backend.services.graph import Services
+
+    return Services(db.database).analysis.analyze_and_save(message_id, client)
+
+
+def status():
+    return AnalysisService.status()

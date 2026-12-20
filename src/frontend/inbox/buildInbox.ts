@@ -1,15 +1,11 @@
-import type { WorkspaceData } from "../services/api.ts";
-import { workflow, type Inquiry } from "./model.ts";
-import {
-  currentTerms,
-  mentions,
-  offer,
-  valuesOf,
-  missingTerms,
-} from "./terms.ts";
-import { describe, offerField, standardDefaults } from "./fields.ts";
+import { workflow } from "./inquiryWorkflow.ts";
+import { currentTerms, mentions, offer, valuesOf, missingTerms } from "./termValues.ts";
+import { describe, offerField } from "./termFieldRules.ts";
+import { standardDefaults } from "../models/api.generated.ts";
 import { mailboxes } from "./recipients.ts";
-import { recommend } from "./recommend.ts";
+import { recommend } from "./dealRecommendation.ts";
+import type { WorkspaceData } from "../models/workspace.ts";
+import type { Inquiry } from "../models/inquiry.ts";
 
 export function inbox(
   { messages, profiles, edits, users, assistant, remote, layout }: WorkspaceData & { assistant: boolean },

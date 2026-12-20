@@ -1,23 +1,13 @@
 import { type ReactNode } from "react";
 import { BriefcaseBusiness, CircleCheck, TriangleAlert } from "lucide-react";
 import { Input, Select } from "../components/ui";
-import { useWorkspaceData } from "../services/workspace";
-import {
-  deliveryPending,
-  inquiryStatus,
-  money,
-  stages,
-  type DealStage,
-  type Edit,
-  type Inquiry,
-} from "./model";
-
 import { CommercialTerms, canRecord } from "./CommercialTerms";
-type Creator = { id: string; name: string };
-export type Assignment = {
-  people: Creator[];
-  assign: (person: Creator) => void;
-};
+import { useWorkspaceData } from "../services/workspaceStore";
+import { deliveryPending, inquiryStatus } from "./inquiryWorkflow";
+import { money } from "./termValues";
+import { stages } from "../models/api.generated";
+import type { DealStage, Edit, Inquiry } from "../models/inquiry";
+import type { Assignment } from "../models/creator";
 
 type Props = {
   m: Inquiry;

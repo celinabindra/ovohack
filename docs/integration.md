@@ -11,13 +11,9 @@ npm ci
 npm run dev
 ```
 
-Open [the demo inbox](http://localhost:5173/inbox). The demo reads fixtures once. Switching views or roles keeps edits, and reloading resets them. **Send · Demo** only adds a message to the thread.
-
-Try Northline #1042 as Taylor. Check the quoted fee and confirm the currency only when known. Set the stage to Negotiating. Switch to Ava, require approval in Playbook and return to Taylor. Write a counter, request approval and check Waiting. As Ava, review the exact recipients and text, then approve or request changes. Back as Taylor, change a recipient and verify the reply needs fresh approval. After a simulated send, inspect the outgoing message and History. A new proposal needs a separate review before it can change agreed terms.
-
 ## Start the persistent workspace
 
-In a second PowerShell window from the same root, create a virtual environment once. **Activate it in each new Python terminal.** The API also needs Node on PATH for the shared workflow rules.
+In a second PowerShell window from the same root, create a virtual environment once. **Activate it in each new Python terminal.** Node is only needed for frontend development and contract generation. Back up existing SQLite files before launching the API. The first connection upgrades each workspace to schema version 1.
 
 ```powershell
 python -m venv .venv
@@ -25,19 +21,16 @@ python -m venv .venv
 python -m pip install -e ".[test]"
 $env:OVOHACK_DB = Join-Path $PWD "data\local-review.db"
 $env:OVOHACK_LOCAL = "1"
-python scripts/arena.py train
-python scripts/arena.py predict
-python scripts/arena.py load
 python -m uvicorn backend.main:app --app-dir src --host 127.0.0.1 --port 8000
 ```
 
-For a shorter walkthrough with synthetic records, use `python scripts/seed.py` in place of the three Arena commands and choose a different database path. Re-importing an existing ID preserves the original message, analysis and human edits. To inspect a new prediction run in the UI, load it into a fresh database.
+An empty database starts with no creators or messages. A handler can update an existing creator under **Settings → Playbook**. Appearance preferences and writing assistance are saved per account.
 
-Open [the API inbox](http://localhost:5173/inbox?source=api). Check for **API · Saved**. Type a reply with the assistant disabled, switch inquiries and return. Preview a suggestion with assistance enabled and dismiss it. Review and approve the manual version. Reload, edit it, wait for Saved and reload again. The draft should remain editable with its earlier approval invalidated. To link a duplicate, close it with **Duplicate** and choose the original inquiry for that creator. Open the original from the closed inquiry or select **Unlink and reopen**. Both histories record the change. The server checks the revision of each record before linking.
+Open [the API inbox](http://localhost:5173/inbox). Check for **API · Saved**. Type a reply with the assistant disabled, switch inquiries and return. Preview a suggestion with assistance enabled and dismiss it. Review and approve the manual version. Reload, edit it, wait for Saved and reload again. The draft should remain editable with its earlier approval invalidated. To link a duplicate, close it with **Duplicate** and choose the original inquiry for that creator. Open the original from the closed inquiry or select **Unlink and reopen**. Both histories record the change. The server checks the revision of each record before linking.
 
 Retry a failed connection or interrupted save. A revision conflict pauses the write queue. Choose **Review changes** to compare pending edits with the latest server state. **Use server version** refreshes the workspace and keeps accessible text under **Recovered edits** for the current session. Copy the text into a fresh draft and review it again. No queued approvals or other actions replay. **Discard and reload** drops all unsaved changes and recovered copies.
 
-The local switch grants a single administrator access on this development server. Keep it on loopback. API mode uses server accounts and disables simulated sending, demo role switches, Playbook edits and local attachment uploads. The browser holds credentials in memory. A reload may require reauthentication.
+The local switch grants a single administrator access on this development server. Keep it on loopback. The API uses server accounts. Sending requires a connected mailbox. The browser holds credentials in memory. A reload may require reauthentication.
 
 ## Evaluate and export
 
@@ -50,7 +43,7 @@ python scripts/arena.py export
 Get-FileHash arena\answers.json
 ```
 
-- `train` uses labeled `data/adaption/train.jsonl`. `predict` reads the prompt and optional ID from `data/adaption/test.jsonl`. It combines a local text classifier with extraction rules and validates results with `backend.prediction.Prediction`. Missing IDs use a stable prompt hash. Reference completions stay out of inference.
+- `train` uses labeled `data/adaption/train.jsonl`. `predict` reads the prompt and optional ID from `data/adaption/test.jsonl`. It combines a local text classifier with extraction rules and validates results with `backend.models.analysis.Prediction`. Missing IDs use a stable prompt hash. Reference completions stay out of inference.
 - `data/runs/predictions.json` contains predictions, failures and per-record inference times. Correct invalid records and run `python scripts/arena.py retry` for missing predictions. Run `predict` again after changing a previously successful input or model. Use `--input` for a different JSONL file and a separate `--work` directory per run. Use the same inputs and directory for all downstream commands.
 - `evaluate` compares available labels and writes `data/runs/evaluation.json`. `load` imports successful predictions into SQLite with sample timestamps and creator addresses. Human edits are stored separately. `export` reads the saved predictions independently of the inbox and rejects failures, missing IDs or duplicates. `--output` selects a different destination.
 - `arena/answers.json` uses the **provisional local schema**, an array of objects with `id` and the twelve prediction fields. Confirm the official kit, input split, allowed fields, ID rules, packaging and validator before submitting. Treat local matches and inference times separately from Arena scores and human review time.
@@ -81,7 +74,7 @@ The `local` workspace uses `OVOHACK_DB` directly. Other workspace slugs use sibl
 | Role | Access |
 | --- | --- |
 | `manager` | Handles inquiries. Optional `creatorIds` limits the roster. |
-| `creator` | Reads assigned records and reviews requests for its `creatorId`. Optional `canCorrectTerms: true` allows adding and correcting term values. This defaults to off in the API. Ava has this grant in the local demo. Only handlers can remove and restore terms or change stages. |
+| `creator` | Reads assigned records and reviews requests for its `creatorId`. Optional `canCorrectTerms: true` allows adding and correcting term values. This defaults to off in the API. Only handlers can remove and restore terms or change stages. |
 | `admin` | Configures terms. Requires explicit `handler: true` for inbox access. |
 | `integration` | Uses the template API. |
 

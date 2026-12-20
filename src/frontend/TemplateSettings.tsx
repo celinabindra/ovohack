@@ -1,23 +1,16 @@
 import { useEffect, useState } from "react";
 import { Select } from "./components/ui";
 import { FieldSettings, newField } from "./FieldSettings";
-import {
-  standardDefaults,
-  offerField,
-  types,
-  validateFields,
-  type TermDefaults,
-  type Field,
-  type Kind,
-} from "./inbox/fields";
 import InquiryLayoutSettings from "./InquiryLayoutSettings";
-import { setInquiryLayout } from "./services/workspace";
-import type { Schema } from "./services/contracts";
-import type { Inquiry } from "./inbox/model";
-import { request, hasPending } from "./services/api";
+import { offerField, validateFields } from "./inbox/termFieldRules";
+import { standardDefaults, types } from "./models/api.generated";
+import { setInquiryLayout } from "./services/workspaceStore";
+import { request } from "./services/apiClient";
+import { hasPending } from "./services/editQueue";
+import type { TermDefaults, Field, Kind } from "./models/termFields";
+import type { Inquiry } from "./models/inquiry";
+import type { TemplateConfiguration, TemplatePreview } from "./models/templateConfiguration";
 
-type Config = Schema["Configuration"];
-type Preview = Schema["Preview"];
 const pretty = (value: unknown) => JSON.stringify(value, null, 2);
 
 function draftFields(text: string): Field[] {
@@ -103,8 +96,8 @@ export default function TemplateSettings({
   records: (Pick<Inquiry, "id" | "number"> & { subject?: string })[];
 }) {
   const [section, setSection] = useState<"layout" | "fields">("layout");
-  const [config, setConfig] = useState<Config>();
-  const [preview, setPreview] = useState<Preview>();
+  const [config, setConfig] = useState<TemplateConfiguration>();
+  const [preview, setPreview] = useState<TemplatePreview>();
   const [text, edit] = useState("");
   const [ids, select] = useState<string[]>([]);
   const [mapping, map] = useState("{}");
@@ -118,7 +111,7 @@ export default function TemplateSettings({
   const [busy, lock] = useState(false);
   const [stale, conflict] = useState(false);
   const [base, version] = useState(0);
-  function load(data: Config) {
+  function load(data: TemplateConfiguration) {
     setConfig(data);
     setParent("");
     const d = data.draft;

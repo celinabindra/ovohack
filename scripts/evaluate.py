@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from backend import ai  # noqa: E402
+from backend.services import analysis_service as ai  # noqa: E402
 from backend.adaption import (  # noqa: E402
     COMPLETION_KEYS, PROMPT_KEYS, _first, parse_completion, parse_creator, parse_email, read_rows, split_rows,
 )

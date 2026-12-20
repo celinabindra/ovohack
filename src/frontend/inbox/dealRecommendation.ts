@@ -1,6 +1,7 @@
-import { type Inquiry, type DealStage } from "./model.ts";
-import { fieldCurrencies, type Field } from "./fields.ts";
-import type { Term } from "./terms.ts";
+import { fieldCurrencies } from "./termFieldRules.ts";
+import type { Inquiry, DealStage } from "../models/inquiry.ts";
+import type { Field } from "../models/termFields.ts";
+import type { Term } from "../models/commercialTerms.ts";
 
 export function recommend(
   item: Pick<Inquiry, "kind" | "rights" | "brand"> & { entries: Record<string, Term>; offerKey?: string },

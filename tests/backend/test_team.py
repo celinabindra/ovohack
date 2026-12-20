@@ -1,7 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import ai, db, team
+from backend import db
+from backend.services import analysis_service as ai, roster_service as team
 from backend.main import app
 
 

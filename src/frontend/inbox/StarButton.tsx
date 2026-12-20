@@ -1,5 +1,5 @@
 import { Star } from "lucide-react";
-import type { Edit, Inquiry } from "./model";
+import type { Edit, Inquiry } from "../models/inquiry";
 
 export function StarButton({ m, save }: { m: Inquiry; save: (patch: Edit) => void }) {
   return (

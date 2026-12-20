@@ -1,8 +1,5 @@
-import type { ReplyData } from "./model.ts";
-
-export type Contact = { name: string; address: string };
-export type RecipientFieldName = "to" | "cc" | "bcc";
-type Envelope = { from: string; to: string; cc?: string; outgoing: boolean };
+import type { ReplyData } from "../models/reply.ts";
+import type { Contact, RecipientFieldName, Envelope } from "../models/email.ts";
 
 function validAddress(address: string) {
   const [local, domain, extra] = address.split("@");

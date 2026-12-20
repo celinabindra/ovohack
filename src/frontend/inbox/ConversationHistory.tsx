@@ -3,7 +3,8 @@ import { ChevronDown, LockKeyhole, RotateCcw } from "lucide-react";
 import { Button } from "../components/ui";
 import { Addresses, MessageBody } from "./EmailMessage";
 import { fullTimestamp } from "./MailTime";
-import type { Activity, Inquiry, ReplyVersion } from "./model";
+import type { Activity, Inquiry } from "../models/inquiry";
+import type { ReplyVersion } from "../models/reply";
 
 const timestamp = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "medium" });
 

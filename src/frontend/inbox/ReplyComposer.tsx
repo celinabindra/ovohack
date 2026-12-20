@@ -1,7 +1,6 @@
 import { MailboxAction } from "./MailboxAction";
 import { Addresses, clean, MessageBody } from "./EmailMessage";
 import { RecipientField } from "./RecipientField";
-import type { Contact } from "./recipients";
 import { useLayoutEffect, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import {
   Bold,
@@ -18,9 +17,11 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "../components/ui";
-import { draftVersion, type ReplyData, type Edit, type Inquiry } from "./model";
+import { draftVersion } from "./inquiryWorkflow";
+import type { Contact } from "../models/email";
+import type { ReplyData, OpenComposer } from "../models/reply";
+import type { Edit, Inquiry } from "../models/inquiry";
 
-export type OpenComposer = (recipients?: Pick<ReplyData, "to" | "cc">) => void;
 type Props = {
   m: Inquiry;
   contacts: Contact[];

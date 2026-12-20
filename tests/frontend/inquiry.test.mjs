@@ -1,21 +1,21 @@
 import standard from "../../src/backend/defaults/terms.json" with { type: "json" };
-const initialTerms = (source, analysis, template = standard) => initialize(source, analysis, template);
-import assert from "node:assert/strict";
-import test from "node:test";
 import {
   inquiryStatus,
   missingOfferLabel,
   replyStatus,
   inView,
   priority,
-  tabs,
   workflow,
-} from "../../src/frontend/inbox/model.ts";
+} from "../../src/frontend/inbox/inquiryWorkflow.ts";
+import { tabs } from "../../src/frontend/models/inquiry.ts";
+import { initialTerms as initialize, mentions } from "../../src/frontend/inbox/termValues.ts";
+import { applyEdit } from "../../src/frontend/inbox/applyEdit.ts";
+import assert from "node:assert/strict";
+import test from "node:test";
 import inquiries from "./fixtures/data/conversations.json" with { type: "json" };
-import { getWorkspaceData, resetDemo, saveEdit, setInquiryLayout } from "./fixtures/session.ts";
-import { initialTerms as initialize, mentions } from "../../src/frontend/inbox/terms.ts";
-import { inbox } from "./fixtures/session.ts";
-import { applyEdit } from "../../src/frontend/inbox/history.ts";
+import { getWorkspaceData, inbox, resetDemo, saveEdit, setInquiryLayout } from "./fixtures/session.ts";
+
+const initialTerms = (source, analysis, template = standard) => initialize(source, analysis, template);
 
 const creator = { id: "ava", name: "Ava", address: "ava@example.com", approvalRequired: true };
 const manager = { actor: "Taylor", solo: false, creator, blocked: false };

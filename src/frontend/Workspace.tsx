@@ -1,15 +1,7 @@
+import { Playbook } from "./Playbook";
 import { ApiSession, ConnectionStatus } from "./ApiSession";
-import {
-  inbox,
-  useWorkspaceData,
-  saveEdit,
-  connectWorkspace,
-  setPanePreferences,
-  setAssistant,
-} from "./services/workspace";
 import { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { Link } from "react-router";
-import { hasPending, readWorkspace, request } from "./services/api";
 import {
   Search,
   Users,
@@ -30,17 +22,21 @@ import { Button, Avatar, Badge, Input, Tabs } from "./components/ui";
 import { MenuButton } from "./inbox/MenuButton";
 import { InboxClock } from "./inbox/MailTime";
 import { InboxPanels, InboxLayoutSettings } from "./inbox/InboxPanels";
-import type { PanePreferences } from "./inbox/panes";
 import { ColumnChooser, defaultColumns, extraColumns, InquiryList } from "./inbox/InquiryList";
+import { inbox } from "./inbox/buildInbox";
 import {
-  tabs,
-  inView,
-  priority,
-  type Edit,
-  type Inquiry,
-  type ReplyData,
-  type Tab,
-} from "./inbox/model";
+  useWorkspaceData,
+  saveEdit,
+  connectWorkspace,
+  setPanePreferences,
+  setAssistant,
+} from "./services/workspaceStore";
+import { hasPending } from "./services/editQueue";
+import { readWorkspace, request } from "./services/apiClient";
+import { inView, priority } from "./inbox/inquiryWorkflow";
+import type { PanePreferences } from "./models/workspace";
+import { tabs, type Edit, type Inquiry, type Tab } from "./models/inquiry";
+import type { ReplyData } from "./models/reply";
 
 const TemplateSettings = lazy(() => import("./TemplateSettings"));
 const Conversation = lazy(() => import("./inbox/Conversation").then((m) => ({ default: m.Conversation })));
@@ -197,7 +193,7 @@ function WorkspaceView() {
     table,
     showTable,
     preferences: data.panePreferences[paneKey] ?? { defaults: {}, current: {} },
-    change: (next: PanePreferences) => setPanePreferences(paneKey, next),
+    change: (next: PanePreferences) => setPanePreferences(paneKey, next, notify),
   };
   function choose(m: Inquiry) {
     select(m.id);
@@ -224,13 +220,18 @@ function WorkspaceView() {
     select(m.id);
     if (m.unread) saveEdit(m.id, { read: true }, solo);
   }
+  const activeMail = useRef(mail?.id);
+  activeMail.current = mail?.id;
   function save(m: Inquiry, patch: Edit, message = "") {
-    const next = saveEdit(m.id, { expectedRevision: m.edit.revision ?? 0, ...patch }, solo);
-    if (next.revision !== (m.edit.revision ?? 0) + 1) {
-      if (patch.action !== "checkpoint")
-        notify("Change unavailable. Check the current inquiry and try again.");
-      return false;
-    }
+    const queued = saveEdit(m.id, { expectedRevision: m.edit.revision ?? 0, ...patch }, solo, (next) => {
+      if (activeMail.current !== m.id) return;
+      afterSave(m, patch, message, next);
+    });
+    if (!queued && patch.action !== "checkpoint")
+      notify("Change unavailable. Check the current inquiry and try again.");
+    return queued;
+  }
+  function afterSave(m: Inquiry, patch: Edit, message: string, next: Inquiry["edit"]) {
     if (message) notify(message);
     if (search && next.draft !== m.edit.draft && !matchesSearch(m, next)) {
       setSearch("");
@@ -276,7 +277,6 @@ function WorkspaceView() {
           ?.scrollIntoView({ block: "nearest" });
       });
     }
-    return true;
   }
   function go(name: string) {
     notify("");
@@ -418,6 +418,7 @@ function WorkspaceView() {
                 {[
                   "My account",
                   "Appearance",
+                  ...(!solo && people.length ? ["Playbook"] : []),
                   ...(data.remote.admin ? ["Inquiry configuration"] : []),
                 ].map((section) => (
                   <button
@@ -430,14 +431,14 @@ function WorkspaceView() {
                   </button>
                 ))}
               </div>
-              {setting !== "Inquiry configuration" && setting !== "Appearance" && (
+              {setting === "My account" && (
                 <>
                   <p>
                     <label>
                       <input
                         type="checkbox"
                         checked={data.assistant}
-                        onChange={(e) => setAssistant(e.target.checked)}
+                        onChange={(e) => setAssistant(e.target.checked, notify)}
                       />{" "}
                       Enable writing assistant
                     </label>
@@ -448,6 +449,8 @@ function WorkspaceView() {
                 <Suspense fallback={<p>Loading commercial terms…</p>}>
                   <TemplateSettings records={records} />
                 </Suspense>
+              ) : setting === "Playbook" ? (
+                <Playbook />
               ) : setting === "Appearance" ? (
                 <InboxLayoutSettings {...paneProps} work={work} />
               ) : (
