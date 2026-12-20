@@ -18,6 +18,7 @@ from backend.services.management_service import router as management
 from backend.services.graph import Services
 from backend.services.mailbox_service import router as gmail
 from backend.services.mail_service import router as files
+from backend.services.suggestion_service import router as suggestions
 
 
 @asynccontextmanager
@@ -39,6 +40,7 @@ app.include_router(files)
 app.include_router(management)
 app.include_router(configuration)
 app.include_router(delivery)
+app.include_router(suggestions)
 
 
 @app.middleware("http")

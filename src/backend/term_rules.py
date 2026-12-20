@@ -170,6 +170,10 @@ class CommercialTerms:
             if entry["state"] == "known":
                 if not self.validator.valid(f, entry.get("value")):
                     raise HTTPException(422, "Invalid value for " + f["label"])
+                if source and source["kind"] == "email" and not self.validator.supported_by(
+                    f, entry["value"], source["quote"]
+                ):
+                    raise HTTPException(422, "The email quote does not support this value. Review the term.")
                 updated["value"] = entry["value"]
             if all(before.get(k) == updated.get(k) for k in ("state", "status", "value")):
                 continue

@@ -91,6 +91,17 @@ Enable the Gmail API on the same Google project and configure `DEALDESK_MAIL_KEY
 
 For a live acceptance check use two authorized test mailboxes. Place one genuine inquiry under the selected label, sync twice, verify a single inquiry, confirm an approved send, verify external receipt and reply from the other mailbox. Sync again and confirm the original thread reopens with the saved terms.
 
+## Inbox suggestions
+
+To enable inbox suggestions, run `python -m pip install -e ".[ai]"` in the server environment. Create a key in [Adaption settings](https://adaptionlabs.ai/app/settings?tab=api_keys). In the ignored `.env` for the working directory where you launch Deal Desk, set `ADAPTION_API_KEY` and optionally `ADAPTION_MODEL` (default `gemma-4-31b-it`). Keep credentials server-side. Each hosted request can consume API credits.
+
+- Next to **Type**, click **Suggest** to send the current workspace's type names, the subject and up to five recent incoming message bodies to Adaption. New types are available as soon as you save them under **Settings → Inquiry configuration**. A preview requires an exact type name and a matching quote from the inquiry. If the match is unclear, choose a type manually. The check mark applies the type.
+- In **Commercial terms**, add a field, then click the sparkle beside it. Adaption receives that field's definition and up to five recent incoming message bodies. Check the quote on hover or focus. The check mark saves the value and source using the normal term edit. X or Escape discards the preview.
+- In the composer, choose **Suggest reply**, select an intent, adjust the tone and optionally add instructions. **Generate** sends up to six recent message bodies, active verified terms and the writing options to Adaption. Message text can contain personal information. The app excludes separate recipient headers, attachments, internal notes, private drafts and profile minimums. It requests `store=false`.
+- **Insert** fills an empty draft. **Append** preserves existing text and formatting. Review, approval and sending stay separate. Syncing Gmail, opening a message and manual edits never trigger hosted inference.
+
+Both suggestion routes require a signed-in workspace and the current `expectedRevision`. If the inquiry changes, refresh before trying again. If the provider is unavailable, manual editing still works.
+
 ## Inquiry configuration
 
 Administrators manage **Settings → Inquiry configuration**. **General** sets workspace defaults, adds reusable type names and orders terms by type. The workspace response includes the layout. `PUT /api/templates/layout` checks the current layout version and preserves existing type names. Reload after a conflicting edit.

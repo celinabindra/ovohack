@@ -3,6 +3,7 @@ import { type ReactNode } from "react";
 import { BriefcaseBusiness, CircleCheck, TriangleAlert } from "lucide-react";
 import { Input, Select } from "../components/ui";
 import { CommercialTerms, canRecord } from "./CommercialTerms";
+import { SuggestControl } from "./SuggestControl";
 import { useWorkspaceData } from "../services/workspaceStore";
 import { deliveryPending, inquiryStatus } from "./inquiryWorkflow";
 import { money } from "./termValues";
@@ -125,20 +126,28 @@ export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Pro
             <dt>Type</dt>
             <dd>
               {active ? (
-                <Select
-                  label="Inquiry type"
-                  value={m.kind ?? ""}
-                  onChange={(e) => save({ attributes: { type: e.target.value } }, "Inquiry type updated")}
-                >
-                  {!layout.types.includes(m.kind) && (
-                    <option value={m.kind ?? ""} disabled>
-                      {m.kind || "Unclassified"}
-                    </option>
-                  )}
-                  {layout.types.map((type) => (
-                    <option key={type}>{type}</option>
-                  ))}
-                </Select>
+                <div className="suggestType">
+                  <Select
+                    label="Inquiry type"
+                    value={m.kind ?? ""}
+                    onChange={(e) => save({ attributes: { type: e.target.value } }, "Inquiry type updated")}
+                  >
+                    {!layout.types.includes(m.kind) && (
+                      <option value={m.kind ?? ""} disabled>
+                        {m.kind || "Unclassified"}
+                      </option>
+                    )}
+                    {layout.types.map((type) => (
+                      <option key={type}>{type}</option>
+                    ))}
+                  </Select>
+                  <SuggestControl
+                    m={m}
+                    accept={(type) => {
+                      if (typeof type === "string") save({ attributes: { type } }, "Inquiry type updated");
+                    }}
+                  />
+                </div>
               ) : (
                 m.kind || "Unclassified"
               )}

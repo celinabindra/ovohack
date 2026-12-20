@@ -90,6 +90,35 @@ class FieldValidator:
                     return False
         return True
 
+    def supported_by(self, field, value, quote):
+        """Check a validated value against its incoming email excerpt before preview or save."""
+        kind = field["type"]
+        if kind == "group":
+            children = {child["key"]: child for child in field["children"]}
+            return all(self.valid(children[key], item) and self.supported_by(children[key], item, quote)
+                       for row in value for key, item in row["values"].items())
+        if kind in ("short_text", "long_text", "url"):
+            return value.strip() in quote
+        if kind == "date":
+            day = date.fromisoformat(value)
+            month = rf"(?:{day:%B}|{day:%b}\.?)"
+            number = rf"0?{day.day}(?:st|nd|rd|th)?"
+            named = rf"(?:{month}\s+{number}|{number}\s+{month}),?\s+{day.year:04d}"
+            return bool(re.search(rf"\b(?:{day.isoformat()}|{named})\b", quote, re.I))
+        if kind == "money":
+            code = value["currency"]
+            aliases = {"EUR": r"€|euros?", "GBP": r"£|pounds?", "USD": r"US\$|US dollars?", "INR": "₹"}
+            marker = rf"(?:{code}|{aliases.get(code, code)})"
+            amount = r"(\d+(?:,\d{3})*(?:\.\d+)?)"
+            pattern = rf"(?<!\w){marker}\s*{amount}(?!\w|[.,]\d)|(?<![\w.,]){amount}\s*{marker}(?!\w)"
+            return any(Decimal((prefix or suffix).replace(",", "")) == Decimal(value["amount"])
+                       for prefix, suffix in re.findall(pattern, quote, re.I))
+        if kind in ("number", "percentage", "duration"):
+            number = value["count"] if kind == "duration" else value
+            numbers = re.findall(r"\d+(?:\.\d+)?", quote.replace(",", ""))
+            return Decimal(number) in map(Decimal, numbers)
+        return True
+
     def visible(self, fields, values):
         cache = {}
 
