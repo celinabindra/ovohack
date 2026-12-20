@@ -14,7 +14,10 @@ class AccessPolicy:
         uid = identity["id"]
         selected = request.headers.get("x-workspace")
         if not selected:
-            selected = self.db.one("SELECT id FROM workspaces WHERE owner=?", uid)["id"]
+            owned = self.db.one("SELECT id FROM workspaces WHERE owner=?", uid)
+            if not owned:
+                raise HTTPException(403, "Finish setting up your workspace first.")
+            selected = owned["id"]
         ws = self.db.one("""SELECT w.*, u.name AS handler, m.creator AS linked
             FROM workspaces w JOIN users u ON u.id=w.owner
             LEFT JOIN memberships m ON m.workspace=w.id AND m.user=? WHERE w.id=?""", uid, selected)

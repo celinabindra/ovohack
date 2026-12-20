@@ -37,6 +37,10 @@ def migrate_schema(conn, kind):
                 statement = ""
         if statement.strip():
             raise RuntimeError(f"Incomplete SQL in {file.name}")
+        if kind == "identity" and file.stem == "003":
+            # Databases installed during the Google-only preview lack this column.
+            if not any(row[1] == "password_hash" for row in conn.execute("PRAGMA table_info(users)")):
+                conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT")
         if kind == "workspace" and file.stem == "002":
             from .upgrade import upgrade_definitions
 

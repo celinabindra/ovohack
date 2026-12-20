@@ -1,12 +1,11 @@
 import json
 
 import pytest
-from fastapi.testclient import TestClient
+from gmail_support import desk
 from seed import install_storage
 
 from backend import db
 from backend.services import analysis_service as ai
-from backend.main import app
 
 CREATOR = {"id": "ava", "name": "Ava Monroe", "focus": "Wellness", "minimum": 1500,
            "platform": "Instagram", "tone": "Warm"}
@@ -50,22 +49,24 @@ class FakeClient:
 
 
 @pytest.fixture(autouse=True)
-def isolated(tmp_path, monkeypatch):
-    """Temporary database, and never call the real API from tests."""
-    install_storage(tmp_path, monkeypatch)
-    monkeypatch.setenv("OVOHACK_LOCAL", "1")
-    monkeypatch.delenv("OVOHACK_ACCOUNTS", raising=False)
+def offline(monkeypatch):
+    """Keep model requests offline even when credentials are configured."""
 
     def no_key():
         raise ai.AIUnavailable("no key in tests")
 
     monkeypatch.setattr(ai, "make_client", no_key)
+
+
+@pytest.fixture
+def isolated(tmp_path, monkeypatch):
+    install_storage(tmp_path, monkeypatch)
     db.init_db()
     db.upsert_creators([CREATOR])
     db.upsert_messages([DEAL, SCAM, LOWBALL])
 
 
-def test_ai_result_fills_inbox_fields():
+def test_ai_result_fills_inbox_fields(isolated):
     client = FakeClient("<think>hmm</think>Here you go:\n" + json.dumps(AI_ANSWER))
     updated = ai.analyze_and_save("m1", client)
     assert updated["aiSource"] == "ai"
@@ -80,14 +81,14 @@ def test_ai_result_fills_inbox_fields():
     assert "Typical Rate: $1,500" in prompt and "Subject: Paid partnership" in prompt
 
 
-def test_scam_rules_override_a_trusting_model():
+def test_scam_rules_override_a_trusting_model(isolated):
     client = FakeClient(json.dumps({**AI_ANSWER, "category": "paid_deal", "scam_risk": "low"}))
     updated = ai.analyze_and_save("m2", client)
     assert updated["status"] == "Needs review"
     assert updated["riskReasons"]
 
 
-def test_bad_model_output_falls_back_to_rules():
+def test_bad_model_output_falls_back_to_rules(isolated):
     updated = ai.analyze_and_save("m1", FakeClient("sorry, I can't help"))
     assert updated["aiSource"] == "rules"
     assert updated["fee"] == "$2,500"
@@ -100,45 +101,50 @@ def test_rules_backup_categories():
     assert ai.rules_analysis(DEAL, CREATOR)["category"] == "paid_deal"
 
 
-def test_analyze_endpoint_without_key_uses_rules():
-    with TestClient(app) as client:
-        response = client.post("/api/messages/m3/analyze")
-        saved = client.get("/api/messages/m3").json()
-        missing = client.post("/api/messages/nope/analyze")
-    assert response.status_code == 200
-    assert response.json()["aiSource"] == "rules"
-    assert response.json()["kind"] == "Sponsorship"
-    assert saved["edit"]["commercial"]["history"][0]["entries"]["base_fee"]["raw"] == "$200"
-    assert missing.status_code == 404
+def test_offline_analysis_without_key_uses_rules(isolated):
+    result = ai.analyze_and_save("m3")
+    assert result["aiSource"] == "rules"
+    assert result["kind"] == "Sponsorship"
+    assert result["fee"] == "$200"
+    assert ai.analyze_and_save("nope") is None
 
 
-def test_reanalysis_preserves_reviewed_terms():
-    path = "/api/messages/m3"
-    fee = {"amount": "500", "currency": "CAD"}
-    decision = {"key": "base_fee", "entry": {"status": "verified", "state": "known", "value": fee}}
-    with TestClient(app) as client:
-        assert client.post(path + "/analyze").is_success
-        assert client.patch(path + "/edit", json={
+def test_offline_reanalysis_preserves_reviewed_terms(desk):
+    workspace = desk.register("manager@agency.com", "agency")
+    token = db.workspace_id.set(workspace)
+    try:
+        db.upsert_creators([CREATOR])
+        db.upsert_messages([LOWBALL])
+        path = "/api/messages/m3"
+        assert ai.analyze_and_save("m3")["fee"] == "$200"
+        client = desk.client
+        original = client.get(path).raise_for_status().json()["edit"]["commercial"]
+        assert original["history"][0]["entries"] == {}
+        fee = {"amount": "500", "currency": "CAD"}
+        decision = {"key": "base_fee", "entry": {"status": "verified", "state": "known", "value": fee}}
+        client.patch(path + "/edit", json={
             "commandId": "review-fee", "expectedRevision": 0,
             "terms": {"op": "decide", "decisions": [decision]},
-        }).is_success
+        }).raise_for_status()
         reviewed = client.get(path).json()["edit"]
         assert reviewed["commercial"]["history"][-1]["entries"]["base_fee"]["value"] == fee
-        assert client.post(path + "/analyze").json()["fee"] == "$200"
+        assert ai.analyze_and_save("m3")["fee"] == "$200"
         assert client.get(path).json()["edit"] == reviewed
+    finally:
+        db.workspace_id.reset(token)
 
 
-def test_paste_email_endpoint_adds_and_analyzes():
-    with TestClient(app) as client:
-        response = client.post("/api/emails", json={
-            "sender": "Jordan", "address": "jordan@brightleaf.com", "subject": "Collab",
-            "message": "Our budget is $200 for 5 videos.",
-        })
-        messages = client.get("/api/messages").json()
-    body = response.json()
-    assert body["id"].startswith("manual-")
-    assert body["analyzed"] is True
-    assert any(m["id"] == body["id"] for m in messages)
+def test_manual_intake_does_not_run_offline_analysis(desk):
+    desk.register()
+    client = desk.client
+    body = client.post("/api/emails", json={
+        "sender": "Jordan", "address": "jordan@brightleaf.com", "subject": "Collab",
+        "message": "Our budget is $200 for 5 videos.",
+    }).raise_for_status().json()
+    assert body["source"] == "manual"
+    assert not body.get("analyzed") and not body.get("reply")
+    assert client.post("/api/messages/" + body["id"] + "/analyze").status_code == 404
+    assert [m["id"] for m in client.get("/api/messages").json()] == [body["id"]]
 
 
 def test_parse_json_tolerates_trailing_commas_and_fences():

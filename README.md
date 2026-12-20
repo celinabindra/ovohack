@@ -20,7 +20,7 @@ python -m pip install -e .
 npm ci
 ```
 
-Set up SMTP for registration using the [run guide](docs/integration.md).
+Configure Google verification for sign-up using the [run guide](docs/integration.md).
 You can copy [.env.example](.env.example) to a local `.env` and fill in your settings.
 Run the following with the virtual environment active.
 
@@ -36,8 +36,11 @@ to apply migrations and fill missing configuration. It creates no accounts,
 inquiries or demo records. By default, `dealdesk install` creates the local
 database under `data/`, which Git ignores. Use `dealdesk --help` for all commands.
 
-Registration, invitations and password recovery use real email.
-Both Gmail and company addresses work.
+Choose [Get started](http://localhost:5173/register), pick **Creator** or
+**Talent manager**, verify your email once with Google and set a Deal Desk
+password. [Log in](http://localhost:5173/login) with that email and password
+on return. Managers can copy private
+invitation links from Playbook. No SMTP sender or app password is needed.
 
 Open [Deal Desk](http://localhost:5173/inbox). Use **Playbook** to manage
 creators, **Inbox** to create and review inquiries and **Settings** to

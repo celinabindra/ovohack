@@ -17,15 +17,15 @@ The editable install puts `dealdesk` in the active virtual environment. Start ea
 
 | Variable | Purpose |
 | --- | --- |
-| `DEALDESK_ENVIRONMENT` | Defaults to `development`. Production requires SMTP and an HTTPS browser origin. |
+| `DEALDESK_ENVIRONMENT` | Defaults to `development`. Production requires Google verification for sign-up and an HTTPS browser origin. |
 | `DEALDESK_LOG_LEVEL` | One of `debug`, `info`, `warning` or `error`. Defaults to `info`. |
 | `DEALDESK_SEED_DIR` | Optional directory containing `inquiry.json` and `terms.json` for first installation. Defaults to the packaged definitions. |
 | `DEALDESK_ORIGIN` | Browser origin, default `http://localhost:5173`. Use exactly this origin in the browser and Google redirect settings. HTTPS enables the Secure cookie flag. |
 | `OVOHACK_DB` | SQLite filename prefix, default `data/ovohack.db`. Keep the directory outside the public web root. |
-| `SMTP_HOST`, `SMTP_FROM` | Required transactional sender for verification, password reset and invitations. |
-| `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | STARTTLS on port 587 by default, implicit TLS on 465. Supply credentials when the relay requires them. |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Web application OAuth client for the optional Gmail connection. |
-| `DEALDESK_MAIL_KEY` | Persistent Fernet key for encrypting refresh tokens. Store separately from database backups. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google web application client for sign-up verification and optional Gmail authorization. Configure both together. |
+| `DEALDESK_MAIL_KEY` | Required only to connect Gmail. Persistent Fernet key for encrypting refresh tokens. Store separately from database backups. |
+
+Create a [Google web OAuth client](https://developers.google.com/identity/protocols/oauth2/web-server). Register `http://localhost:5173/api/gmail/callback` locally, or the same path on your deployed browser origin. Both flows use this redirect. Add your intended Google accounts as test users while the OAuth app is in testing. Sign-up requests only `openid email profile`. You can skip the Gmail API setup for a manual inbox.
 
 Generate the key once if using Gmail, then retain it securely across restarts.
 
@@ -35,7 +35,9 @@ $env:DEALDESK_MAIL_KEY = python -c "from cryptography.fernet import Fernet; prin
 
 ## Install and run
 
-Configure the three Google settings together or leave them all blank. Development can start without SMTP. Verification, recovery and invitations then stay unavailable. The API disables access logs to keep OAuth parameters out of logs. Apply the same precaution at any reverse proxy.
+Development can start without a Google client for offline work. Existing password logins still work. New users need Google verification to register. The API disables access logs to keep OAuth parameters out of logs. Apply the same precaution at any reverse proxy.
+
+**Upgrades** — Back up storage before migrating. Existing Deal Desk passwords and workspace ownership are preserved. After migration, sign in again. Anyone from the Google-only preview without a password can use **Sign up** once with the same Google account to set their first password. This keeps their original workspace. A matching email alone cannot link an account.
 
 ```powershell
 dealdesk install
@@ -60,13 +62,13 @@ Run `npm run dev` in a second terminal. Open [Deal Desk](http://localhost:5173/i
 
 ## Accounts and access
 
-1. Choose **Create account**, enter a personal or company email, then open the single-use verification link within 30 minutes. Gmail and plus addresses are supported.
-2. Set a name and password of at least 12 characters. Choose **Talent manager** to create an agency or **Creator** to open a personal workspace. A sign-in address identifies the user. Connecting a mailbox is a separate choice.
-3. Managers use **Playbook → Add creator**. Leave the invitation unchecked to manage a profile directly. Invite now or later to grant the creator access to their assigned inquiries after acceptance.
-4. Open the invitation while signed in with the invited email. New users can register first and reopen the invitation. Invitations expire after seven days. Resending replaces the previous link. Managers can cancel an outstanding invitation.
+1. Choose **Get started** or **Sign up**, then **Creator** for a personal workspace or **Talent manager** for an agency. Use **Continue with Google** to verify your personal or company email. Confirm your name, enter a team name if needed and set a Deal Desk password of at least 15 characters. Complete this step within ten minutes of verification.
+2. Returning users choose **Log in** with their verified email and Deal Desk password. No SMTP sender or Google app password is needed. Self-service password recovery is currently unavailable. Repeating sign-up cannot replace a password.
+3. Managers use **Playbook → Add creator**. Enter the exact email shown by the creator's Google account. Select **Create an invitation link** now or create one on the saved profile later. Use **Copy link** and share it privately. The app shows the URL only when generated. **Replace link** invalidates the previous link. You can cancel an invitation at any time.
+4. Open the invitation in the same browser tab throughout login or sign-up and workspace setup. The invited account can accept or decline. If the wrong account is active, use **Switch account**. Links expire after seven days and work once. For tests on one machine, use separate browser profiles. A localhost link only works on the machine running the app.
 5. Use **Settings → My account → Workspace** to switch between owned and shared workspaces. A creator can require approval on their linked agency profile. A manager cannot turn off that requirement. **Unlink** ends access and preserves the profile. **Remove creator** also unassigns active inquiries and clears live drafts and approvals. Historical records remain in the agency. Personal records stay in the creator’s workspace.
 6. On a personal inquiry, **Manager access** grants a linked manager access to that inquiry, including the conversation, terms and draft. Sending requires a separate selection. Choose **Private** to revoke. Unlinking revokes the corresponding grants.
-7. **Forgot password** sends a single-use reset link valid for 30 minutes. A successful reset ends existing sessions. Sessions otherwise expire after seven days. Sign out from the account menu.
+7. Sign out of Deal Desk from the account menu. Sessions expire after seven days.
 
 The API uses an HttpOnly session cookie and checks membership on each workspace request. The browser sends `X-Account` and `X-Workspace` for the selected account and workspace. Writes require `X-Deal-Desk: 1` and a matching browser origin. Legacy local switches and bearer tokens no longer grant access.
 
@@ -78,7 +80,7 @@ Sign out and back in. Check **Drafts**, the commercial values and **History**. E
 
 ## Gmail
 
-Enable the Gmail API and configure a [Google web OAuth client](https://developers.google.com/identity/protocols/oauth2/web-server). For local development register `http://localhost:5173/api/gmail/callback`. If the Google application is in testing, add the intended Google accounts as test users.
+Enable the Gmail API on the same Google project and configure `DEALDESK_MAIL_KEY` before starting the API.
 
 1. The workspace owner opens **Settings → My account → Connect Gmail** and authorizes Gmail read and send scopes. Each workspace can connect one mailbox. A mailbox can be connected to only one workspace at a time.
 2. Choose a dedicated Gmail label and **Save source**. Selecting **Entire inbox** imports all matching conversations on sync. Start with a small label for the first run. The OAuth read permission covers the mailbox. The label limits the app’s intake.

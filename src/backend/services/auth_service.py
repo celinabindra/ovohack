@@ -1,21 +1,29 @@
-"""Cookie sessions, single-use email verification and credential recovery."""
+"""One-time Google verification, Deal Desk passwords and cookie sessions."""
+import base64
 import hashlib
+import json
 import secrets
-import smtplib
-import ssl
 import time
-from email.message import EmailMessage
+from urllib.parse import urlencode
+from urllib.request import urlopen
 from uuid import uuid4
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.responses import RedirectResponse
+from google.auth.exceptions import GoogleAuthError
+from google.auth.transport.requests import Request as GoogleRequest
+from google.oauth2.id_token import verify_oauth2_token
 
-from backend.identity_db import IdentityDatabase
-from backend.models.identity import EmailAddress, Login, Registration, Reset, Result, Session
+from backend.models.identity import (
+    Authorization, EmailAddress, Login, Result, Session, SignupChoice, VerifiedSignup, WorkspaceSetup,
+)
 
 router = APIRouter(prefix="/api/auth")
 COOKIE = "dealdesk_session"
+SIGNUP_COOKIE = "dealdesk_signup"
+SIGNUP_TTL = 600
 LIFETIME = 7 * 86400
 
 
@@ -29,40 +37,17 @@ def clean(value):
     return value.strip()
 
 
-class TransactionalMail:
-    def __init__(self, settings):
-        self.settings = settings
-        self.origin = settings.dealdesk_origin
-
-    def send(self, email, subject, purpose, token):
-        host = self.settings.smtp_host
-        sender = self.settings.smtp_from
-        if not host or not sender:
-            raise HTTPException(503, "Configure the application's SMTP sender first.")
-        mail = EmailMessage()
-        mail["From"], mail["To"], mail["Subject"] = sender, email, subject
-        mail.set_content(
-            f"{subject}\n\n{self.origin}/inbox#{purpose}={token}\n\n"
-            "Open this single-use link in your browser. If you did not expect this email, ignore it."
-        )
-        port = self.settings.smtp_port
-        context = ssl.create_default_context()
-        try:
-            with (smtplib.SMTP_SSL(host, port, timeout=15, context=context) if port == 465
-                  else smtplib.SMTP(host, port, timeout=15)) as smtp:
-                if port != 465:
-                    smtp.starttls(context=context)
-                if self.settings.smtp_user:
-                    smtp.login(self.settings.smtp_user, self.settings.smtp_password.get_secret_value())
-                smtp.send_message(mail)
-        except (OSError, smtplib.SMTPException) as exc:
-            raise HTTPException(503, "Could not deliver the email. Check SMTP and retry.") from exc
+def google_authorization(client, redirect, state, verifier, **params):
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+    query = urlencode(dict(client_id=client, redirect_uri=redirect, state=state, response_type="code",
+                           code_challenge=challenge, code_challenge_method="S256", **params))
+    return Authorization(url="https://accounts.google.com/o/oauth2/v2/auth?" + query)
 
 
 class SessionService:
-    def __init__(self, database, mail):
+    def __init__(self, database, origin):
         self.db = database
-        self.secure = mail.origin.startswith("https://")
+        self.secure = origin.startswith("https://")
 
     def start(self, conn, request, response, uid):
         token = secrets.token_urlsafe(32)
@@ -97,105 +82,174 @@ class SessionService:
     def logout(self, request, response):
         with self.db.connect() as conn:
             conn.execute("DELETE FROM sessions WHERE digest=?", (digest(request.cookies.get(COOKIE, "")),))
+            signup = digest(request.cookies.get(SIGNUP_COOKIE, ""))
+            conn.execute("DELETE FROM sign_in_states WHERE digest=?", (signup,))
+            conn.execute("DELETE FROM verified_signups WHERE digest=?", (signup,))
+        response.delete_cookie(SIGNUP_COOKIE)
         response.delete_cookie(COOKIE)
         return Result(message="Signed out.")
 
 
 class AuthenticationService:
-    def __init__(self, database: IdentityDatabase, sessions: SessionService, mail: TransactionalMail):
+    def __init__(self, database, sessions, settings):
         self.db = database
         self.sessions = sessions
-        self.mail = mail
         self.hash = PasswordHasher()
-        self.dummy = self.hash.hash(secrets.token_urlsafe())
+        self.dummy = self.hash.hash(secrets.token_urlsafe(32))
+        self.client = settings.google_client_id
+        self.secret = settings.google_client_secret
+        self.origin = settings.dealdesk_origin
+        self.redirect = self.origin + "/api/gmail/callback"
 
-    def challenge(self, email, purpose):
-        result = Result(message="If this address is eligible, check your email for a link. It expires in 30 minutes.")
-        if not self.db.throttle("link:" + email, 5, 900):
-            return result
-        exists = self.db.one("SELECT id FROM users WHERE email=?", email)
-        if bool(exists) != (purpose == "reset"):
-            return result
+    def start(self, request, response, kind):
+        if not self.client:
+            raise HTTPException(503, "Google verification is unavailable. Configure the Google web client.")
+        state = "signup." + secrets.token_urlsafe(32)
+        verifier = secrets.token_urlsafe(64)
+        nonce = secrets.token_urlsafe(32)
+        with self.db.connect() as conn:
+            stale = (time.time(), digest(request.cookies.get(SIGNUP_COOKIE, "")))
+            conn.execute("DELETE FROM sign_in_states WHERE expires<=? OR digest=?", stale)
+            conn.execute("DELETE FROM verified_signups WHERE expires<=? OR digest=?", stale)
+            conn.execute("INSERT INTO sign_in_states VALUES(?,?,?,?,?)",
+                         (digest(state), verifier, nonce, int(time.time()) + SIGNUP_TTL, kind))
+        response.set_cookie(SIGNUP_COOKIE, state, httponly=True, secure=self.sessions.secure,
+                            samesite="lax", max_age=SIGNUP_TTL)
+        return google_authorization(self.client, self.redirect, state, verifier,
+                                    scope="openid email profile", prompt="select_account", nonce=nonce)
+
+    def identity(self, code, record):
+        data = urlencode(dict(client_id=self.client, client_secret=self.secret.get_secret_value(),
+                              grant_type="authorization_code", code=code, redirect_uri=self.redirect,
+                              code_verifier=record["verifier"])).encode()
+        try:
+            with urlopen("https://oauth2.googleapis.com/token", data=data, timeout=15) as response:
+                token = json.load(response)["id_token"]
+            claims = verify_oauth2_token(token, GoogleRequest(), audience=self.client)
+            email = EmailAddress(email=claims["email"]).email
+            if (claims.get("nonce") != record["nonce"] or claims.get("email_verified") is not True
+                    or not isinstance(claims.get("sub"), str) or not claims["sub"]):
+                raise ValueError("Missing or invalid Google identity")
+        except (GoogleAuthError, OSError, ValueError, TypeError, KeyError) as exc:
+            raise HTTPException(401, "Could not verify your Google account.") from exc
+        name = (claims.get("name") or "").strip()
+        return claims["sub"], email, name[:100] if name.isprintable() and name else email.split("@")[0][:100]
+
+    def callback(self, request, state, code):
+        def failure(reason):
+            return RedirectResponse(f"{self.origin}/register?signup={reason}", status_code=303)
+
+        cookie = request.cookies.get(SIGNUP_COOKIE, "")
+        if not self.client or not secrets.compare_digest(state.encode(), cookie.encode()):
+            return failure("expired")
+        with self.db.connect() as conn:
+            record = conn.execute("DELETE FROM sign_in_states WHERE digest=? AND expires>? RETURNING *",
+                                  (digest(state), time.time())).fetchone()
+        if not record:
+            return failure("expired")
+        if not code:
+            return failure("cancelled")
+        try:
+            subject, email, name = self.identity(code, record)
+        except HTTPException:
+            return failure("failed")
+
+        # Verification only permits finishing registration. It never opens an existing account.
         token = secrets.token_urlsafe(32)
         with self.db.connect() as conn:
-            conn.execute("INSERT OR REPLACE INTO challenges VALUES(?,?,?,?)",
-                         (digest(token), email, purpose, int(time.time()) + 1800))
-        title = "Reset your Deal Desk password" if exists else "Verify your email and finish joining Deal Desk"
-        self.mail.send(email, title, purpose, token)
-        return result
+            conn.execute("BEGIN IMMEDIATE")
+            existing = conn.execute("SELECT google_sub,email,password_hash FROM users WHERE google_sub=? OR email=?",
+                                    (subject, email)).fetchall()
+            for user in existing:
+                if user["google_sub"] != subject or user["email"] != email:
+                    return failure("conflict")
+                if user["password_hash"]:
+                    return RedirectResponse(self.origin + "/login?registered=1", status_code=303)
+            conn.execute("INSERT INTO verified_signups VALUES(?,?,?,?,?,?)",
+                         (digest(token), subject, email, name, record["kind"], int(time.time()) + SIGNUP_TTL))
+        response = RedirectResponse(self.origin + "/onboarding", status_code=303)
+        response.set_cookie(SIGNUP_COOKIE, token, httponly=True, secure=self.sessions.secure,
+                            samesite="lax", max_age=SIGNUP_TTL)
+        return response
 
-    def consume(self, conn, token, purpose):
-        row = conn.execute("DELETE FROM challenges WHERE digest=? AND purpose=? AND expires>? RETURNING email",
-                           (digest(token), purpose, time.time())).fetchone()
+    def pending(self, request):
+        row = self.db.one("SELECT * FROM verified_signups WHERE digest=? AND expires>?",
+                          digest(request.cookies.get(SIGNUP_COOKIE, "")), time.time())
         if not row:
-            raise HTTPException(400, "Invalid or expired link. Request a new one.")
-        return row["email"]
+            raise HTTPException(401, "Verification expired. Start sign-up again.")
+        return row
 
-    def register(self, body, request, response):
-        personal = body.kind == "personal"
+    def setup(self, request, response, body):
+        signup = self.pending(request)
+        if body.email != signup["email"] or body.kind != signup["kind"]:
+            raise HTTPException(409, "Sign-up changed in another tab. Reload to continue.")
+        personal = signup["kind"] == "personal"
         name = clean(body.name)
         title = name if personal else clean(body.workspaceName)
-        uid = uuid4().hex
         password = self.hash.hash(body.password)
         with self.db.connect() as conn:
-            email = self.consume(conn, body.token, "verify")
-            conn.execute("INSERT INTO users VALUES(?,?,?,?)", (uid, email, name, password))
-            wid = uuid4().hex
-            profile = uuid4().hex if personal else None
-            conn.execute("INSERT INTO workspaces VALUES(?,?,?,?,?)", (wid, uid, title, personal, profile))
-            self.db.provision(conn, wid, profile, name, email)
+            consumed = conn.execute("DELETE FROM verified_signups WHERE digest=? AND expires>?",
+                                    (signup["digest"], time.time()))
+            if not consumed.rowcount:
+                raise HTTPException(401, "Verification expired. Start sign-up again.")
+            subject, email = signup["google_sub"], signup["email"]
+            # Existing Google-only accounts can set their first password without replacing a workspace.
+            saved = conn.execute("""UPDATE users SET password_hash=?,name=?
+                WHERE google_sub=? AND email=? AND password_hash IS NULL RETURNING id""",
+                (password, name, subject, email)).fetchone()
+            if not saved:
+                saved = conn.execute("""INSERT INTO users(id,email,name,google_sub,password_hash) VALUES(?,?,?,?,?)
+                    ON CONFLICT DO NOTHING RETURNING id""",
+                    (uuid4().hex, email, name, subject, password)).fetchone()
+            if not saved:
+                raise HTTPException(409, "Account already exists. Log in with your Deal Desk password.")
+            uid = saved["id"]
+            if not conn.execute("SELECT 1 FROM workspaces WHERE owner=?", (uid,)).fetchone():
+                wid = uuid4().hex
+                profile = uuid4().hex if personal else None
+                conn.execute("INSERT INTO workspaces VALUES(?,?,?,?,?)", (wid, uid, title, personal, profile))
+                self.db.provision(conn, wid, profile, name, email)
             self.sessions.start(conn, request, response, uid)
-        return Result(message="Account created.")
+        response.delete_cookie(SIGNUP_COOKIE)
+        return Result(message="Account ready.")
 
-    def login(self, body, request, response):
-        if not self.db.throttle("login:" + body.email, 15, 300):
+    def login(self, request, response, body):
+        key = "login:" + body.email
+        if not self.db.throttle(key, 15, 300):
             raise HTTPException(429, "Too many attempts. Try again in five minutes.")
-        user = self.db.one("SELECT * FROM users WHERE email=?", body.email)
+        user = self.db.one("SELECT id,password_hash FROM users WHERE email=?", body.email)
+        stored = user["password_hash"] if user else None
         try:
-            self.hash.verify(user["password_hash"] if user else self.dummy, body.password)
+            self.hash.verify(stored or self.dummy, body.password)
         except VerifyMismatchError as exc:
             raise HTTPException(401, "Incorrect email or password.") from exc
+        if not stored:
+            raise HTTPException(401, "Incorrect email or password.")
         with self.db.connect() as conn:
-            conn.execute("BEGIN IMMEDIATE")
-            if not user or not conn.execute("SELECT 1 FROM users WHERE id=? AND password_hash=?",
-                                             (user["id"], user["password_hash"])).fetchone():
-                raise HTTPException(401, "Sign in again.")
+            conn.execute("DELETE FROM attempts WHERE key=?", (key,))
             self.sessions.start(conn, request, response, user["id"])
         return Result(message="Signed in.")
 
-    def reset(self, body):
-        password = self.hash.hash(body.password)
-        with self.db.connect() as conn:
-            email = self.consume(conn, body.token, "reset")
-            uid = conn.execute("UPDATE users SET password_hash=? WHERE email=? RETURNING id",
-                               (password, email)).fetchone()[0]
-            conn.execute("DELETE FROM sessions WHERE user=?", (uid,))
-        return Result(message="Password changed. Sign in again.")
+
+@router.post("/google")
+def google(request: Request, response: Response, body: SignupChoice) -> Authorization:
+    return request.app.state.services.auth.start(request, response, body.kind)
 
 
-@router.post("/register")
-def register(request: Request, body: EmailAddress) -> Result:
-    return request.app.state.services.auth.challenge(body.email, "verify")
+@router.get("/signup")
+def signup(request: Request) -> VerifiedSignup:
+    row = request.app.state.services.auth.pending(request)
+    return VerifiedSignup(email=row["email"], name=row["name"], kind=row["kind"])
 
 
-@router.post("/verify")
-def verify(request: Request, response: Response, body: Registration) -> Result:
-    return request.app.state.services.auth.register(body, request, response)
+@router.post("/workspace")
+def setup(request: Request, response: Response, body: WorkspaceSetup) -> Result:
+    return request.app.state.services.auth.setup(request, response, body)
 
 
 @router.post("/login")
 def login(request: Request, response: Response, body: Login) -> Result:
-    return request.app.state.services.auth.login(body, request, response)
-
-
-@router.post("/recover")
-def recover(request: Request, body: EmailAddress) -> Result:
-    return request.app.state.services.auth.challenge(body.email, "reset")
-
-
-@router.post("/reset")
-def reset(request: Request, body: Reset) -> Result:
-    return request.app.state.services.auth.reset(body)
+    return request.app.state.services.auth.login(request, response, body)
 
 
 @router.post("/logout")

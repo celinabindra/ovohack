@@ -44,6 +44,11 @@ def headers(part):
     return {h["name"].lower(): h["value"] for h in part.get("payload", {}).get("headers", [])}
 
 
+def conversation_messages(parts):
+    """Use the same thread contents for import, freshness checks and reply headers."""
+    return [p for p in parts if not {"DRAFT", "SPAM", "TRASH"}.intersection(p.get("labelIds", []))]
+
+
 def _decode(data: str) -> str:
     return base64.urlsafe_b64decode(data + "=" * (-len(data) % 4)).decode("utf-8", errors="replace")
 
@@ -109,9 +114,9 @@ class GmailAdapter:
             != config["mailbox"].casefold()
         ):
             raise HTTPException(409, "Mailbox identity mismatch")
-        messages = api(
+        messages = conversation_messages(api(
             config, "threads/" + quote(config["thread"], safe="") + "?format=full"
-        )["messages"]
+        )["messages"])
         start = next(
             (i for i, m in enumerate(messages) if m["id"] == config["original"]), None
         )
@@ -134,11 +139,7 @@ class GmailAdapter:
                 mail[key.title()] = item[key].replace(";", ",")
         mail["Subject"] = subject
         mail["Message-ID"] = identifier
-        refs = [
-            headers(m)["message-id"]
-            for m in parts
-            if "message-id" in headers(m) and "DRAFT" not in m["labelIds"]
-        ]
+        refs = [ref for m in parts if (ref := headers(m).get("message-id"))]
         mail["In-Reply-To"] = refs[-1]
         mail["References"] = " ".join(refs)
         mail.set_content(item["text"])
@@ -148,9 +149,11 @@ class GmailAdapter:
 
     @staticmethod
     def deliver(config, raw):
-        return api(config, "messages/send", {"threadId": config["thread"], "raw": raw})[
-            "id"
-        ]
+        receipt = api(config, "messages/send", {"threadId": config["thread"], "raw": raw})
+        if (not isinstance(receipt, dict) or receipt.get("threadId") != config["thread"]
+                or not isinstance(receipt.get("id"), str) or not receipt["id"]):
+            raise ValueError("Gmail did not confirm delivery in this thread")
+        return receipt["id"]
 
     @staticmethod
     def lookup(config, identifier):

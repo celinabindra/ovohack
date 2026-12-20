@@ -60,7 +60,7 @@ export function inbox(
       creatorId: profile?.id ?? null,
       creator,
       approvalRequired: !solo && !!profile?.approvalRequired,
-      creatorAddress: message.mailbox ?? "",
+      creatorAddress: profile?.address ?? "",
       originalMailbox: message.mailbox ?? mailboxes(message.recipient)[0]?.address ?? "",
       recipient:
         message.recipient ?? (original?.address ? original.name + " <" + original.address + ">" : original?.name || "Unknown recipient"),

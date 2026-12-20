@@ -6,25 +6,21 @@
 
 
 export interface paths {
-  "/api/auth/register": {
-    /** Register */
-    post: operations["register_api_auth_register_post"];
+  "/api/auth/google": {
+    /** Google */
+    post: operations["google_api_auth_google_post"];
   };
-  "/api/auth/verify": {
-    /** Verify */
-    post: operations["verify_api_auth_verify_post"];
+  "/api/auth/signup": {
+    /** Signup */
+    get: operations["signup_api_auth_signup_get"];
+  };
+  "/api/auth/workspace": {
+    /** Setup */
+    post: operations["setup_api_auth_workspace_post"];
   };
   "/api/auth/login": {
     /** Login */
     post: operations["login_api_auth_login_post"];
-  };
-  "/api/auth/recover": {
-    /** Recover */
-    post: operations["recover_api_auth_recover_post"];
-  };
-  "/api/auth/reset": {
-    /** Reset */
-    post: operations["reset_api_auth_reset_post"];
   };
   "/api/auth/logout": {
     /** Logout */
@@ -431,6 +427,36 @@ export interface components {
       /** Sent */
       sent?: components["schemas"]["SentReply"][];
     };
+    /** CreatedCreator */
+    CreatedCreator: {
+      /**
+       * Access
+       * @default Managed
+       */
+      access?: string;
+      /** Id */
+      id: string;
+      /** Name */
+      name: string;
+      /** Address */
+      address: string;
+      /** Minimum */
+      minimum: number;
+      /** Minimumcurrency */
+      minimumCurrency?: string;
+      /** Tone */
+      tone: string;
+      /** Organiconly */
+      organicOnly: boolean;
+      /** Approvalrequired */
+      approvalRequired: boolean;
+      /** Niche */
+      niche?: string;
+      /** Managedby */
+      managedBy?: string | null;
+      /** Invitationurl */
+      invitationUrl?: string;
+    };
     /** Creator */
     Creator: {
       /**
@@ -568,11 +594,6 @@ export interface components {
       /** Reason */
       reason?: string | null;
     };
-    /** EmailAddress */
-    EmailAddress: {
-      /** Email */
-      email: string;
-    };
     /** EmailEvidence */
     EmailEvidence: {
       /**
@@ -670,6 +691,11 @@ export interface components {
       token: string;
       /** Accept */
       accept: boolean;
+    };
+    /** InvitationLink */
+    InvitationLink: {
+      /** Invitationurl */
+      invitationUrl: string;
     };
     /** @enum {string} */
     Kind: "short_text" | "long_text" | "number" | "money" | "percentage" | "date" | "duration" | "single_select" | "multi_select" | "boolean" | "url" | "group";
@@ -1058,25 +1084,6 @@ export interface components {
       /** Number */
       number: number;
     };
-    /** Registration */
-    Registration: {
-      /** Token */
-      token: string;
-      /** Password */
-      password: string;
-      /** Name */
-      name: string;
-      /**
-       * Kind
-       * @enum {string}
-       */
-      kind: "personal" | "agency";
-      /**
-       * Workspacename
-       * @default
-       */
-      workspaceName?: string;
-    };
     /** Reply */
     Reply: {
       /** Text */
@@ -1109,13 +1116,6 @@ export interface components {
       /** Termsrevision */
       termsRevision: number;
       reply: components["schemas"]["Reply"];
-    };
-    /** Reset */
-    Reset: {
-      /** Token */
-      token: string;
-      /** Password */
-      password: string;
     };
     /** RestoreTerm */
     RestoreTerm: {
@@ -1245,6 +1245,14 @@ export interface components {
       name: string;
       /** Workspaces */
       workspaces: components["schemas"]["WorkspaceChoice"][];
+    };
+    /** SignupChoice */
+    SignupChoice: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "personal" | "agency";
     };
     /** Team */
     Team: {
@@ -1405,6 +1413,18 @@ export interface components {
       ctx?: Record<string, never>;
     };
     Value: string | string[] | components["schemas"]["Amount"] | components["schemas"]["Duration"] | components["schemas"]["Row"][];
+    /** VerifiedSignup */
+    VerifiedSignup: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "personal" | "agency";
+      /** Email */
+      email: string;
+      /** Name */
+      name: string;
+    };
     /** ViewerFlags */
     ViewerFlags: {
       /** Read */
@@ -1453,6 +1473,25 @@ export interface components {
        */
       access: "owner" | "creator" | "delegate";
     };
+    /** WorkspaceSetup */
+    WorkspaceSetup: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "personal" | "agency";
+      /** Email */
+      email: string;
+      /** Name */
+      name: string;
+      /** Password */
+      password: string;
+      /**
+       * Workspacename
+       * @default
+       */
+      workspaceName?: string;
+    };
   };
   responses: never;
   parameters: never;
@@ -1467,18 +1506,18 @@ export type external = Record<string, never>;
 
 export interface operations {
 
-  /** Register */
-  register_api_auth_register_post: {
+  /** Google */
+  google_api_auth_google_post: {
     requestBody: {
       content: {
-        "application/json": components["schemas"]["EmailAddress"];
+        "application/json": components["schemas"]["SignupChoice"];
       };
     };
     responses: {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["Result"];
+          "application/json": components["schemas"]["Authorization"];
         };
       };
       /** @description Validation Error */
@@ -1489,11 +1528,22 @@ export interface operations {
       };
     };
   };
-  /** Verify */
-  verify_api_auth_verify_post: {
+  /** Signup */
+  signup_api_auth_signup_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["VerifiedSignup"];
+        };
+      };
+    };
+  };
+  /** Setup */
+  setup_api_auth_workspace_post: {
     requestBody: {
       content: {
-        "application/json": components["schemas"]["Registration"];
+        "application/json": components["schemas"]["WorkspaceSetup"];
       };
     };
     responses: {
@@ -1516,50 +1566,6 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["Login"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Result"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Recover */
-  recover_api_auth_recover_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["EmailAddress"];
-      };
-    };
-    responses: {
-      /** @description Successful Response */
-      200: {
-        content: {
-          "application/json": components["schemas"]["Result"];
-        };
-      };
-      /** @description Validation Error */
-      422: {
-        content: {
-          "application/json": components["schemas"]["HTTPValidationError"];
-        };
-      };
-    };
-  };
-  /** Reset */
-  reset_api_auth_reset_post: {
-    requestBody: {
-      content: {
-        "application/json": components["schemas"]["Reset"];
       };
     };
     responses: {
@@ -1734,7 +1740,7 @@ export interface operations {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["Creator"];
+          "application/json": components["schemas"]["CreatedCreator"];
         };
       };
       /** @description Validation Error */
@@ -1756,7 +1762,7 @@ export interface operations {
       /** @description Successful Response */
       200: {
         content: {
-          "application/json": components["schemas"]["Result"];
+          "application/json": components["schemas"]["InvitationLink"];
         };
       };
       /** @description Validation Error */

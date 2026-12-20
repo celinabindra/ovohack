@@ -17,6 +17,10 @@ class Creator(BaseModel):
     managedBy: str | None | MISSING = MISSING
 
 
+class CreatedCreator(Creator):
+    invitationUrl: str | MISSING = MISSING
+
+
 class Manager(Strict):
     name: str
     role: str

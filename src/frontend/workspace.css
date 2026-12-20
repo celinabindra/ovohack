@@ -2125,7 +2125,6 @@ dialog.dealDetails > button {
   }
 }
 
-.apiLogin,
 .definitionEditor {
   max-width: 850px;
   margin: 2rem auto;
@@ -2272,8 +2271,7 @@ dialog.dealDetails > button {
 .definitionEditor label:has(input[type="checkbox"]) {
   display: block;
 }
-.definitionEditor :is(select[multiple], input:not([type="checkbox"]), textarea),
-.apiLogin input {
+.definitionEditor :is(select[multiple], input:not([type="checkbox"]), textarea) {
   border: 1px solid #ccc;
   border-radius: 6px;
   padding: 9px;
@@ -2295,8 +2293,7 @@ dialog.dealDetails > button {
   border: var(--control-border);
 }
 .definitionEditor button,
-.apiStatus button,
-.apiLogin button {
+.apiStatus button {
   border-radius: 7px;
   background: #f2f2f2;
   color: #252525;
@@ -2304,8 +2301,7 @@ dialog.dealDetails > button {
   margin: 4px;
 }
 .definitionEditor button:is([aria-pressed="true"], :hover:enabled),
-.apiStatus button:hover,
-.apiLogin button:hover {
+.apiStatus button:hover {
   background: #262626;
   color: white;
 }
@@ -2373,6 +2369,28 @@ dialog.dealDetails > button {
 }
 .accountPanel [role="alert"] {
   color: #ac2828;
+}
+.accountPanel .invitationLink {
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.invitationLink > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+.apiLogin.accountPanel {
+  max-width: 28rem;
+  padding: 0 var(--space-5);
+  margin-block: clamp(2rem, 12vh, 8rem);
+  overflow-wrap: anywhere;
+}
+.apiLogin h1 {
+  margin: 0;
+  font-size: clamp(24px, 5vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -0.045em;
+  font-weight: var(--weight-medium);
 }
 .newInquiry {
   margin: auto;

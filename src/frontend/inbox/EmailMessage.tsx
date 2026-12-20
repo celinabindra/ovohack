@@ -244,7 +244,7 @@ export function EmailMessage({
         <Files files={message.files} />
         {!!message.attachments?.length && <ul className="attachments">
           {message.attachments.map((file, index) => (
-            <li key={file.attachmentId} className="attachment">
+            <li key={file.attachmentId || `${file.messageId}-${index}`} className="attachment">
               <button className="attachmentDownload" onClick={async () => {
                 report("");
                 try {

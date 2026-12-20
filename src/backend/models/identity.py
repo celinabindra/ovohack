@@ -14,21 +14,24 @@ class EmailAddress(Strict):
         return email.casefold()
 
 
-class Login(EmailAddress):
-    password: str = Field(min_length=1, max_length=256, repr=False)
-
-
 class Link(Strict):
     token: str = Field(min_length=32, max_length=128, repr=False)
 
 
-class Reset(Link):
-    password: str = Field(min_length=12, max_length=256, repr=False)
+class Login(EmailAddress):
+    password: str = Field(min_length=1, max_length=256, repr=False)
 
 
-class Registration(Reset):
-    name: str = Field(min_length=1, max_length=100)
+class SignupChoice(Strict):
     kind: Literal["personal", "agency"]
+
+
+class VerifiedSignup(EmailAddress, SignupChoice):
+    name: str = Field(min_length=1, max_length=100)
+
+
+class WorkspaceSetup(VerifiedSignup):
+    password: str = Field(min_length=15, max_length=256, repr=False)
     workspaceName: str = Field(default="", max_length=100)
 
 
@@ -52,6 +55,10 @@ class Result(Strict):
 class AddCreator(EmailAddress):
     name: str = Field(min_length=1, max_length=100)
     invite: bool = False
+
+
+class InvitationLink(Strict):
+    invitationUrl: str
 
 
 class Invitation(Strict):

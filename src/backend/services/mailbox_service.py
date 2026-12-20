@@ -1,10 +1,9 @@
 """A mailbox belongs to a workspace. Only its owner can authorize or import mail."""
-import base64
-import hashlib
 import json
 import secrets
 import sqlite3
 import time
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
@@ -14,7 +13,7 @@ from fastapi.responses import RedirectResponse
 
 from backend.gmail import api
 from backend.models.identity import Authorization, Intake, MailboxInfo, Result
-from .auth_service import digest
+from .auth_service import digest, google_authorization
 
 router = APIRouter(prefix="/api/gmail")
 SCOPES = {"https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.send"}
@@ -42,15 +41,12 @@ class MailboxService:
         self.require_config()
         state = secrets.token_urlsafe(32)
         verifier = secrets.token_urlsafe(64)
-        challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
         with self.db.connect() as conn:
             conn.execute("DELETE FROM oauth_states WHERE expires<=? OR workspace=?", (time.time(), user.workspace))
             conn.execute("INSERT INTO oauth_states VALUES(?,?,?,?,?)",
                          (digest(state), user.workspace, request.state.sid, verifier, int(time.time()) + 600))
-        query = urlencode(dict(client_id=self.client, redirect_uri=self.redirect, state=state,
-                               response_type="code", scope=" ".join(sorted(SCOPES)), access_type="offline",
-                               prompt="consent select_account", code_challenge=challenge, code_challenge_method="S256"))
-        return Authorization(url="https://accounts.google.com/o/oauth2/v2/auth?" + query)
+        return google_authorization(self.client, self.redirect, state, verifier, scope=" ".join(sorted(SCOPES)),
+                                    access_type="offline", prompt="consent select_account")
 
     def token(self, **params):
         self.require_config()
@@ -58,6 +54,15 @@ class MailboxService:
         try:
             with urlopen("https://oauth2.googleapis.com/token", data=data, timeout=15) as response:
                 result = json.load(response)
+        except HTTPError as exc:
+            if exc.code == 400:
+                try:
+                    error = json.load(exc)
+                except (ValueError, OSError):
+                    error = {}
+                if isinstance(error, dict) and error.get("error") == "invalid_grant":
+                    raise HTTPException(409, "Gmail authorization expired or was revoked. Reconnect Gmail.") from exc
+            raise HTTPException(502, "Unable to authorize Gmail. Try again later.") from exc
         except (OSError, ValueError) as exc:
             raise HTTPException(502, "Unable to authorize Gmail. Reconnect or try again.") from exc
         scopes = result.get("scope")
@@ -162,7 +167,21 @@ def connect(request: Request) -> Authorization:
 
 @router.get("/callback")
 def callback(request: Request, state: str, code: str = "") -> RedirectResponse:
-    return request.app.state.services.connections.callback(request, state, code)
+    # Reuse the registered redirect. Each flow consumes its own browser-bound state.
+    if state.startswith("signup."):
+        response = request.app.state.services.auth.callback(request, state, code)
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+    connections = request.app.state.services.connections
+    try:
+        response = connections.callback(request, state, code)
+    except HTTPException as exc:
+        if "text/html" not in request.headers.get("accept", ""):
+            raise
+        reason = "cancelled" if not code and exc.status_code == 400 else "failed"
+        response = RedirectResponse(f"{connections.origin}/inbox?gmail={reason}#mailbox", status_code=303)
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 @router.put("/intake")

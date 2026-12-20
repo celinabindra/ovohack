@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { mailboxes, threadRecipients } from "../../src/frontend/inbox/recipients.ts";
+import { inbox as buildInbox } from "../../src/frontend/inbox/buildInbox.ts";
 import { validReply } from "./fixtures/applyEdit.ts";
 
 const creator = "leo@creators.example";
@@ -45,6 +46,20 @@ test("older participants are suggestions only, even after a group send", () => {
     { name: "Theo Lin", address: "theo@forma.example" },
     { name: "Nina Patel", address: "nina@forma.example" },
   ]);
+});
+
+test("agency Gmail replies exclude both the connected mailbox and the assigned creator", () => {
+  const [inquiry] = buildInbox({
+    messages: [{ id: "t1", creatorId: "leo", mailbox: inbox, recipient: creator, received: "2026-12-19T12:00:00Z" }],
+    profiles: [{ id: "leo", name: "Leo", address: creator }],
+    edits: { t1: { summary: { parts: [] }, lifecycle: "New" } },
+    remote: { solo: false, reviewers: [] },
+    users: { manager: { name: "Taylor" } },
+    layout: { defaults: { currency: "USD" } },
+  });
+  const group = { ...message, to: creator + ", " + inbox, cc: "buyer@forma.example" };
+  const { replyAll } = threadRecipients([group], inquiry.creatorAddress, inquiry.originalMailbox);
+  assert.deepEqual(replyAll, { to: "theo@forma.example", cc: "buyer@forma.example" });
 });
 
 test("review requires a To address and unique valid addresses across all three fields", () => {

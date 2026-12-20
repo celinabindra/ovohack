@@ -72,14 +72,18 @@ Database → IdentityDatabase → SessionService + AuthenticationService
 SessionService + IdentityDatabase → AccessPolicy → MailboxService
 FieldValidator → CommercialTerms → WorkflowEngine
 Database + AccessPolicy + WorkflowEngine + MailboxService → InquiryService
-InquiryService + TransactionalMail → ManagementService
+InquiryService + browser origin → ManagementService
 InquiryService + FieldValidator → SettingsService
 InquiryService + CommercialTerms → ConfigurationService
 InquiryService + RosterService + MailboxService → MailService
 InquiryService + GmailAdapter + MailService → DeliveryService
 ```
 
-A server session identifies the viewer. Middleware resolves current access to the selected workspace before opening its SQLite file. The identity database contains users, workspace ownership, memberships, invitations, sharing grants and encrypted mailbox credentials. Membership and roster changes use a joint SQLite transaction where both files must change together. Preferences and read flags use immutable account IDs. Creator profiles and Playbooks live in the workspace database.
+Google verification at sign-up and optional Gmail authorization share the registered callback at `/api/gmail/callback`. Each flow has separate single-use state, a PKCE verifier and a browser binding. The server records the selected role before sending the user to Google. After checking the ID token, nonce and verified email, it issues a single-use registration cookie valid for ten minutes. Google verification alone grants no workspace access and cannot replace an existing password.
+
+Finishing registration consumes that cookie, stores an Argon2id password hash, provisions the workspace and starts a Deal Desk session. Returning users log in with their verified email and Deal Desk password. Only an explicit mailbox connection requests Gmail scopes.
+
+A server session identifies the viewer. Middleware resolves current access to the selected workspace before opening its SQLite file. The identity database contains users, workspace ownership, memberships, invitation digests, sharing grants and encrypted mailbox credentials. Membership and roster changes use a joint SQLite transaction where both files must change together. Preferences and read flags use immutable account IDs. Creator profiles and Playbooks live in the workspace database.
 
 ## Persistent workspace
 

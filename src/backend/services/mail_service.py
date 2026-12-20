@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Request, Response
 
-from backend.gmail import api, headers, parse_message
+from backend.gmail import api, conversation_messages, headers, parse_message
 from backend.models.email import NewEmail
 from backend.models.identity import Result
 from backend.scam_rules import check_email
@@ -15,12 +15,19 @@ from .inquiry_service import now
 router = APIRouter(prefix="/api/messages")
 
 
-def attachments(mid, part):
+def file_parts(part):
     body = part.get("body", {})
-    if part.get("filename") and body.get("attachmentId"):
-        yield dict(name=part["filename"], size=body.get("size", 0), attachmentId=body["attachmentId"], messageId=mid)
+    if part.get("filename") and (body.get("attachmentId") or "data" in body):
+        yield part
     for child in part.get("parts", []):
-        yield from attachments(mid, child)
+        yield from file_parts(child)
+
+
+def attachments(mid, payload):
+    for part in file_parts(payload):
+        body = part["body"]
+        yield dict(name=part["filename"], size=body.get("size", 0),
+                   attachmentId=body.get("attachmentId", ""), messageId=mid)
 
 
 def pages(config, resource, **params):
@@ -131,7 +138,7 @@ class MailService:
                 *(p.get("providerId") for p in state.get("sent", []))}
 
     def ingest(self, user, mailbox, thread, parts, *, label=None, expected=None):
-        parts = [p for p in parts if not {"DRAFT", "TRASH", "SPAM"}.intersection(p.get("labelIds", []))]
+        parts = conversation_messages(parts)
         with self.database.connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
             current = self.connections.binding(user.workspace)
@@ -199,7 +206,17 @@ class MailService:
             raise HTTPException(404, "Attachment unavailable.")
         file = files[index]
         config = self.connections.config(user.workspace, message)
-        data = api(config, "messages/" + quote(mid, safe="") + "/attachments/" + quote(file["attachmentId"], safe=""))
+        path = "messages/" + quote(mid, safe="")
+        if file["attachmentId"]:
+            data = api(config, path + "/attachments/" + quote(file["attachmentId"], safe=""))
+        else:
+            # Gmail embeds small files in the immutable message instead of assigning an attachment ID.
+            original = api(config, path + "?format=full")
+            parts = list(file_parts(original["payload"]))
+            if (original["id"] != mid or index >= len(parts) or parts[index]["filename"] != file["name"]
+                    or "data" not in parts[index]["body"]):
+                raise HTTPException(404, "Attachment unavailable.")
+            data = parts[index]["body"]
         return Response(base64.urlsafe_b64decode(data["data"] + "=="), media_type="application/octet-stream",
                         headers={"Content-Disposition": "attachment; filename*=UTF-8''" + quote(file["name"], safe=""),
                                  "X-Content-Type-Options": "nosniff"})
