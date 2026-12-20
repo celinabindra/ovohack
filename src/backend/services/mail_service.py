@@ -8,9 +8,11 @@ from fastapi import APIRouter, HTTPException, Request, Response
 
 from backend.gmail import api, conversation_messages, headers, parse_message
 from backend.models.email import NewEmail
-from backend.models.identity import Result
+from backend.models.identity import Result, SkippedPage, SkippedThread
 from backend.scam_rules import check_email
 from .inquiry_service import now
+from .mail_intake import route_new, routine_subject
+from .mail_sync import claim
 
 router = APIRouter(prefix="/api/messages")
 
@@ -93,42 +95,124 @@ class MailService:
                 if exc.status_code != 404:
                     raise
         baseline = api(config, "profile")["historyId"]
-        ids = {thread["id"] for page in pages(config, "threads", labelIds=selected)
+        query = {"q": "newer_than:30d"} if selected == "INBOX" else {}
+        ids = {thread["id"] for page in pages(config, "threads", labelIds=selected, **query)
                for thread in page.get("threads", [])}
         with self.database.connect() as conn:
             ids.update(r[0] for r in conn.execute("SELECT thread FROM mail_threads WHERE mailbox=?", (config["mailbox"],)))
         return ids, baseline
 
-    def sync(self, user):
+    def sync(self, user, *, stop=None):
         self.access.require_admin(user)
-        binding = self.connections.binding(user.workspace)
-        if not binding or not binding["label"]:
-            raise HTTPException(409, "Choose which Gmail label to import first.")
+        with claim(self.connections.db, user.workspace, stop is not None) as binding:
+            if binding is None:
+                return
+            config = self.connections.config(user.workspace)
+            if config["mailbox"] != binding["address"]:
+                raise HTTPException(409, "Mailbox changed. Refresh Settings.")
+            ids, cursor = self.candidates(config, binding)
+            count = 0
+            for thread in ids:
+                if stop is not None and stop.is_set():
+                    return
+                with self.connections.db.connect() as conn:
+                    active = conn.execute("""UPDATE mailboxes SET sync_until=unixepoch()+180
+                        WHERE workspace=? AND sync_token=?""", (user.workspace, binding["sync_token"]))
+                    if not active.rowcount:
+                        raise HTTPException(409, "Mailbox settings changed. Sync again.")
+                try:
+                    count += self.sync_thread(user, config, binding, thread)
+                except HTTPException as exc:
+                    if exc.status_code != 404:
+                        raise
+            with self.connections.db.connect() as conn:
+                saved = conn.execute("""UPDATE mailboxes SET cursor=?,synced=?
+                    WHERE workspace=? AND sync_token=?""", (cursor, now(), user.workspace, binding["sync_token"]))
+                if not saved.rowcount:
+                    raise HTTPException(409, "Mailbox settings changed. Sync again.")
+        return Result(message=f"Synced {count} new message{'s' if count != 1 else ''}.")
+
+    def skip(self, binding, thread, latest):
+        with self.connections.db.connect() as conn:
+            conn.execute("""INSERT OR REPLACE INTO skipped_threads(workspace,thread,latest)
+                SELECT workspace,?,? FROM mailboxes WHERE workspace=? AND sync_token=?""",
+                (thread, latest, binding["workspace"], binding["sync_token"]))
+
+    def sync_thread(self, user, config, binding, thread):
+        mailbox, label = config["mailbox"], binding["label"]
+        path = "threads/" + quote(thread, safe="")
+        with self.database.connect() as conn:
+            known = conn.thread_owner(mailbox, thread).fetchone()
+        if not known:
+            params = "?format=metadata&metadataHeaders=Subject" if label == "INBOX" else "?format=minimal"
+            metadata = conversation_messages(api(config, path + params)["messages"])
+            latest = next((p for p in reversed(metadata) if "SENT" not in p.get("labelIds", [])), None)
+            if not latest or not any(label in p.get("labelIds", []) for p in metadata):
+                return 0
+            if label == "INBOX":
+                if self.connections.db.one("SELECT 1 FROM skipped_threads WHERE workspace=? AND thread=? AND latest=?",
+                                          user.workspace, thread, latest["id"]):
+                    return 0
+                if routine_subject(headers(latest).get("subject", "")):
+                    self.skip(binding, thread, latest["id"])
+                    return 0
+        parts = conversation_messages(api(config, path + "?format=full")["messages"])
+        route = "inquiry"
+        if not known:
+            incoming = [p for p in parts if "SENT" not in p.get("labelIds", [])]
+            if not incoming or not any(label in p.get("labelIds", []) for p in parts):
+                return 0
+            latest = incoming[-1]
+            current = self.connections.binding(user.workspace)
+            if not current or current["sync_token"] != binding["sync_token"]:
+                raise HTTPException(409, "Mailbox settings changed. Sync again.")
+            route = route_new(parse_message(latest), latest, curated=label != "INBOX", ai=bool(current["ai_sort"]))
+            if route == "ignore":
+                self.skip(binding, thread, latest["id"])
+                return 0
+        count = self.ingest(user, mailbox, thread, parts, label=label, route=route, token=binding["sync_token"])
+        if not known and count:
+            with self.connections.db.connect() as conn:
+                conn.execute("DELETE FROM skipped_threads WHERE workspace=? AND thread=?", (user.workspace, thread))
+        return count
+
+    def skipped(self, user, before):
+        self.access.require_admin(user)
         config = self.connections.config(user.workspace)
-        if config["mailbox"] != binding["address"]:
-            raise HTTPException(409, "Mailbox changed. Refresh Settings.")
-        ids, cursor = self.candidates(config, binding)
-        count = 0
-        for thread in ids:
-            path = "threads/" + quote(thread, safe="")
-            with self.database.connect() as conn:
-                known = conn.thread_owner(config["mailbox"], thread).fetchone()
+        rows = self.connections.db.rows("""SELECT id,thread,latest FROM skipped_threads
+            WHERE workspace=? AND (?=0 OR id<?) ORDER BY id DESC LIMIT 11""", user.workspace, before, before)
+        threads = []
+        for row in rows[:10]:
             try:
-                if not known:
-                    metadata = api(config, path + "?format=minimal")
-                    if not any(binding["label"] in p.get("labelIds", []) for p in metadata["messages"]):
-                        continue
-                parts = api(config, path + "?format=full")["messages"]
+                parts = api(config, "threads/" + quote(row["thread"], safe="") +
+                            "?format=metadata&metadataHeaders=Subject&metadataHeaders=From")["messages"]
             except HTTPException as exc:
                 if exc.status_code == 404:
                     continue
                 raise
-            count += self.ingest(user, config["mailbox"], thread, parts, label=binding["label"])
-        with self.connections.db.connect() as conn:
-            conn.execute("""UPDATE mailboxes SET cursor=?,synced=? WHERE workspace=? AND secret=?
-                            AND label=? AND cursor IS ?""",
-                         (cursor, now(), user.workspace, binding["secret"], binding["label"], binding["cursor"]))
-        return Result(message=f"Synced {count} new message{'s' if count != 1 else ''}.")
+            part = next((p for p in conversation_messages(parts) if p["id"] == row["latest"]), None)
+            if part:
+                fields = headers(part)
+                threads.append(SkippedThread(id=row["id"], subject=fields.get("subject") or "(no subject)",
+                                             sender=fields.get("from", "")))
+        return SkippedPage(threads=threads, before=rows[9]["id"] if len(rows) > 10 else None)
+
+    def restore(self, user, item):
+        self.access.require_admin(user)
+        with claim(self.connections.db, user.workspace, False, restoring=True) as binding:
+            row = self.connections.db.one("SELECT thread FROM skipped_threads WHERE workspace=? AND id=?",
+                                          user.workspace, item)
+            if not row:
+                raise HTTPException(404, "Skipped conversation unavailable.")
+            config = self.connections.config(user.workspace)
+            parts = api(config, "threads/" + quote(row["thread"], safe="") + "?format=full")["messages"]
+            count = self.ingest(user, binding["address"], row["thread"], parts, restore=True,
+                                token=binding["sync_token"])
+            if not count:
+                raise HTTPException(409, "This conversation is no longer available for import.")
+            with self.connections.db.connect() as conn:
+                conn.execute("DELETE FROM skipped_threads WHERE workspace=? AND id=?", (user.workspace, item))
+        return Result(message="Conversation imported.")
 
     @staticmethod
     def seen(inquiry):
@@ -137,12 +221,14 @@ class MailService:
                 *(p["id"] for p in state.get("inbound", [])),
                 *(p.get("providerId") for p in state.get("sent", []))}
 
-    def ingest(self, user, mailbox, thread, parts, *, label=None, expected=None):
+    def ingest(self, user, mailbox, thread, parts, *, label=None, expected=None,
+               route="inquiry", restore=False, token=None):
         parts = conversation_messages(parts)
         with self.database.connect() as conn:
             conn.execute("BEGIN IMMEDIATE")
             current = self.connections.binding(user.workspace)
-            if not current or current["address"] != mailbox or (label and label != current["label"]):
+            if (not current or current["address"] != mailbox or (label and label != current["label"])
+                    or (token and current["sync_token"] != token)):
                 raise HTTPException(409, "Mailbox settings changed. Sync again.")
             bound = conn.thread_owner(mailbox, thread).fetchone()
             count = 0
@@ -151,14 +237,18 @@ class MailService:
             if bound:
                 uid = bound[0]
             else:
-                if not label or not any(label in p.get("labelIds", []) for p in parts):
+                if not restore and not any(label in p.get("labelIds", []) for p in parts):
                     return 0
                 root = next((p for p in parts if "SENT" not in p.get("labelIds", [])), None)
                 if not root:
                     return 0
                 email = parse_message(root)
-                creator = self.roster.assign(email["to"])
+                creator = self.roster.assign(email["to"]) if route == "inquiry" else None
                 record = self.new_record(user, email, creator["id"] if creator else None)
+                if route == "spam":
+                    record["kind"] = "Spam"
+                elif route == "review":
+                    record["status"] = "Needs review"
                 record.update(source="gmail", mailbox=mailbox, threadId=thread, original=root["id"],
                               cc=headers(root).get("cc", ""), files=list(attachments(root["id"], root["payload"])))
                 self.insert(conn, record)

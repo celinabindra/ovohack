@@ -34,6 +34,10 @@ export interface paths {
     /** Status */
     get: operations["status_api_gmail_status_get"];
   };
+  "/api/gmail/progress": {
+    /** Progress */
+    get: operations["progress_api_gmail_progress_get"];
+  };
   "/api/gmail/connect": {
     /** Connect */
     post: operations["connect_api_gmail_connect_post"];
@@ -45,6 +49,14 @@ export interface paths {
   "/api/gmail/intake": {
     /** Intake */
     put: operations["intake_api_gmail_intake_put"];
+  };
+  "/api/gmail/skipped/{before}": {
+    /** Skipped */
+    get: operations["skipped_api_gmail_skipped__before__get"];
+  };
+  "/api/gmail/skipped/{item}/import": {
+    /** Restore */
+    post: operations["restore_api_gmail_skipped__item__import_post"];
   };
   "/api/gmail/sync": {
     /** Sync */
@@ -683,6 +695,16 @@ export interface components {
     Intake: {
       /** Label */
       label: string;
+      /**
+       * Automatic
+       * @default false
+       */
+      automatic?: boolean;
+      /**
+       * Aisort
+       * @default false
+       */
+      aiSort?: boolean;
     };
     /** Invitation */
     Invitation: {
@@ -786,6 +808,36 @@ export interface components {
        * @default
        */
       error?: string;
+      /**
+       * Automatic
+       * @default false
+       */
+      automatic?: boolean;
+      /**
+       * Aisort
+       * @default false
+       */
+      aiSort?: boolean;
+      /**
+       * Aiavailable
+       * @default false
+       */
+      aiAvailable?: boolean;
+      /**
+       * Syncerror
+       * @default
+       */
+      syncError?: string;
+      /**
+       * Syncing
+       * @default false
+       */
+      syncing?: boolean;
+      /**
+       * Skipped
+       * @default 0
+       */
+      skipped?: number;
     };
     /** Manager */
     Manager: {
@@ -1287,6 +1339,22 @@ export interface components {
        */
       kind: "personal" | "agency";
     };
+    /** SkippedPage */
+    SkippedPage: {
+      /** Threads */
+      threads: components["schemas"]["SkippedThread"][];
+      /** Before */
+      before?: number | null;
+    };
+    /** SkippedThread */
+    SkippedThread: {
+      /** Id */
+      id: number;
+      /** Subject */
+      subject: string;
+      /** Sender */
+      sender: string;
+    };
     /** Suggestion */
     Suggestion: {
       value: components["schemas"]["Value"] | null;
@@ -1663,6 +1731,17 @@ export interface operations {
       };
     };
   };
+  /** Progress */
+  progress_api_gmail_progress_get: {
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["MailboxInfo"];
+        };
+      };
+    };
+  };
   /** Connect */
   connect_api_gmail_connect_post: {
     responses: {
@@ -1702,6 +1781,50 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": components["schemas"]["Intake"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Result"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Skipped */
+  skipped_api_gmail_skipped__before__get: {
+    parameters: {
+      path: {
+        before: number;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["SkippedPage"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Restore */
+  restore_api_gmail_skipped__item__import_post: {
+    parameters: {
+      path: {
+        item: number;
       };
     };
     responses: {

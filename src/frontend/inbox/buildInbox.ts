@@ -92,6 +92,7 @@ export function inbox(
       kind: inquiryType,
       risk,
       flagged,
+      needsReview: message.status === "Needs review" && (edit.lifecycle ?? "New") === "New" && !edit.creatorId,
       ...workflow({ edit, creator, brand, kind, flagged }, solo, independent),
       ...(delivery?.status
         ? {

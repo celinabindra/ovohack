@@ -18,6 +18,7 @@ from backend.services.management_service import router as management
 from backend.services.graph import Services
 from backend.services.mailbox_service import router as gmail
 from backend.services.mail_service import router as files
+from backend.services.mail_sync import background_sync
 from backend.services.suggestion_service import router as suggestions
 
 
@@ -28,7 +29,8 @@ async def lifespan(app: FastAPI):
     services = Services(db.Database(settings))
     check_ready(services.identities)
     app.state.services = services
-    yield
+    with background_sync(services.mail):
+        yield
 
 
 app = FastAPI(title="ovohack", lifespan=lifespan, separate_input_output_schemas=False)

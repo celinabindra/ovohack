@@ -28,6 +28,7 @@ import { ColumnChooser, defaultColumns, extraColumns, InquiryList } from "./inbo
 import { inbox } from "./inbox/buildInbox";
 import {
   useWorkspaceData,
+  watchMailbox,
   saveEdit,
   setPanePreferences,
 } from "./services/workspaceStore";
@@ -144,6 +145,7 @@ function WorkspaceView() {
   const review = actionable.filter(
     (m) =>
       m.flagged ||
+      m.needsReview ||
       !m.creatorId ||
       m.edit.approval?.status === "requested" ||
       m.edit.approval?.by === "creator",
@@ -221,6 +223,12 @@ function WorkspaceView() {
   }
   const activeMail = useRef(mail?.id);
   activeMail.current = mail?.id;
+  useEffect(() => {
+    if (page !== "Inbox" || !data.remote.admin) return;
+    return watchMailbox(() => {
+      if (activeMail.current) setSelected(activeMail.current);
+    });
+  }, [page, paneKey, data.remote.admin]);
   function save(m: Inquiry, patch: Edit, message = "") {
     const queued = saveEdit(m.id, { expectedRevision: m.edit.revision ?? 0, ...patch }, solo, (next) => {
       if (activeMail.current !== m.id) return;

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { enqueue } from "./editQueue.ts";
-import { request } from "./apiClient.ts";
+import { enqueue, hasPending } from "./editQueue.ts";
+import { readWorkspace, request } from "./apiClient.ts";
 import type { WorkspaceData, PanePreferences, WorkspaceSession } from "../models/workspace.ts";
 import type { ConversationState, Edit } from "../models/inquiry.ts";
 import type { InquiryLayout } from "../models/templateConfiguration.ts";
@@ -38,6 +38,41 @@ function update(patch: Partial<WorkspaceSession>) {
   if (!current) return;
   current = { ...current, ...patch };
   listeners.forEach((listener) => listener());
+}
+
+export function watchMailbox(preserveSelection: () => void) {
+  let active = true;
+  let synced = "";
+  let checking = false;
+  const idle = () => active && !document.hidden && !hasPending() &&
+    !document.querySelector("dialog[open], .editorPanel") &&
+    !document.activeElement?.closest("input, textarea, [contenteditable=true]");
+  async function check() {
+    const before = current;
+    if (!before || checking || !idle()) return;
+    checking = true;
+    try {
+      const { lastSync } = await request("/api/gmail/progress", "get");
+      if (!lastSync || lastSync === synced || current !== before || !idle()) return;
+      const data = await readWorkspace();
+      if (current !== before || data.remote.accountKey !== before.remote.accountKey || !idle()) return;
+      synced = lastSync;
+      preserveSelection();
+      update({ messages: data.messages, edits: data.edits });
+    } catch {
+      // Keep the last saved inbox visible and retry on the next poll.
+    } finally {
+      checking = false;
+    }
+  }
+  void check();
+  const timer = setInterval(check, 30000);
+  document.addEventListener("visibilitychange", check);
+  return () => {
+    active = false;
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", check);
+  };
 }
 
 export function setInquiryLayout(layout: InquiryLayout) {

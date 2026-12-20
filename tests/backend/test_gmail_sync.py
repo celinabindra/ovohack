@@ -69,7 +69,7 @@ def test_expired_history_rescans_and_label_change_preserves_existing_threads(des
     assert not desk.client.get("/api/gmail/status").json()["lastSync"]
     desk.google.calls.clear()
     assert desk.sync() == "Synced 2 new messages."
-    assert ("threads", {"labelIds": ["INBOX"]}) in desk.google.calls
+    assert ("threads", {"labelIds": ["INBOX"], "q": ["newer_than:30d"]}) in desk.google.calls
     assert all(resource != "history" for resource, _ in desk.google.calls)
     assert len(desk.client.get("/api/messages").json()) == 2
 

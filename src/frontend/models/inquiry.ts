@@ -71,6 +71,7 @@ export type Inquiry = WorkflowDecision & Pick<Schema["Message"],
   date: string;
   risk?: string;
   flagged: boolean;
+  needsReview: boolean;
   minimum?: number;
   minimumCurrency: string;
   rightsConflict: boolean;

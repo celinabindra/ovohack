@@ -1,4 +1,4 @@
-"""Only explicit inbox suggestion requests cross the Adaption boundary."""
+"""Adaption for on-demand suggestions and owner-enabled inbox sorting."""
 import json
 
 from fastapi import HTTPException

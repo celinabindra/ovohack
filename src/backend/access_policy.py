@@ -11,8 +11,10 @@ class AccessPolicy:
 
     def authenticate(self, request):
         identity = self.sessions.current(request)
+        return self.resolve(identity, request.headers.get("x-workspace"))
+
+    def resolve(self, identity, selected):
         uid = identity["id"]
-        selected = request.headers.get("x-workspace")
         if not selected:
             owned = self.db.one("SELECT id FROM workspaces WHERE owner=?", uid)
             if not owned:

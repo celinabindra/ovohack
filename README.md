@@ -48,6 +48,11 @@ configure terms or optionally connect Gmail. Manual inquiries support
 drafts and approvals. Sending requires an authorized Gmail thread and
 explicit confirmation of an approved reply.
 
+Under **Settings → My account**, choose **Entire inbox** for the last 30 days
+or a Gmail label for selected conversations. Save your sync preference.
+[Mailbox sync](docs/integration.md#gmail) supports automatic checks every five
+minutes, optional AI sorting and recovery of skipped conversations.
+
 ## Optional inbox suggestions
 
 Use **Suggest** next to Type to choose from your workspace's current inquiry

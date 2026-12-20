@@ -3,6 +3,7 @@ import json
 import secrets
 import sqlite3
 import time
+from importlib.util import find_spec
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
@@ -11,8 +12,9 @@ from cryptography.fernet import Fernet, InvalidToken
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
+from backend.config import AdaptionSettings
 from backend.gmail import api
-from backend.models.identity import Authorization, Intake, MailboxInfo, Result
+from backend.models.identity import Authorization, Intake, MailboxInfo, Result, SkippedPage
 from .auth_service import digest, google_authorization
 
 router = APIRouter(prefix="/api/gmail")
@@ -88,7 +90,8 @@ class MailboxService:
         with self.db.connect() as conn:
             try:
                 saved = conn.execute("""INSERT INTO mailboxes(workspace,address,secret) VALUES(?,?,?)
-                    ON CONFLICT(workspace) DO UPDATE SET secret=excluded.secret WHERE address=excluded.address""",
+                    ON CONFLICT(workspace) DO UPDATE SET secret=excluded.secret,sync_error='',
+                        sync_token=NULL,sync_until=0,next_sync=0 WHERE address=excluded.address""",
                     (record["workspace"], email, secret))
             except sqlite3.IntegrityError as exc:
                 raise HTTPException(409, "Mailbox already connected to another workspace.") from exc
@@ -116,12 +119,19 @@ class MailboxService:
             config.update(thread=message["threadId"], original=message["original"])
         return config
 
-    def status(self, user):
+    def status(self, user, *, local=False):
         self.access.require_admin(user)
         row = self.binding(user.workspace)
         result = MailboxInfo(connected=bool(row), configured=self.configured)
         if row:
             result.email, result.label, result.lastSync = row["address"], row["label"], row["synced"] or ""
+            result.automatic, result.aiSort = bool(row["automatic"]), bool(row["ai_sort"])
+            result.aiAvailable = bool(AdaptionSettings().adaption_api_key and find_spec("adaption"))
+            result.syncing = row["sync_until"] > time.time()
+            result.syncError = row["sync_error"]
+            result.skipped = self.db.one("SELECT count(*) FROM skipped_threads WHERE workspace=?", user.workspace)[0]
+            if local:
+                return result
             try:
                 labels = api(self.config(user.workspace), "labels")["labels"]
                 result.labels = {label["id"]: label["name"] for label in labels
@@ -130,15 +140,20 @@ class MailboxService:
                 result.error = exc.detail
         return result
 
-    def intake(self, user, label):
-        status = self.status(user)
-        if label not in status.labels:
+    def intake(self, user, body):
+        status = self.status(user, local=True)
+        if body.label != status.label and body.label not in self.status(user).labels:
             raise HTTPException(422, "Choose a Gmail label or Inbox.")
+        if body.aiSort and (body.label != "INBOX" or not status.aiAvailable):
+            raise HTTPException(422, "AI sorting requires Entire inbox and a configured Adaption server.")
         with self.db.connect() as conn:
-            conn.execute("""UPDATE mailboxes SET label=?,cursor=NULL,synced=NULL
-                            WHERE workspace=? AND address=? AND label<>?""",
-                         (label, user.workspace, status.email, label))
-        return Result(message="Source saved. Sync to import matching conversations.")
+            saved = conn.execute("""UPDATE mailboxes SET label=?,automatic=?,ai_sort=?,
+                cursor=CASE WHEN label=? THEN cursor END, synced=CASE WHEN label=? THEN synced END,
+                next_sync=0,sync_error='',sync_until=0,sync_token=NULL WHERE workspace=? AND address=?""",
+                (body.label, body.automatic, body.aiSort, body.label, body.label, user.workspace, status.email))
+            if not saved.rowcount:
+                raise HTTPException(409, "Mailbox changed. Refresh Settings.")
+        return Result(message="Automatic sync enabled." if body.automatic else "Source saved. Sync Gmail to import.")
 
     def disconnect(self, user):
         self.access.require_admin(user)
@@ -158,6 +173,11 @@ class MailboxService:
 @router.get("/status")
 def status(request: Request) -> MailboxInfo:
     return request.app.state.services.connections.status(request.state.user)
+
+
+@router.get("/progress")
+def progress(request: Request) -> MailboxInfo:
+    return request.app.state.services.connections.status(request.state.user, local=True)
 
 
 @router.post("/connect")
@@ -186,7 +206,17 @@ def callback(request: Request, state: str, code: str = "") -> RedirectResponse:
 
 @router.put("/intake")
 def intake(request: Request, body: Intake) -> Result:
-    return request.app.state.services.connections.intake(request.state.user, body.label)
+    return request.app.state.services.connections.intake(request.state.user, body)
+
+
+@router.get("/skipped/{before}")
+def skipped(request: Request, before: int) -> SkippedPage:
+    return request.app.state.services.mail.skipped(request.state.user, before)
+
+
+@router.post("/skipped/{item}/import")
+def restore(request: Request, item: int) -> Result:
+    return request.app.state.services.mail.restore(request.state.user, item)
 
 
 @router.post("/sync")

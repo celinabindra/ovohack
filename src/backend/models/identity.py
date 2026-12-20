@@ -86,6 +86,8 @@ class Grant(Strict):
 
 class Intake(Strict):
     label: str = Field(min_length=1, max_length=200)
+    automatic: bool = False
+    aiSort: bool = False
 
 
 class MailboxInfo(Strict):
@@ -96,6 +98,23 @@ class MailboxInfo(Strict):
     labels: dict[str, str] = Field(default_factory=dict)
     configured: bool
     error: str = ""
+    automatic: bool = False
+    aiSort: bool = False
+    aiAvailable: bool = False
+    syncError: str = ""
+    syncing: bool = False
+    skipped: int = 0
+
+
+class SkippedThread(Strict):
+    id: int
+    subject: str
+    sender: str
+
+
+class SkippedPage(Strict):
+    threads: list[SkippedThread]
+    before: int | None = None
 
 
 class Authorization(Strict):

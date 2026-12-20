@@ -135,7 +135,8 @@ function cell(m: Inquiry, key: string) {
 }
 
 function Signals({ m }: { m: Inquiry }) {
-  return m.flagged && <span className="mailFlag warning">Sender flagged</span>;
+  if (m.flagged) return <span className="mailFlag warning">Sender flagged</span>;
+  return m.needsReview && m.status === "Action needed" && <span className="mailFlag">Needs review</span>;
 }
 
 export function InquiryList({ list, columns, extra, selected, showCreator, table, choose, save }: Props) {
