@@ -21,6 +21,7 @@ const output = [
   'export const stages = ' + choices("DealStage") + ' as const;',
   'export const reasons = ' + choices("Closure") + ' as const;',
   'export const standardDefaults: Schema["TermDefaults"] = ' + JSON.stringify(defaults("inquiry").defaults) + ';',
+  'export const currencies: string[] = ' + JSON.stringify(Object.keys(defaults("currencies"))) + ';',
   'export const legacyOfferKey = ' + JSON.stringify(defaults("terms").fields.find((f) => f.isOffer)?.key) + ';',
   "",
 ].join("\n");

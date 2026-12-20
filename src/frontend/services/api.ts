@@ -37,7 +37,7 @@ export async function request<P extends keyof paths, M extends keyof paths[P] & 
       typeof detail === "string"
         ? detail
         : (detail?.message ?? "Workspace unavailable. Check your server or credentials.");
-    if (response.status === 409) throw new Conflict("Conflict. " + message);
+    if (response.status === 409 || response.status === 422) throw new Conflict("Conflict. " + message);
     throw Error(message);
   }
   return result;
@@ -60,6 +60,7 @@ export async function readWorkspace() {
   };
   return {
     remote,
+    preferences: page.preferences,
     layout: page.layout,
     profiles: page.profiles,
     edits: page.edits,
@@ -71,7 +72,7 @@ export async function readWorkspace() {
   };
 }
 
-type Job = { id: string; patch: Schema["EditPatch"] };
+type Job = { id: string; patch: Schema["EditPatch"]; saved: (receipt: Schema["Receipt"]) => void };
 const pending: Job[] = [];
 let writing = false;
 let failed = "";
@@ -172,10 +173,10 @@ export function abandon() {
   notify();
   return true;
 }
-export function enqueue(id: string, patch: Schema["EditPatch"]) {
+export function enqueue(id: string, patch: Schema["EditPatch"], saved: Job["saved"]) {
   if ("draft" in patch && !patch.draft) patch = { ...patch, action: "discard" };
   if ("riskReviewedBy" in patch && !patch.riskReviewedBy) patch = { ...patch, riskReviewedBy: "" };
-  pending.push({ id, patch });
+  pending.push({ id, patch, saved });
   notify();
   void flush();
 }
@@ -186,7 +187,7 @@ export async function flush(retry = false) {
   notify();
   try {
     while (pending.length) {
-      const { id, patch } = pending[0];
+      const { id, patch, saved } = pending[0];
       const result = await request(
         "/api/messages/{message_id}/edit",
         "patch", {message_id: id},
@@ -195,6 +196,7 @@ export async function flush(retry = false) {
       if (result.revision !== patch.expectedRevision! + 1)
         throw Error("Unexpected saved revision. Reload the inquiry.");
       pending.shift();
+      saved(result);
     }
   } catch (error) {
     conflicted = error instanceof Conflict;

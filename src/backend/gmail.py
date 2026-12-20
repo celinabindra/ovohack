@@ -29,21 +29,6 @@ def binding(workspace, uid):
     return json.loads(os.getenv("OVOHACK_GMAIL", "{}")).get(workspace, {}).get(uid)
 
 
-def assigned_binding(workspace, uid, creator):
-    """Expose the same mailbox to the inbox and to delivery."""
-    config = binding(workspace, uid)
-    address = creator.get("address") if creator else None
-    if not address or not config or address.casefold() != config.get("mailbox", "").casefold():
-        return None
-    return config
-
-
-def enabled():
-    return os.getenv("OVOHACK_DELIVERY") == "gmail" and bool(
-        json.loads(os.getenv("OVOHACK_ACCOUNTS", "{}"))
-    )
-
-
 def api(config, path, body=None):
     request = Request(
         "https://gmail.googleapis.com/gmail/v1/users/me/" + path,
@@ -68,30 +53,6 @@ def headers(part):
     return {h["name"].lower(): h["value"] for h in part["payload"]["headers"]}
 
 
-def thread(config, message):
-    if (
-        api(config, "profile")["emailAddress"].casefold()
-        != config["mailbox"].casefold()
-    ):
-        raise HTTPException(409, "Mailbox identity mismatch")
-    messages = api(
-        config, "threads/" + quote(config["thread"], safe="") + "?format=full"
-    )["messages"]
-    start = next(
-        (i for i, m in enumerate(messages) if m["id"] == config["original"]), None
-    )
-    if start is None:
-        raise HTTPException(409, "Original message is missing")
-    root = headers(messages[start])
-    if (
-        parseaddr(root["from"])[1].casefold() != message["address"].casefold()
-        or root["subject"] != message["subject"]
-        or "message-id" not in root
-    ):
-        raise HTTPException(409, "Original message does not match this inquiry")
-    return messages[start:]
-
-
 def body(payload):
     if payload.get("filename"):
         return ""
@@ -103,77 +64,6 @@ def body(payload):
             .strip()
         )
     return "\n".join(filter(None, (body(p) for p in payload.get("parts", []))))
-
-
-def incoming(parts, message, state):
-    seen = {m["id"] for m in state.get("inbound", [])}
-    for part in parts[1:]:
-        if (
-            "SENT" in part["labelIds"]
-            or "DRAFT" in part["labelIds"]
-            or part["id"] in seen
-        ):
-            continue
-        envelope = headers(part)
-        if parseaddr(envelope["from"])[1].casefold() != message["address"].casefold():
-            raise HTTPException(
-                409, "Thread sender changed. Inspect the mailbox before replying."
-            )
-        text = body(part["payload"])
-        if not text:
-            raise HTTPException(
-                409, "Open this message in Gmail. Plain text is unavailable."
-            )
-        yield {
-            "id": part["id"],
-            "message": text,
-            "recipient": envelope.get("to", ""),
-            "cc": envelope.get("cc", ""),
-            "sentAt": datetime.fromtimestamp(
-                int(part["internalDate"]) / 1000, UTC
-            ).isoformat(),
-        }
-
-
-def prepare(item, subject, parts, identifier):
-    mail = EmailMessage()
-    for key in ("from", "to", "cc", "bcc"):
-        if item.get(key):
-            mail[key.title()] = item[key]
-    mail["Subject"] = subject
-    mail["Message-ID"] = identifier
-    refs = [
-        headers(m)["message-id"]
-        for m in parts
-        if "message-id" in headers(m) and "DRAFT" not in m["labelIds"]
-    ]
-    mail["In-Reply-To"] = refs[-1]
-    mail["References"] = " ".join(refs)
-    mail.set_content(item["text"])
-    if item.get("html"):
-        mail.add_alternative(item["html"], subtype="html")
-    return base64.urlsafe_b64encode(mail.as_bytes()).decode("ascii")
-
-
-def deliver(config, raw):
-    return api(config, "messages/send", {"threadId": config["thread"], "raw": raw})[
-        "id"
-    ]
-
-
-def lookup(config, identifier):
-    result = api(
-        config,
-        "messages?q=" + quote("in:sent rfc822msgid:" + identifier.strip("<>"), safe=""),
-    )
-    return next(
-        (
-            m["id"]
-            for m in result.get("messages", [])
-            if m["threadId"] == config["thread"]
-        ),
-        None,
-    )
 
 
 # Read-only mailbox connected by scripts/gmail_connect.py.
@@ -273,14 +163,14 @@ def _brand(email: dict) -> str:
     return domain.replace("-", " ").title() or email["sender"] or "Unknown brand"
 
 
-def to_inbox_message(email: dict) -> dict:
+def to_inbox_message(email: dict, roster=team) -> dict:
     """Build an inbox record. AI analysis fills in the deal details later."""
     rule = check_email(email["address"], email["subject"], email["message"])
     fee = MONEY.search(email["message"])
     amount = None
     if fee:
         amount = float(fee.group(1).replace(",", "")) * (1000 if fee.group(2) else 1)
-    creator = team.assign(email.get("to", ""), email["subject"], email["message"])
+    creator = roster.assign(email.get("to", ""), email["subject"], email["message"])
     record = {
         "id": f"gmail-{email['gmail_id']}",
         "source": "gmail",
@@ -309,31 +199,164 @@ def to_inbox_message(email: dict) -> dict:
     return record
 
 
-def sync(service=None, query: str = DEFAULT_QUERY, max_results: int = 20, refresh: bool = False) -> dict:
-    """Copy recent Gmail messages into the database. Safe to run repeatedly.
+class GmailAdapter:
+    """Mailbox operations shared by import, inquiry display and delivery."""
 
-    Emails already analyzed are skipped unless refresh=True, which re-imports them.
-    """
-    service = service or build_service()
-    listing = service.users().messages().list(userId="me", q=query, maxResults=max_results).execute()
-    db.init_db()
-    records, skipped = [], 0
-    for item in listing.get("messages", []):
-        existing = db.get_message(f"gmail-{item['id']}")
-        if existing and existing.get("analyzed") and not refresh:
-            skipped += 1  # keep the AI analysis from an earlier sync
-            continue
-        full = service.users().messages().get(userId="me", id=item["id"], format="full").execute()
-        records.append(to_inbox_message(parse_message(full)))
-    db.upsert_messages(records)
-    return {"imported": len(records), "skipped": skipped, "ids": [r["id"] for r in records], "query": query}
+    Rejected = Rejected
+    GmailNotConnected = GmailNotConnected
+
+    def __init__(self, database: db.Database, roster: team.RosterService):
+        self.database = database
+        self.roster = roster
+
+    @staticmethod
+    def enabled():
+        return os.getenv("OVOHACK_DELIVERY") == "gmail" and bool(
+            json.loads(os.getenv("OVOHACK_ACCOUNTS", "{}"))
+        )
+
+    @staticmethod
+    def thread(config, message):
+        if (
+            api(config, "profile")["emailAddress"].casefold()
+            != config["mailbox"].casefold()
+        ):
+            raise HTTPException(409, "Mailbox identity mismatch")
+        messages = api(
+            config, "threads/" + quote(config["thread"], safe="") + "?format=full"
+        )["messages"]
+        start = next(
+            (i for i, m in enumerate(messages) if m["id"] == config["original"]), None
+        )
+        if start is None:
+            raise HTTPException(409, "Original message is missing")
+        root = headers(messages[start])
+        if (
+            parseaddr(root["from"])[1].casefold() != message["address"].casefold()
+            or root["subject"] != message["subject"]
+            or "message-id" not in root
+        ):
+            raise HTTPException(409, "Original message does not match this inquiry")
+        return messages[start:]
+
+    @staticmethod
+    def incoming(parts, message, state):
+        seen = {m["id"] for m in state.get("inbound", [])}
+        for part in parts[1:]:
+            if (
+                "SENT" in part["labelIds"]
+                or "DRAFT" in part["labelIds"]
+                or part["id"] in seen
+            ):
+                continue
+            envelope = headers(part)
+            if parseaddr(envelope["from"])[1].casefold() != message["address"].casefold():
+                raise HTTPException(
+                    409, "Thread sender changed. Inspect the mailbox before replying."
+                )
+            text = body(part["payload"])
+            if not text:
+                raise HTTPException(
+                    409, "Open this message in Gmail. Plain text is unavailable."
+                )
+            yield {
+                "id": part["id"],
+                "message": text,
+                "recipient": envelope.get("to", ""),
+                "cc": envelope.get("cc", ""),
+                "sentAt": datetime.fromtimestamp(
+                    int(part["internalDate"]) / 1000, UTC
+                ).isoformat(),
+            }
+
+    @staticmethod
+    def prepare(item, subject, parts, identifier):
+        mail = EmailMessage()
+        for key in ("from", "to", "cc", "bcc"):
+            if item.get(key):
+                mail[key.title()] = item[key]
+        mail["Subject"] = subject
+        mail["Message-ID"] = identifier
+        refs = [
+            headers(m)["message-id"]
+            for m in parts
+            if "message-id" in headers(m) and "DRAFT" not in m["labelIds"]
+        ]
+        mail["In-Reply-To"] = refs[-1]
+        mail["References"] = " ".join(refs)
+        mail.set_content(item["text"])
+        if item.get("html"):
+            mail.add_alternative(item["html"], subtype="html")
+        return base64.urlsafe_b64encode(mail.as_bytes()).decode("ascii")
+
+    @staticmethod
+    def deliver(config, raw):
+        return api(config, "messages/send", {"threadId": config["thread"], "raw": raw})[
+            "id"
+        ]
+
+    @staticmethod
+    def lookup(config, identifier):
+        result = api(
+            config,
+            "messages?q=" + quote("in:sent rfc822msgid:" + identifier.strip("<>"), safe=""),
+        )
+        return next(
+            (
+                m["id"]
+                for m in result.get("messages", [])
+                if m["threadId"] == config["thread"]
+            ),
+            None,
+        )
+
+    @staticmethod
+    def status(token_file: Path = TOKEN_FILE) -> dict:
+        if not token_file.exists():
+            return {"connected": False, "email": None}
+        try:
+            profile = build_service(load_credentials(token_file)).users().getProfile(userId="me").execute()
+        except Exception as error:  # expired or revoked sign-in
+            return {"connected": False, "email": None, "error": str(error)}
+        return {"connected": True, "email": profile.get("emailAddress")}
+
+    @staticmethod
+    def assigned_binding(workspace, uid, creator):
+        """Expose the same mailbox to the inbox and to delivery."""
+        config = binding(workspace, uid)
+        address = creator.get("address") if creator else None
+        if not address or not config or address.casefold() != config.get("mailbox", "").casefold():
+            return None
+        return config
+
+    def sync(self, import_messages, service=None, query=DEFAULT_QUERY, max_results=20, refresh=False) -> dict:
+        """Copy recent Gmail messages into the database. Safe to run repeatedly.
+
+        Emails already analyzed are skipped unless refresh=True, which re-imports them.
+        """
+        service = service or build_service()
+        listing = service.users().messages().list(userId="me", q=query, maxResults=max_results).execute()
+        records, skipped = [], 0
+        for item in listing.get("messages", []):
+            existing = self.database.get_message(f"gmail-{item['id']}")
+            if existing and existing.get("analyzed") and not refresh:
+                skipped += 1  # keep the AI analysis from an earlier sync
+                continue
+            full = service.users().messages().get(userId="me", id=item["id"], format="full").execute()
+            records.append(to_inbox_message(parse_message(full), self.roster))
+        import_messages(records)
+        return {"imported": len(records), "skipped": skipped, "ids": [r["id"] for r in records], "query": query}
 
 
-def status(token_file: Path = TOKEN_FILE) -> dict:
-    if not token_file.exists():
-        return {"connected": False, "email": None}
-    try:
-        profile = build_service(load_credentials(token_file)).users().getProfile(userId="me").execute()
-    except Exception as error:  # expired or revoked sign-in
-        return {"connected": False, "email": None, "error": str(error)}
-    return {"connected": True, "email": profile.get("emailAddress")}
+def sync(service=None, query=DEFAULT_QUERY, max_results=20, refresh=False):
+    """Standalone import for callers outside FastAPI."""
+    from .services import Services
+
+    services = Services(db.database)
+    services.database.init_db()
+    return services.mailbox.sync(services.inquiries.import_messages, service, query, max_results, refresh)
+
+
+# Public helpers used by standalone Gmail tooling.
+status = GmailAdapter.status
+enabled = GmailAdapter.enabled

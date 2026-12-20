@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { enqueue, type WorkspaceData } from "./api.ts";
-import { projectEdit } from "../inbox/projectEdit.ts";
-import type { Edit, InquiryLayout } from "../inbox/model";
+import { enqueue, request, type WorkspaceData } from "./api.ts";
+import type { ConversationState, Edit, InquiryLayout } from "../inbox/model";
 import type { PanePreferences } from "../inbox/panes";
 
 export { inbox } from "../inbox/inbox.ts";
@@ -10,8 +9,12 @@ type Session = WorkspaceData & { panePreferences: Record<string, PanePreferences
 let current: Session | undefined;
 
 export function connectWorkspace(data: WorkspaceData) {
-  const previous = current?.remote.accountKey === data.remote.accountKey ? current : undefined;
-  current = { ...data, assistant: previous?.assistant ?? true, panePreferences: previous?.panePreferences ?? {} };
+  const panes = data.preferences?.panes;
+  current = {
+    ...data,
+    assistant: data.preferences?.assistant ?? true,
+    panePreferences: panes ? { [data.remote.accountKey]: panes } : {},
+  };
   update({});
 }
 
@@ -42,21 +45,54 @@ function update(patch: Partial<Session>) {
 export function setInquiryLayout(layout: InquiryLayout) {
   update({ layout });
 }
-export function setPanePreferences(key: string, preferences: PanePreferences) {
-  update({ panePreferences: { ...current?.panePreferences, [key]: preferences } });
-}
-export function setAssistant(assistant: boolean) {
-  update({ assistant });
+let saving = Promise.resolve();
+function persistPreferences(report: (message: string) => void) {
+  if (!current) return;
+  const { assistant, remote, panePreferences } = current;
+  const panes = panePreferences[remote.accountKey];
+  saving = saving.then(async () => {
+    if (current?.remote.accountKey !== remote.accountKey) return;
+    await request("/api/preferences", "put", { assistant, panes });
+  }).catch(() => report("Preferences could not be saved."));
 }
 
-export function saveEdit(id: string, patch: Edit, solo: boolean) {
+export function setPanePreferences(key: string, preferences: PanePreferences, report: (message: string) => void) {
+  update({ panePreferences: { [key]: preferences } });
+  persistPreferences(report);
+}
+export function setAssistant(assistant: boolean, report: (message: string) => void) {
+  update({ assistant });
+  persistPreferences(report);
+}
+
+export function saveEdit(id: string, patch: Edit, solo: boolean, saved?: (state: ConversationState) => void) {
   if (!current || current.remote.solo !== solo) throw Error("Workspace changed. Reload the inquiry.");
   const previous = current.edits[id] ?? {};
+  const expectedRevision = previous.revision ?? 0;
+  if (patch.expectedRevision !== undefined && patch.expectedRevision !== expectedRevision) return false;
+  if (patch.action === "checkpoint" && previous.checkpoint) return false;
+  const key = current.remote.accountKey;
+  const related = patch.duplicateOf ?? (patch.action === "reopen" ? previous.duplicateOf : undefined);
+  const relatedRevision = related ? current.edits[related]?.revision ?? 0 : undefined;
   const commandId = patch.commandId ?? crypto.randomUUID();
-  const result = projectEdit(current, id, { ...patch, commandId });
-  if (!result) return previous;
-  const { changes, relatedRevision } = result;
-  enqueue(id, { ...patch, commandId, expectedRevision: previous.revision ?? 0, relatedRevision });
-  update({ edits: changes });
-  return changes[id];
+
+  // Reserve queued revisions and keep the composer responsive while the server saves.
+  const edits = { ...current.edits };
+  edits[id] = { ...previous, revision: expectedRevision + 1 };
+  if ("draft" in patch) {
+    edits[id].draft = patch.draft;
+    delete edits[id].checkpoint;
+  }
+  if (related) edits[related] = { ...edits[related], revision: relatedRevision! + 1 };
+  update({ edits });
+  enqueue(id, { ...patch, commandId, expectedRevision, relatedRevision }, (receipt) => {
+    if (!current || current.remote.accountKey !== key || !receipt.edits) return;
+    const merged = { ...current.edits };
+    for (const [uid, state] of Object.entries(receipt.edits)) {
+      if ((merged[uid]?.revision ?? 0) <= (state.revision ?? 0)) merged[uid] = state;
+    }
+    update({ edits: merged });
+    saved?.(merged[id]);
+  });
+  return true;
 }

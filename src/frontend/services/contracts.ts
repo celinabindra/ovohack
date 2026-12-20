@@ -109,6 +109,14 @@ export interface paths {
      */
     post: operations["add_email_api_emails_post"];
   };
+  "/api/preferences": {
+    /** Preferences */
+    put: operations["preferences_api_preferences_put"];
+  };
+  "/api/creators/{creator_id}": {
+    /** Save Profile */
+    put: operations["save_profile_api_creators__creator_id__put"];
+  };
 }
 
 export type webhooks = Record<string, never>;
@@ -778,6 +786,20 @@ export interface components {
       /** Retired */
       retired?: boolean;
     };
+    /** Panes */
+    Panes: {
+      defaults: components["schemas"]["Widths"];
+      current: components["schemas"]["Widths"];
+    };
+    /** Preferences */
+    Preferences: {
+      /**
+       * Assistant
+       * @default true
+       */
+      assistant?: boolean;
+      panes?: components["schemas"]["Panes"];
+    };
     /** Preview */
     Preview: {
       template: components["schemas"]["Template"];
@@ -794,6 +816,23 @@ export interface components {
         [key: string]: string[];
       };
     };
+    /** ProfileUpdate */
+    ProfileUpdate: {
+      /** Name */
+      name: string;
+      /** Address */
+      address: string;
+      /** Minimum */
+      minimum: number;
+      /** Minimumcurrency */
+      minimumCurrency: string;
+      /** Tone */
+      tone: string;
+      /** Organiconly */
+      organicOnly: boolean;
+      /** Approvalrequired */
+      approvalRequired: boolean;
+    };
     /** Publish */
     Publish: {
       /** Preview */
@@ -807,6 +846,10 @@ export interface components {
       revision: number;
       /** Replay */
       replay?: boolean;
+      /** Edits */
+      edits?: {
+        [key: string]: components["schemas"]["ConversationState"];
+      };
     };
     /** Received */
     Received: {
@@ -1119,8 +1162,16 @@ export interface components {
       /** Star */
       star?: boolean;
     };
+    /** Widths */
+    Widths: {
+      /** List */
+      list?: number;
+      /** Details */
+      details?: number;
+    };
     /** Workspace */
     Workspace: {
+      preferences?: components["schemas"]["Preferences"];
       account: components["schemas"]["Account"];
       /** Handler */
       handler?: string | null;
@@ -1595,10 +1646,60 @@ export interface operations {
       };
     };
   };
+  /** Preferences */
+  preferences_api_preferences_put: {
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Preferences"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Preferences"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  /** Save Profile */
+  save_profile_api_creators__creator_id__put: {
+    parameters: {
+      path: {
+        creator_id: string;
+      };
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProfileUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        content: {
+          "application/json": components["schemas"]["Creator"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
 }
 export type Schema = components["schemas"];
 export const types = ["short_text","long_text","number","money","percentage","date","duration","single_select","multi_select","boolean","url","group"] as const;
 export const stages = ["Proposed","Negotiating","Confirmed","Delivered","Paid","Declined"] as const;
 export const reasons = ["Completed","Declined","No response","Duplicate","Cancelled","No further action"] as const;
 export const standardDefaults: Schema["TermDefaults"] = {"currency":"USD","durationUnit":"days"};
+export const currencies: string[] = ["AED","AFN","ALL","AMD","ANG","AOA","ARS","AUD","AWG","AZN","BAM","BBD","BDT","BGN","BHD","BIF","BMD","BND","BOB","BRL","BSD","BTN","BWP","BYN","BZD","CAD","CDF","CHF","CLP","CNY","COP","CRC","CUC","CUP","CVE","CZK","DJF","DKK","DOP","DZD","EGP","ERN","ETB","EUR","FJD","FKP","GBP","GEL","GHS","GIP","GMD","GNF","GTQ","GYD","HKD","HNL","HRK","HTG","HUF","IDR","ILS","INR","IQD","IRR","ISK","JMD","JOD","JPY","KES","KGS","KHR","KMF","KPW","KRW","KWD","KYD","KZT","LAK","LBP","LKR","LRD","LSL","LYD","MAD","MDL","MGA","MKD","MMK","MNT","MOP","MRU","MUR","MVR","MWK","MXN","MYR","MZN","NAD","NGN","NIO","NOK","NPR","NZD","OMR","PAB","PEN","PGK","PHP","PKR","PLN","PYG","QAR","RON","RSD","RUB","RWF","SAR","SBD","SCR","SDG","SEK","SGD","SHP","SLE","SLL","SOS","SRD","SSP","STN","SVC","SYP","SZL","THB","TJS","TMT","TND","TOP","TRY","TTD","TWD","TZS","UAH","UGX","USD","UYU","UZS","VES","VND","VUV","WST","XAF","XCD","XCG","XDR","XOF","XPF","XSU","YER","ZAR","ZMW","ZWG","ZWL"];
 export const legacyOfferKey = "base_fee";

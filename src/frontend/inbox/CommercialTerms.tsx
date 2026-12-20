@@ -3,7 +3,7 @@ import { CircleMinus, Plus } from "lucide-react";
 import { useWorkspaceData } from "../services/workspace";
 import { FieldInput } from "./FieldInput";
 import { emptyValue, initialValue, prepareTerm, valid, type Field, type Value, type TermDefaults } from "./fields";
-import { activeFields, currentTerms, revise, termText, type Term, type TermsCommand } from "./terms";
+import { activeFields, currentTerms, termText, type Term, type TermsCommand } from "./terms";
 import { deliveryPending, type Inquiry, type Edit } from "./model";
 
 type Props = { m: Inquiry; save: (edit: Edit, message?: string) => boolean | void };
@@ -73,12 +73,6 @@ function TermRow({
       state: value === undefined ? "unknown" : "known",
       value,
     });
-    try {
-      revise(m.commercial, terms, "", [], undefined, m.kind);
-    } catch (e) {
-      setError((e as Error).message);
-      return;
-    }
     if (save({ terms }) === false) setError("Unable to save. Check the inquiry and try again.");
     else if (!placeholders) discard();
   }

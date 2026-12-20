@@ -167,3 +167,9 @@ class InquiryRecord:
     state: dict[str, JsonValue]
     creator_id: str | None
     initial_terms: dict[str, JsonValue]
+
+
+class Receipt(Strict):
+    revision: int
+    replay: bool | MISSING = MISSING
+    edits: dict[str, ConversationState] | MISSING = MISSING

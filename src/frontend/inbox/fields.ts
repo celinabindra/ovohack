@@ -1,4 +1,4 @@
-import { legacyOfferKey, standardDefaults, types, type Schema } from "../services/contracts.ts";
+import { currencies, legacyOfferKey, standardDefaults, types, type Schema } from "../services/contracts.ts";
 
 export { standardDefaults, types };
 export type Field = Schema["TermField"];
@@ -17,7 +17,7 @@ export function offerField(fields: Field[]) {
   return fields.find((f) => !f.retired && f.type === "money" && (mapped ? f.isOffer : f.key === legacyOfferKey));
 }
 export const units = ["days", "weeks", "months", "years"];
-export const currencies = Intl.supportedValuesOf("currency");
+export { currencies };
 
 export function fieldCurrencies(f: Field) {
   if (f.allowCurrencyChanges === false) return [(f.defaultValue as Amount).currency];

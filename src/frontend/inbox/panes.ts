@@ -1,6 +1,7 @@
+import type { Schema } from "../services/contracts";
+
 export type Pane = "list" | "details";
-type Widths = Partial<Record<Pane, number>>;
-export type PanePreferences = { defaults: Widths; current: Widths };
+export type PanePreferences = Schema["Panes"];
 
 export const paneLimits = {
   list: { label: "Inquiry list", min: 280, max: 560 },

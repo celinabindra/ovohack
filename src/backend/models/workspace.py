@@ -1,4 +1,4 @@
-from pydantic import MISSING
+from pydantic import MISSING, Field
 
 from .account import Account
 from .common import Strict
@@ -13,7 +13,23 @@ class RecordRef(Strict):
     number: int
 
 
+class Widths(Strict):
+    list: int | MISSING = Field(default=MISSING, ge=280, le=560)
+    details: int | MISSING = Field(default=MISSING, ge=320, le=560)
+
+
+class Panes(Strict):
+    defaults: Widths
+    current: Widths
+
+
+class Preferences(Strict):
+    assistant: bool = True
+    panes: Panes | MISSING = MISSING
+
+
 class Workspace(Strict):
+    preferences: Preferences | MISSING = MISSING
     account: Account
     handler: str | None | MISSING = MISSING
     profiles: list[Creator]

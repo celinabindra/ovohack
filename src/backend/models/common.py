@@ -16,10 +16,5 @@ class Approval(Versioned):
     version: int = Field(ge=1)
 
 
-class Receipt(Strict):
-    revision: int
-    replay: bool | MISSING = MISSING
-
-
 class Health(Strict):
     status: Literal["ok"]
