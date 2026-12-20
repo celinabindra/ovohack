@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CircleMinus, Plus } from "lucide-react";
 import { FieldInput } from "./FieldInput";
+import { SuggestControl } from "./SuggestControl";
 import { useWorkspaceData } from "../services/workspaceStore";
 import { emptyValue, initialValue, prepareTerm, valid } from "./termFieldRules";
 import { activeFields, currentTerms, termText } from "./termValues";
@@ -60,7 +61,7 @@ function TermRow({
     setError("");
     setIssues({});
   }
-  function commit(input = draft) {
+  function commit(input = draft, source?: Term["source"] | null) {
     if (input === undefined) return;
     const { value, errors } = prepareTerm(field, input, entry.value);
     setIssues(errors);
@@ -75,13 +76,20 @@ function TermRow({
       status: "verified",
       state: value === undefined ? "unknown" : "known",
       value,
+      ...(source && { source }),
     });
     if (save({ terms }) === false) setError("Unable to save. Check the inquiry and try again.");
     else if (!placeholders) discard();
   }
+  const suggest = editable && draft === undefined && (
+    <SuggestControl m={m} field={field} accept={commit} />
+  );
   return (
     <div className={"termRow" + (field.type === "group" ? " nested" : "")}>
-      <span className="termLabel">{field.label}</span>
+      <span className="termLabel">
+        {field.label}
+        {field.type === "group" && suggest}
+      </span>
       <div
         className="termControl"
         ref={control}
@@ -123,6 +131,7 @@ function TermRow({
         ) : (
           termText(field, entry)
         )}
+        {field.type !== "group" && suggest}
         {error && <small role="alert">{error}</small>}
       </div>
       {canRecord(m) && (
@@ -255,7 +264,9 @@ export function CommercialTerms({ m, save }: Props) {
         )}
         {canCorrect(m) && unused.length > 0 && <AddTerm fields={unused} add={add} />}
       </div>
-      {!rows.length && <p>No terms added.</p>}
+      {!rows.length && (
+        <p>{canCorrect(m) ? "Add a term to enter a value or request a suggestion." : "No terms added."}</p>
+      )}
       {rows.map((field) => (
         <TermRow
           key={field.key}

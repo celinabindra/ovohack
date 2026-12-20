@@ -1,6 +1,7 @@
 import { MailboxAction } from "./MailboxAction";
 import { Addresses, clean, MessageBody } from "./EmailMessage";
 import { RecipientField } from "./RecipientField";
+import { ReplySuggestion } from "./ReplySuggestion";
 import { useLayoutEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import {
   Bold,
@@ -141,6 +142,18 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
       setBlank(value);
       if (m.edit.draft) save({ draft: undefined });
     }
+  }
+  function insertSuggestion(text: string) {
+    const body = editor.current;
+    if (!body || !editing || !m.canCompose) return;
+    if (body.innerText.trim()) body.append(document.createElement("br"), document.createElement("br"));
+    else body.replaceChildren();
+    text.split(/\r?\n/).forEach((line, index) => {
+      if (index) body.append(document.createElement("br"));
+      body.append(document.createTextNode(line));
+    });
+    update({ ...reply, text: body.innerText, html: clean(body.innerHTML) });
+    focus();
   }
   function reset() {
     setOpen(false);
@@ -335,6 +348,7 @@ export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<Ope
               />
               <div className="tools composeTools">
                 <FormatTools />
+                {m.canCompose && <ReplySuggestion m={m} append={active} insert={insertSuggestion} />}
               </div>
               <div className="tools sendTools">
                 <Button size="sm" disabled={!active} type="submit">
