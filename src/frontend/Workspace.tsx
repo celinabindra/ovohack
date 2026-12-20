@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { HeaderActions } from "./components/layout/AppHeader";
 import { Button, Avatar, Badge, Input, Select, Tabs } from "./components/ui";
+import { currencies, standardDefaults } from "./inbox/fields";
 import { RecordWorkspace } from "./components/layout/RecordWorkspace";
 import { MenuButton } from "./inbox/MenuButton";
 import { InboxClock } from "./inbox/MailTime";
@@ -642,6 +643,7 @@ function WorkspaceView({
                 const draft = preferenceDrafts[key];
                 const saved = {
                   minimum: String(p.minimum),
+                  minimumCurrency: p.minimumCurrency ?? standardDefaults.currency,
                   tone: p.tone,
                   organicOnly: p.organicOnly,
                   approvalRequired: p.approvalRequired,
@@ -690,16 +692,26 @@ function WorkspaceView({
                     <section>
                       <h3>Commercial preferences</h3>
                       <div className="preference">
-                        <span>Minimum rate ($)</span>
+                        <span>Minimum rate</span>
                         <Input
                           type="number"
                           name="minimum"
-                          label="Minimum rate ($)"
+                          label="Minimum rate"
                           min="0"
                           required
                           value={values.minimum}
                           onChange={(event) => change("minimum", event.target.value)}
                         />
+                      </div>
+                      <div className="preference">
+                        <span>Rate currency</span>
+                        <Select
+                          label="Rate currency"
+                          value={values.minimumCurrency}
+                          onChange={(event) => change("minimumCurrency", event.target.value)}
+                        >
+                          {currencies.map((code) => <option key={code}>{code}</option>)}
+                        </Select>
                       </div>
                       <label className="organic">
                         <input

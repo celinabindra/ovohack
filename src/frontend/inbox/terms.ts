@@ -1,5 +1,7 @@
 import {
   currencies,
+  offerField,
+  standardDefaults,
   describe,
   standard,
   valid,
@@ -115,7 +117,8 @@ export function suggestedValues(
     };
   };
   if (a) {
-    suggest("base_fee", a.fee, parseFee(a.fee));
+    const field = offerField(template.fields);
+    if (field) suggest(field.key, a.fee, parseFee(a.fee));
     suggest("deliverables", a.work, [{ id: source.id + "-work", values: { item: a.work } }]);
     suggest("publication", a.date);
     suggest(
@@ -255,11 +258,12 @@ export function revise(
 
 function appendRevision(r: Commercial, next: Revision, kind?: string) {
   const values = valuesOf(next, true, kind);
-  if (values.basis === "range" && values.base_fee && values.upper_fee) {
-    const lower = values.base_fee as Amount,
+  const field = offerField(next.fields);
+  if (values.basis === "range" && field && values[field.key] && values.upper_fee) {
+    const lower = values[field.key] as Amount,
       upper = values.upper_fee as Amount;
     if (lower.currency === upper.currency && Number(lower.amount) > Number(upper.amount))
-      throw Error("The upper bound is below the base fee.");
+      throw Error("The upper bound is below the lower bound.");
   }
   return { template: r.template, history: [...r.history, next] };
 }
@@ -281,7 +285,9 @@ export function mentions(
     if (source?.message.includes(evidence.quote)) return { quote: evidence.quote, text: source.message };
   }
   const fields = activeFields(p, kind);
-  const fee = quoted(p.entries.base_fee);
+  const field = offerField(p.fields);
+  const entry = field && fields.includes(field) ? p.entries[field.key] : undefined;
+  const fee = quoted(entry);
   const date = fields.some((f) => f.key === "publication") && quoted(p.entries.publication);
   const values = valuesOf(p, true, kind);
   const deadlines = (values.deliverables as Row[] | undefined)
@@ -289,12 +295,7 @@ export function mentions(
     .filter((d): d is string => typeof d === "string" && !!d)
     .sort();
   const result = { ...empty, deliveryDate: deadlines?.[0] ?? "" };
-  if (
-    fee &&
-    p.entries.base_fee.state === "known" &&
-    parseFee(fee.quote) &&
-    fields.some((field) => field.key === "base_fee")
-  )
+  if (fee && entry?.state === "known" && parseFee(fee.quote))
     result.mentionedOffer = fee.quote;
   if (date) {
     const before = date.text
@@ -312,7 +313,7 @@ export function mentions(
   return result;
 }
 
-export function offer(r: Commercial, kind?: string) {
+export function offer(r: Commercial, kind?: string, comparisonCurrency = standardDefaults.currency) {
   const p = currentTerms(r);
   const v = valuesOf(p, true, kind);
   const label = (k: string) =>
@@ -320,8 +321,9 @@ export function offer(r: Commercial, kind?: string) {
       p.fields.find((f) => f.key === k)!,
       v[k],
     );
-  const fee = label("base_fee");
-  const base = v.base_fee as Amount | undefined;
+  const field = offerField(p.fields);
+  const fee = field ? label(field.key) : "";
+  const base = field ? v[field.key] as Amount | undefined : undefined;
   let summary = "";
   switch (v.basis) {
     case "flat":
@@ -361,11 +363,13 @@ export function offer(r: Commercial, kind?: string) {
       break;
   }
   if (!v.basis && fee) summary = fee;
-  const comparable = base?.currency === "USD" && (!v.basis || v.basis === "flat");
+  const flatFee = !v.basis || v.basis === "flat" ? base : undefined;
+  const comparable = flatFee?.currency === comparisonCurrency;
   return {
     fee: summary,
     verifiedOffer: summary,
-    amount: comparable ? Number(base!.amount) : -1,
+    flatFee,
+    amount: comparable ? Number(flatFee.amount) : -1,
     comparable,
   };
 }

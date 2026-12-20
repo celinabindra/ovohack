@@ -29,6 +29,12 @@ export type Field = {
   max?: number;
   precision?: number;
   unit?: string;
+  allowedCurrencies?: string[];
+  allowCurrencyChanges?: boolean;
+  isOffer?: boolean;
+  allowedUnits?: string[];
+  minDate?: string;
+  maxDate?: string;
   extraction?: boolean;
   hint?: string;
   options?: { id: string; label: string; retired?: boolean }[];
@@ -39,6 +45,13 @@ export type Field = {
 };
 export type Template = { version: number; fields: Field[] };
 export const standard = template as Template;
+
+export function offerField(fields: Field[]) {
+  // Earlier published templates predate the explicit offer mapping.
+  const legacyKey = standard.fields.find((f) => f.isOffer)?.key;
+  const mapped = fields.some((f) => f.isOffer !== undefined);
+  return fields.find((f) => !f.retired && f.type === "money" && (mapped ? f.isOffer : f.key === legacyKey));
+}
 export const units = ["days", "weeks", "months", "years"];
 export const currencies = Intl.supportedValuesOf("currency");
 export type Amount = { amount: string; currency: string };
@@ -47,6 +60,15 @@ export type Row = { id: string; values: Record<string, Value> };
 export type Value = string | string[] | Amount | Duration | Row[];
 export type TermDefaults = { currency: string; durationUnit: string };
 export const standardDefaults: TermDefaults = { currency: "USD", durationUnit: "days" };
+
+export function fieldCurrencies(f: Field) {
+  if (f.allowCurrencyChanges === false) return [(f.defaultValue as Amount).currency];
+  return f.allowedCurrencies ?? currencies;
+}
+
+export function fieldUnits(f: Field) {
+  return f.allowedUnits ?? units;
+}
 
 export function newRow(f: Field, defaults: TermDefaults): Row {
   const values: Record<string, Value> = {};
@@ -61,9 +83,32 @@ export function newRow(f: Field, defaults: TermDefaults): Row {
 
 export function initialValue(f: Field, defaults = standardDefaults): Value | undefined {
   if (f.defaultValue !== undefined) return structuredClone(f.defaultValue);
-  if (f.type === "money") return { amount: "", currency: defaults.currency };
-  if (f.type === "duration") return { count: "", unit: defaults.durationUnit };
+  return emptyValue(f, defaults);
+}
+
+// A cleared quantity retains its configured denomination, never its prefilled quantity.
+export function emptyValue(f: Field, defaults = standardDefaults): Value | undefined {
+  if (f.type === "money") {
+    const allowed = fieldCurrencies(f);
+    const code = (f.defaultValue as Amount | undefined)?.currency ?? defaults.currency;
+    return { amount: "", currency: allowed.includes(code) ? code : allowed[0] };
+  }
+  if (f.type === "duration") {
+    const allowed = fieldUnits(f);
+    const unit = (f.defaultValue as Duration | undefined)?.unit ?? defaults.durationUnit;
+    return { count: "", unit: allowed.includes(unit) ? unit : allowed[0] };
+  }
   if (f.type === "group") return [newRow(f, defaults)];
+}
+
+function validChoices(list: string[], available: string[]) {
+  return Array.isArray(list) && list.length > 0 && new Set(list).size === list.length &&
+    list.every((item) => available.includes(item));
+}
+
+function calendarDate(value: unknown): value is string {
+  return typeof value === "string" && /^[1-9]\d{3}-\d\d-\d\d$/.test(value) &&
+    Number.isFinite(Date.parse(value)) && new Date(value).toISOString().startsWith(value);
 }
 
 export type Values = Record<string, Value | undefined>;
@@ -85,6 +130,7 @@ export function validateFields(fields: Field[], previous: Field[] = [], nested =
   };
   if (!Array.isArray(fields) || !fields.length || fields.length > 100) fail("fields");
   const seen = new Set<string>();
+  if (fields.filter((f) => f?.isOffer && !f.retired).length > 1) fail("Choose only one inbox offer field");
   const validId = (id: string) =>
     typeof id === "string" && /^[a-z][a-z0-9_]{0,63}$/.test(id) && !(id in Object.prototype);
   const validLabel = (s: string) => typeof s === "string" && !!s.trim() && s.trim() === s && s.length <= 100;
@@ -113,6 +159,12 @@ export function validateFields(fields: Field[], previous: Field[] = [], nested =
             "max",
             "precision",
             "unit",
+            "allowedCurrencies",
+            "allowCurrencyChanges",
+            "isOffer",
+            "allowedUnits",
+            "minDate",
+            "maxDate",
             "extraction",
             "hint",
             "required",
@@ -123,6 +175,8 @@ export function validateFields(fields: Field[], previous: Field[] = [], nested =
       [f.description, f.hint].some((s) => s !== undefined && (typeof s !== "string" || s.length > 1000)) ||
       [f.min, f.max].some((n) => n !== undefined && !Number.isFinite(n)) ||
       (f.min ?? 0) > (f.max ?? Infinity) ||
+      (f.min !== undefined && (!["money", "number", "percentage"].includes(type) || f.min < 0)) ||
+      (f.max !== undefined && !["money", "number", "percentage", "short_text", "long_text"].includes(type)) ||
       (f.precision !== undefined && (!Number.isInteger(f.precision) || f.precision < 0 || f.precision > 6)) ||
       (type === "number" && !validLabel(f.unit!)) ||
       (f.unit !== undefined && type !== "number") ||
@@ -132,6 +186,21 @@ export function validateFields(fields: Field[], previous: Field[] = [], nested =
     )
       fail(key);
     seen.add(key);
+    if (f.isOffer !== undefined && (nested || type !== "money" || typeof f.isOffer !== "boolean"))
+      fail(key + " offer field");
+    if (f.allowedCurrencies !== undefined &&
+        (type !== "money" || !validChoices(f.allowedCurrencies, currencies)))
+      fail(key + " allowed currencies");
+    if (f.allowCurrencyChanges !== undefined &&
+        (type !== "money" || typeof f.allowCurrencyChanges !== "boolean" ||
+          (!f.allowCurrencyChanges && !f.defaultValue)))
+      fail(key + " fixed currency requires a default");
+    if (f.allowedUnits !== undefined && (type !== "duration" || !validChoices(f.allowedUnits, units)))
+      fail(key + " allowed units");
+    if ((f.minDate !== undefined && (type !== "date" || !calendarDate(f.minDate))) ||
+        (f.maxDate !== undefined && (type !== "date" || !calendarDate(f.maxDate))) ||
+        (f.minDate && f.maxDate && f.minDate > f.maxDate))
+      fail(key + " date range");
     const old = previous.find((p) => p.key === key);
     if (old && old.type !== type) fail(key + " needs a new key and an explicit migration");
     if (type === "group") {
@@ -176,14 +245,16 @@ export function validateFields(fields: Field[], previous: Field[] = [], nested =
         typeof prefill === "object" &&
         "amount" in prefill &&
         prefill.amount === "" &&
-        currencies.includes(prefill.currency);
+        (f.allowedCurrencies ?? currencies).includes(prefill.currency);
       const unitOnly =
         type === "duration" &&
         prefill &&
         typeof prefill === "object" &&
         "count" in prefill &&
         prefill.count === "" &&
-        units.includes(prefill.unit);
+        fieldUnits(f).includes(prefill.unit);
+      if (type === "money" && !(f.allowedCurrencies ?? currencies).includes((prefill as Amount)?.currency))
+        fail(key + " default currency");
       if (!currencyOnly && !unitOnly && !valid(f, prefill)) fail(key + " default value");
     }
     if (when) {
@@ -272,7 +343,7 @@ export function valid(f: Field, v: Value | undefined): boolean {
         !!v &&
         typeof v === "object" &&
         "amount" in v &&
-        currencies.includes(v.currency) &&
+        fieldCurrencies(f).includes(v.currency) &&
         decimal(
           v.amount,
           new Intl.NumberFormat("en", { style: "currency", currency: v.currency }).resolvedOptions()
@@ -287,7 +358,7 @@ export function valid(f: Field, v: Value | undefined): boolean {
         typeof v === "object" &&
         "count" in v &&
         decimal(v.count, 0, 1, 10000) &&
-        units.includes(v.unit)
+        fieldUnits(f).includes(v.unit)
       );
     case "number":
       return decimal(v, f.precision ?? 2, f.min, f.max);
@@ -306,10 +377,9 @@ export function valid(f: Field, v: Value | undefined): boolean {
       return v === "yes" || v === "no";
     case "date":
       return (
-        typeof v === "string" &&
-        /^[1-9]\d{3}-\d\d-\d\d$/.test(v) &&
-        Number.isFinite(Date.parse(v)) &&
-        new Date(v).toISOString().startsWith(v)
+        calendarDate(v) &&
+        (!f.minDate || v >= f.minDate) &&
+        (!f.maxDate || v <= f.maxDate)
       );
     case "url":
       return typeof v === "string" && v.length <= 2048 && /^https?:\/\/\S+$/i.test(v) && URL.canParse(v);
@@ -347,7 +417,10 @@ function fieldError(f: Field, value: Value | undefined): string {
   if (value === undefined) return "Enter a value for " + f.label + ".";
   switch (f.type) {
     case "money":
-      return (value as Amount).currency ? "Enter a valid amount for this currency." : "Choose a currency.";
+      if (!fieldCurrencies(f).includes((value as Amount).currency)) return "Choose an allowed currency.";
+      if (f.min !== undefined && Number((value as Amount).amount) < f.min) return "Minimum amount is " + f.min + ".";
+      if (f.max !== undefined && Number((value as Amount).amount) > f.max) return "Maximum amount is " + f.max + ".";
+      return "Enter a valid amount for this currency.";
     case "duration":
       return "Enter a whole number from 1 to 10,000.";
     case "number":
@@ -361,6 +434,8 @@ function fieldError(f: Field, value: Value | undefined): string {
     case "long_text":
       return "Use at most " + (f.max ?? (f.type === "short_text" ? 160 : 10000)) + " characters.";
     case "date":
+      if (f.minDate && value < f.minDate) return "Choose a date on or after " + f.minDate + ".";
+      if (f.maxDate && value > f.maxDate) return "Choose a date on or before " + f.maxDate + ".";
       return "Enter a valid calendar date.";
     case "url":
       return "Enter a valid URL beginning with http:// or https://.";

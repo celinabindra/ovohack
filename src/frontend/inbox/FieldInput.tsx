@@ -1,12 +1,12 @@
 import { useId } from "react";
 import { CircleMinus, Plus, ChevronDown } from "lucide-react";
-import { Select } from "../components/ui";
+import { MoneyInput, Select } from "../components/ui";
 import {
-  currencies,
-  units,
+  fieldCurrencies,
+  fieldUnits,
+  emptyValue,
   visible,
   newRow,
-  initialValue,
   standardDefaults,
   type Field,
   type Value,
@@ -142,40 +142,22 @@ function Control({
     );
   }
   if (f.type === "money") {
-    const { amount, currency } = (value ?? initialValue(f, defaults)) as Amount;
-    const needsCurrency = !currency && !!amount.trim();
+    const { amount, currency } = (value ?? emptyValue(f, defaults)) as Amount;
     return (
-      <div className="valuePair">
-        <input
-          aria-label={label}
-          {...(!needsCurrency && validation)}
-          inputMode="decimal"
-          placeholder="Amount"
-          value={amount}
-          onChange={(e) => change(nested && !e.target.value ? "" : { amount: e.target.value, currency })}
-        />
-        <Select
-          className="termCurrency"
-          title="Choose currency"
-          label={label + " currency"}
-          {...(needsCurrency && validation)}
-          value={currency}
-          onChange={(e) => change({ amount, currency: e.target.value }, !!amount.trim())}
-        >
-          {!currency && (
-            <option disabled value="">
-              Code
-            </option>
-          )}
-          {currencies.map((code) => (
-            <option key={code}>{code}</option>
-          ))}
-        </Select>
-      </div>
+      <MoneyInput
+        label={label}
+        amount={amount}
+        currency={currency}
+        currencies={fieldCurrencies(f)}
+        errorId={errorId}
+        onAmount={(next) => change(nested && !next ? "" : { amount: next, currency })}
+        onCurrency={(next) => change({ amount, currency: next }, !!amount.trim())}
+      />
     );
   }
   if (f.type === "duration") {
-    const { count, unit } = (value ?? initialValue(f, defaults)) as Duration;
+    const { count, unit } = (value ?? emptyValue(f, defaults)) as Duration;
+    const units = fieldUnits(f);
     return (
       <div className="valuePair">
         <input
@@ -188,6 +170,7 @@ function Control({
         />
         <Select
           label={label + " unit"}
+          disabled={units.length === 1 && units.includes(unit)}
           value={unit}
           onChange={(e) => change({ count, unit: e.target.value })}
         >
@@ -267,6 +250,8 @@ function Control({
         {!text && raw && <span>{raw}</span>}
         <input
           type="date"
+          min={f.minDate}
+          max={f.maxDate}
           aria-label={label}
           {...validation}
           value={text}

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Select } from "./components/ui";
-import { FieldInput } from "./inbox/FieldInput";
+import { FieldSettings, newField } from "./FieldSettings";
 import {
-  initialValue,
   standardDefaults,
+  offerField,
   types,
   validateFields,
   type TermDefaults,
@@ -83,85 +83,6 @@ function InquiryTypes({ types, selected }: { types: string[]; selected?: string[
   );
 }
 
-function DefaultEditor({
-  field,
-  defaults,
-  change,
-}: {
-  field: Field;
-  defaults: TermDefaults;
-  change: (next: Field) => void;
-}) {
-  const [enabled, setEnabled] = useState(field.defaultValue !== undefined);
-  if (field.type === "group")
-    return (
-      <fieldset>
-        <legend>{field.label}</legend>
-        <label>
-          <input
-            type="checkbox"
-            checked={field.repeatable !== false}
-            onChange={(e) => change({ ...field, repeatable: e.target.checked })}
-          />{" "}
-          Allow multiple items
-        </label>
-        <Select
-          label={field.label + " title field"}
-          value={field.titleField ?? ""}
-          onChange={(e) => change({ ...field, titleField: e.target.value || undefined })}
-        >
-          <option value="">No title field</option>
-          {field
-            .children!.filter((c) => c.type === "short_text" && !c.retired && !c.when)
-            .map((c) => (
-              <option key={c.key} value={c.key}>
-                Title · {c.label}
-              </option>
-            ))}
-        </Select>
-        {field.children!.map((child) => (
-          <DefaultEditor
-            key={child.key}
-            field={child}
-            defaults={defaults}
-            change={(updated) =>
-              change({
-                ...field,
-                children: field.children!.map((c) => (c === child ? updated : c)),
-              })
-            }
-          />
-        ))}
-      </fieldset>
-    );
-  return (
-    <div>
-      <label>
-        <input
-          type="checkbox"
-          checked={enabled}
-          onChange={(e) => {
-            setEnabled(e.target.checked);
-            const next = { ...field };
-            if (e.target.checked) next.defaultValue = initialValue(field, defaults) ?? "";
-            else delete next.defaultValue;
-            change(next);
-          }}
-        />{" "}
-        Prefill {field.label} when added
-      </label>
-      {enabled && (
-        <FieldInput
-          field={field}
-          defaults={defaults}
-          value={field.defaultValue}
-          change={(defaultValue) => change({ ...field, defaultValue })}
-        />
-      )}
-    </div>
-  );
-}
-
 function TermDefinition({
   field,
   inquiryTypes,
@@ -199,7 +120,7 @@ function TermDefinition({
         <input type="checkbox" name="retired" defaultChecked={field.retired} /> Retire term
       </label>
       <InquiryTypes types={inquiryTypes} selected={field.inquiryTypes} />
-      <DefaultEditor field={draft} defaults={defaults} change={setDraft} />
+      <FieldSettings field={draft} defaults={defaults} change={setDraft} />
       <button>Update draft</button>
     </form>
   );
@@ -220,7 +141,8 @@ export default function TemplateSettings({
   const [ids, select] = useState<string[]>([]);
   const [mapping, map] = useState("{}");
   const [mode, choose] = useState<"publish" | "migrate">("publish");
-  const [kind, type] = useState<Kind>("short_text");
+  const [added, setAdded] = useState(() => newField("short_text"));
+  const kind = added.type;
   const [parent, setParent] = useState("");
   const fields = draftFields(text);
   const dependency = fields.find((field) => field.key === parent);
@@ -420,6 +342,26 @@ export default function TemplateSettings({
             {mode === "publish" ? (
               <>
                 <h4>Draft terms</h4>
+                {fields.some((f) => f.type === "money" && !f.retired) && (
+                  <label>
+                    Inbox offer
+                    <Select
+                      value={offerField(fields)?.key ?? ""}
+                      onChange={(e) => {
+                        edit(pretty(fields.map((f) =>
+                          f.type === "money" ? { ...f, isOffer: f.key === e.target.value } : f,
+                        )));
+                        setPreview(undefined);
+                      }}
+                    >
+                      <option value="">None</option>
+                      {fields.filter((f) => f.type === "money" && !f.retired).map((f) =>
+                        <option key={f.key} value={f.key}>{f.label}</option>,
+                      )}
+                    </Select>
+                    <small>Used for fee suggestions, offer sorting and Playbook comparisons.</small>
+                  </label>
+                )}
                 {fields.length ? (
                   fields.map((field, i) => (
                     <details key={field.key}>
@@ -465,22 +407,9 @@ export default function TemplateSettings({
                     const form = new FormData(e.currentTarget);
                     const key = String(form.get("key")).trim(),
                       label = String(form.get("label")).trim();
-                    const field: Field = { key, label, type: kind, required: form.has("required") };
+                    const field: Field = { ...added, key, label, required: form.has("required") };
                     const selected = form.getAll("inquiryTypes").map(String);
                     if (selected.length) field.inquiryTypes = selected;
-                    if (kind === "number") field.unit = String(form.get("unit"));
-                    if (kind.endsWith("select"))
-                      field.options = String(form.get("options"))
-                        .split(",")
-                        .map((v) => ({
-                          id: v
-                            .trim()
-                            .toLowerCase()
-                            .replace(/[^a-z0-9]+/g, "_"),
-                          label: v.trim(),
-                        }));
-                    if (kind === "group")
-                      field.children = [{ key: "detail", type: "short_text", label: "Detail" }];
                     if (dependency) {
                       const any = form.getAll("values").map(String);
                       if (!any.length) return show("Select at least one value for " + dependency.label + ".");
@@ -494,7 +423,7 @@ export default function TemplateSettings({
                       edit(pretty(next));
                       setParent("");
                       e.currentTarget.reset();
-                      type("short_text");
+                      setAdded(newField("short_text"));
                       show("Added to draft. Preview before publishing.");
                       setPreview(undefined);
                     } catch (error) {
@@ -512,7 +441,7 @@ export default function TemplateSettings({
                   </label>
                   <label>
                     Data type
-                    <Select value={kind} onChange={(e) => type(e.target.value as Kind)}>
+                    <Select value={kind} onChange={(e) => setAdded(newField(e.target.value as Kind))}>
                       {types.map((k) => (
                         <option key={k} value={k}>
                           {k.replace("_", " ")}
@@ -520,18 +449,7 @@ export default function TemplateSettings({
                       ))}
                     </Select>
                   </label>
-                  {kind === "number" && (
-                    <label>
-                      Unit
-                      <input required name="unit" />
-                    </label>
-                  )}
-                  {kind.endsWith("select") && (
-                    <label>
-                      Choices
-                      <input name="options" required placeholder="None, Selected clips, All footage" />
-                    </label>
-                  )}
+                  <FieldSettings field={added} defaults={config.layout.defaults ?? standardDefaults} change={setAdded} />
                   <label>
                     Show when
                     <Select value={parent} onChange={(e) => setParent(e.target.value)}>

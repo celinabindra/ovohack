@@ -8,14 +8,14 @@ import {
   valuesOf,
   missingTerms,
 } from "../inbox/terms.ts";
-import { describe } from "../inbox/fields.ts";
+import { describe, offerField, standardDefaults } from "../inbox/fields.ts";
 import { mailboxes } from "../inbox/recipients.ts";
 import { recommend } from "./ai.ts";
 
 const emptyTerms = { fee: "", work: "", date: "", rights: "", reply: "" };
 
 export function inbox(
-  { messages, profiles, edits, users, independent, reviewerAvailable, assistant, remote }: WorkspaceData,
+  { messages, profiles, edits, users, independent, reviewerAvailable, assistant, remote, layout }: WorkspaceData,
   solo = false,
 ): Inquiry[] {
   return messages.flatMap(({ analysis, ...message }) => {
@@ -43,10 +43,12 @@ export function inbox(
         current.fields.find((f) => f.key === k)!,
         values[k],
       );
-    const summary = offer(commercial, inquiryType);
-    const comparable = summary.comparable && !!values.deliverables;
+    const summary = offer(commercial, inquiryType, layout?.defaults?.currency);
+    const minimumCurrency = profile?.minimumCurrency ?? standardDefaults.currency;
+    const { flatFee } = summary;
+    const comparable = flatFee?.currency === minimumCurrency && !!values.deliverables;
     const rightsConflict = !!profile?.organicOnly && values.rights === "paid_ads";
-    const low = minimum !== undefined && comparable && summary.amount < minimum;
+    const low = minimum !== undefined && comparable && Number(flatFee.amount) < minimum;
     const risk =
       edit.inbound
         ?.slice()
@@ -102,6 +104,7 @@ export function inbox(
             }
           : edit,
       minimum,
+      minimumCurrency,
       rightsConflict,
       creatorTone: profile?.tone ?? "",
       commercial,
@@ -142,7 +145,10 @@ export function inbox(
       recommendation:
         assistant && profile && !flagged && result
           ? recommend(
-              { kind: inquiryType, brand, rights: value("rights"), fee: current.entries.base_fee },
+              {
+                kind: inquiryType, brand, rights: value("rights"),
+                entries: current.entries, offerKey: offerField(current.fields)?.key,
+              },
               low,
               missing,
               rightsConflict,

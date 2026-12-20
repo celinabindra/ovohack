@@ -121,7 +121,7 @@ function WritingAssistant({
           </div>
           {intent === "Negotiate" && (
             <div>
-              Requested fee ($, optional)
+              Requested fee ({m.minimumCurrency}, optional)
               <Input
                 name="rate"
                 label="Requested fee"

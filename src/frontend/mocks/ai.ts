@@ -1,9 +1,9 @@
 import { money, type Inquiry, type DealStage } from "../inbox/model.ts";
-import type { Field } from "../inbox/fields.ts";
+import { fieldCurrencies, type Field } from "../inbox/fields.ts";
 import type { Term } from "../inbox/terms.ts";
 
 export function recommend(
-  item: Pick<Inquiry, "kind" | "rights" | "brand"> & { fee?: Term },
+  item: Pick<Inquiry, "kind" | "rights" | "brand"> & { entries: Record<string, Term>; offerKey?: string },
   low: boolean,
   missing: Field[],
   rightsConflict: boolean,
@@ -24,11 +24,12 @@ export function recommend(
   }
   if (rightsConflict) return "Request organic use only to match the creator’s playbook.";
   if (low) return "Negotiate the fee before committing.";
-  if (missing.some((f) => f.key === "base_fee")) {
-    const fee = item.fee?.value;
-    if (fee && typeof fee === "object" && "amount" in fee && !fee.currency)
-      return "Confirm the currency for the base fee.";
-    if (!item.fee || (item.fee.status === "verified" && item.fee.state === "unknown"))
+  for (const field of missing.filter((f) => f.type === "money")) {
+    const entry = item.entries[field.key];
+    const fee = entry?.value;
+    if (fee && typeof fee === "object" && "amount" in fee && !fieldCurrencies(field).includes(fee.currency))
+      return "Confirm the currency for the " + field.label.toLowerCase() + ".";
+    if (field.key === item.offerKey && (!entry || (entry.status === "verified" && entry.state === "unknown")))
       return `Ask ${item.brand || "the brand"} for a budget.`;
   }
   if (missing.some((f) => f.key === "duration")) return "Confirm how long the brand can run paid ads.";
@@ -58,7 +59,7 @@ export function suggestReply(m: Inquiry, intent: string, tone: string, alternate
       ". Please send the agreement for review before I confirm.",
     Negotiate:
       rate !== undefined
-        ? "My starting rate is " + money(rate) + ". Would that work for your budget?"
+        ? "My starting rate is " + money(rate, m.minimumCurrency) + ". Would that work for your budget?"
         : "Could we discuss a revised fee based on the scope and usage rights?",
     Clarify: m.missing.length
       ? "Could you confirm the " + new Intl.ListFormat("en").format(m.missing) + "?"

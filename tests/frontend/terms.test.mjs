@@ -5,6 +5,7 @@ import {
   initialTerms,
   revise,
   offer,
+  mentions,
   currentTerms,
   missingTerms,
 } from "../../src/frontend/inbox/terms.ts";
@@ -13,6 +14,9 @@ import {
   validateTemplate,
   valid,
   initialValue,
+  emptyValue,
+  fieldCurrencies,
+  validateFields,
   newRow,
   prepareTerm,
 } from "../../src/frontend/inbox/fields.ts";
@@ -40,6 +44,93 @@ const change = (values) => ({
 });
 const update = (r, c) => revise(r, c, "Taylor", [source]);
 const fee = (basis, values) => offer(update(start(), change({ basis, ...values })));
+
+test("money defaults and restrictions apply to custom terms at every depth", () => {
+  const travel = {
+    key: "travel_budget", label: "Travel budget", type: "money",
+    allowedCurrencies: ["CAD", "EUR"], defaultValue: amount("", "CAD"), min: 10, max: 100,
+  };
+  const fixed = { ...travel, allowCurrencyChanges: false };
+  const group = { key: "trip", label: "Trip", type: "group", children: [fixed] };
+  validateFields([travel, group]);
+  assert.deepEqual(emptyValue(travel), amount("", "CAD"));
+  assert.deepEqual(emptyValue({ ...travel, defaultValue: amount("20", "CAD") }), amount("", "CAD"));
+  assert.deepEqual(initialValue({ ...travel, defaultValue: undefined }), amount("", "CAD"));
+  assert.ok(valid(travel, amount("10", "EUR")));
+  assert.ok(!valid(travel, amount("10", "USD")));
+  assert.ok(!valid(travel, amount("9", "CAD")));
+  assert.ok(!valid(travel, amount("101", "CAD")));
+  assert.deepEqual(fieldCurrencies(fixed), ["CAD"]);
+  const [row] = initialValue(group);
+  assert.deepEqual(row.values, {});
+  row.values.travel_budget = amount("50", "EUR");
+  assert.ok(!valid(group, [row]));
+  row.values.travel_budget = amount("50", "CAD");
+  assert.ok(valid(group, [row]));
+  assert.throws(() => validateFields([{ ...fixed, defaultValue: undefined }]));
+  assert.throws(() => validateFields([{ ...travel, allowedCurrencies: ["EUR"] }]));
+  assert.throws(() => validateFields([{ ...travel, allowedCurrencies: ["CAD", "CAD"] }]));
+  assert.throws(() => validateFields([{ ...group, children: [{ ...fixed, isOffer: true }] }]));
+});
+
+test("configured controls enforce the same limits as the term validator", () => {
+  const duration = {
+    key: "run", label: "Run", type: "duration", allowedUnits: ["weeks", "months"],
+    defaultValue: { count: "", unit: "months" },
+  };
+  const date = { key: "launch", label: "Launch", type: "date", minDate: "2026-02-01", maxDate: "2026-02-28" };
+  const number = { key: "views", label: "Views", type: "number", unit: "k", min: 1, max: 20, precision: 1 };
+  const percent = { key: "share", label: "Share", type: "percentage", min: 5, max: 40, precision: 0 };
+  const select = {
+    key: "channel", label: "Channel", type: "single_select",
+    options: [{ id: "tv", label: "TV" }], defaultValue: "tv",
+  };
+  validateFields([duration, date, number, percent, select]);
+  assert.deepEqual(emptyValue(duration), duration.defaultValue);
+  assert.ok(!valid(duration, { count: "1", unit: "days" }));
+  assert.ok(valid(duration, { count: "1", unit: "weeks" }));
+  assert.ok(valid(date, date.maxDate));
+  assert.ok(!valid(date, "2026-03-01"));
+  assert.ok(!valid(date, "2026-01-31"));
+  assert.ok(valid(number, "10.5"));
+  assert.ok(!valid(number, "10.55"));
+  assert.ok(!valid(percent, "4"));
+  assert.ok(!valid(percent, "10.5"));
+  assert.equal(initialValue(select), "tv");
+  assert.throws(() => validateFields([{ ...select, defaultValue: "other" }]));
+  assert.throws(() => validateFields([{ ...date, minDate: "2026-02-29" }]));
+  assert.throws(() => validateFields([{ ...duration, allowedUnits: [] }]));
+});
+
+test("the inbox offer follows the configured field and only ranks comparable fees", () => {
+  const custom = { key: "price", label: "Price", type: "money", isOffer: true };
+  const seed = { ...custom, key: "base_fee", isOffer: false };
+  const template = { version: 2, fields: [seed, custom] };
+  validateFields(template.fields);
+  const terms = update(initialTerms(source, undefined, template), change({
+    base_fee: amount("1000"), price: amount("75", "CAD"),
+  }));
+  assert.deepEqual(offer(terms).flatFee, amount("75", "CAD"));
+  assert.equal(offer(terms).amount, -1);
+  assert.equal(offer(terms, undefined, "CAD").amount, 75);
+  const unmapped = initialTerms(source, undefined, { ...template, fields: [seed] });
+  assert.equal(offer(update(unmapped, change({ base_fee: amount("1000") }))).fee, "");
+  assert.equal(mentions(unmapped, source).mentionedOffer, "");
+  assert.throws(() => validateFields([{ ...seed, isOffer: true }, custom]));
+});
+
+test("the Playbook compares the verified offer only in the creator's rate currency", () => {
+  resetDemo();
+  const data = structuredClone(getWorkspaceData());
+  const row = () => inbox(data).find((m) => m.id === "Northline");
+  const ava = data.profiles.find((p) => p.id === row().creatorId);
+  data.edits.Northline = { ...data.edits.Northline, commercial: update(
+    row().commercial, change({ ...core, base_fee: amount("5", "CAD") }),
+  ) };
+  assert.ok(!row().low);
+  ava.minimumCurrency = "CAD";
+  assert.ok(row().low);
+});
 test("deliverable titles are editable fields and blank additions do not change saved rows", () => {
   const f = standard.fields.find((field) => field.key === "deliverables");
   assert.equal(f.titleField, "item");

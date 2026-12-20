@@ -1,4 +1,5 @@
 import { activeFields, currentTerms, type Commercial, type TermsCommand } from "./terms.ts";
+import { offerField, standardDefaults } from "./fields.ts";
 export type InquiryLayout = {
   defaults?: import("./fields.ts").TermDefaults;
   version: number;
@@ -148,7 +149,8 @@ export function draftVersion({ draft, versions = [], checkpoint }: ConversationS
   return checkpoint ?? (versions.at(-1)?.number ?? 0) + 1;
 }
 export type Changes = Record<string, ConversationState>;
-export const money = (value: number) => "$" + value.toLocaleString("en-US");
+export const money = (value: number, currency = standardDefaults.currency) =>
+  value.toLocaleString("en-US", { style: "currency", currency, minimumFractionDigits: 0 });
 
 export type Decision = {
   status: "Action needed" | "Waiting" | "Spam" | "Closed";
@@ -240,6 +242,7 @@ export type Inquiry = Decision & {
   flagged: boolean;
   analysisState: "ready" | "failed" | "missing";
   minimum?: number;
+  minimumCurrency?: string;
   rightsConflict: boolean;
   creatorTone: string;
   amount: number;
@@ -429,11 +432,14 @@ export function inquiryStatus({ edit }: Inquiry) {
 
 export function missingOfferLabel({ commercial, status, analysisState, kind }: Inquiry) {
   const current = currentTerms(commercial);
-  const { basis, base_fee } = current.entries;
-  if (status === "Spam" || basis?.state === "not_applicable" || base_fee?.state === "not_applicable")
+  const field = offerField(current.fields);
+  const fee = field && current.entries[field.key];
+  if (
+    !field || !activeFields(current, kind).includes(field) || status === "Spam" ||
+    current.entries.basis?.state === "not_applicable" || fee?.state === "not_applicable"
+  )
     return "Not applicable";
-  if (!activeFields(current, kind).some((f) => f.key === "base_fee")) return "Not applicable";
-  if ((base_fee && !["retired", "rejected"].includes(base_fee.status))) return "Unclear";
+  if (fee && !["retired", "rejected"].includes(fee.status)) return "Unclear";
   return analysisState === "ready" ? "Not disclosed" : "Not assessed";
 }
 

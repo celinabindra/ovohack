@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CircleMinus, Plus } from "lucide-react";
 import { useWorkspaceData } from "../services/workspace";
 import { FieldInput } from "./FieldInput";
-import { initialValue, prepareTerm, valid, type Field, type Value, type TermDefaults } from "./fields";
+import { emptyValue, initialValue, prepareTerm, valid, type Field, type Value, type TermDefaults } from "./fields";
 import { activeFields, currentTerms, revise, termText, type Term, type TermsCommand } from "./terms";
 import { deliveryPending, type Inquiry, type Edit } from "./model";
 
@@ -42,7 +42,7 @@ function TermRow({
 }) {
   const control = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<Value>();
-  const [empty] = useState(() => initialValue({ ...field, defaultValue: undefined }, defaults));
+  const [empty] = useState(() => emptyValue(field, defaults));
   const [error, setError] = useState("");
   const [issues, setIssues] = useState<Record<string, string>>({});
   const editable = canCorrect(m);
@@ -89,7 +89,7 @@ function TermRow({
         className="termControl"
         ref={control}
         onBlur={(e) => {
-          if (e.target.closest(".valuePair")?.contains(e.relatedTarget)) return;
+          if (e.target.closest(".valuePair, [data-money]")?.contains(e.relatedTarget)) return;
           commit();
         }}
         onKeyDown={(e) => {

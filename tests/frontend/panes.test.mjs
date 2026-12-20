@@ -6,8 +6,9 @@ import { getWorkspaceData, resetDemo, setPanePreferences } from "../../src/front
 const initial = { defaults: {}, current: {} };
 
 test("the inbox uses responsive defaults until a user sets widths", () => {
-  assert.deepEqual(paneLayout(initial, 1680, 1456).defaults, { list: 370, details: 353 });
-  assert.deepEqual(paneLayout(initial, 2200, 1976).defaults, { list: 400, details: 380 });
+  assert.deepEqual(paneLayout(initial, 1440, 1216).defaults, { list: 340, details: 340 });
+  assert.deepEqual(paneLayout(initial, 1680, 1456).defaults, { list: 370, details: 386 });
+  assert.deepEqual(paneLayout(initial, 1920, 1696).defaults, { list: 400, details: 420 });
   const defaults = { list: 420, details: 360 };
   const layout = paneLayout({ defaults, current: { list: 390 } }, 1680, 1456);
   assert.equal(layout.list.width, 390);
@@ -41,7 +42,7 @@ test("hidden panes take no space in the table, table reader and narrow layouts",
   assert.equal(table.list.width + table.details.width, 0);
   const reader = paneLayout(initial, 1680, 1456, true, false);
   assert.equal(reader.list.width, 0);
-  assert.equal(reader.details.width, 353);
+  assert.equal(reader.details.width, 386);
   const tablet = paneLayout(initial, 800, 800);
   assert.equal(tablet.list.max, 400);
   assert.equal(tablet.details.width, 0);

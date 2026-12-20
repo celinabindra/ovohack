@@ -85,6 +85,14 @@ precedence over workspace defaults when adding a term. Unit and currency
 defaults alone leave the quantity empty. Inline edits and removals create
 revisions in History. Undo restores the removed entry without reverting other
 fields. New mail leaves the terms intact until a user updates them.
+
+Each field defines its own limits, choices and defaults, including fields
+inside groups. A Money field can restrict allowed currencies or lock its
+default currency. Settings separately chooses which top-level Money field
+supplies the inbox offer. Offer sorting uses flat fees in the workspace
+currency. Playbook comparisons use flat fees in the creator's rate currency.
+Neither performs currency conversion.
+
 Approval covers the reviewed reply and relevant commercial revision. A material
 edit invalidates the approval. Stage, lifecycle and delivery remain independent.
 

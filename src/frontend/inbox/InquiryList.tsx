@@ -1,6 +1,7 @@
 import { Columns3 } from "lucide-react";
 import { MenuButton } from "./MenuButton";
 import { activeFields, currentTerms, termText } from "./terms";
+import { offerField } from "./fields";
 import { StarButton } from "./StarButton";
 import { MailTime } from "./MailTime";
 import { inquiryStatus, missingOfferLabel, replyStatus, type Edit, type Inquiry } from "./model";
@@ -31,8 +32,9 @@ const optionalColumns = [
 export function extraColumns(records: Inquiry[]) {
   const extra = new Map<string, string>();
   for (const { commercial } of records) {
+    const offer = offerField(commercial.template.fields);
     for (const field of commercial.template.fields) {
-      if (!field.retired && !["base_fee", "publication", "deliverables"].includes(field.key))
+      if (!field.retired && field !== offer && !["publication", "deliverables"].includes(field.key))
         extra.set("term:" + field.key, field.label);
     }
   }

@@ -20,7 +20,7 @@ export function paneLayout(
 ) {
   const defaults = {
     list: preferences.defaults.list ?? clamp(viewport * 0.22, 340, 400),
-    details: preferences.defaults.details ?? clamp(viewport * 0.21, 320, 380),
+    details: preferences.defaults.details ?? clamp(viewport * 0.23, 340, 420),
   };
   const showList = viewport > 760 && !table;
   const showDetails = viewport >= 1300 && !showTable;

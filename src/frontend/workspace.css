@@ -645,7 +645,7 @@ header:has(.deskSearch) .account {
 .termControl .valuePair select::picker(select) {
   min-width: 120px;
 }
-.termControl :is(input:not([type="checkbox"]), textarea),
+.termControl :is(input:not([type="checkbox"], [data-money] *), textarea),
 .multiTerm summary {
   width: 100%;
   min-width: 0;
@@ -659,43 +659,18 @@ header:has(.deskSearch) .account {
   border-radius: var(--radius-sm);
   transition: var(--control-transition);
 }
-.termControl input:not([type="checkbox"]) {
+.termControl input:not([type="checkbox"], [data-money] *) {
   height: var(--choice-height);
 }
-.termControl .valuePair:has(> .termCurrency) {
-  gap: 0;
-}
-.termControl .valuePair:has(> .termCurrency) input {
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
-  padding-inline-end: var(--space-1);
-}
-.termControl :is(input:not([type="checkbox"]), textarea):hover,
+.termControl :is(input:not([type="checkbox"], [data-money] *), textarea):hover,
 .multiTerm summary:hover,
 .addTerm summary:hover {
   background-color: var(--color-subtle);
 }
-.termControl :is(input:not([type="checkbox"]), textarea):focus,
+.termControl :is(input:not([type="checkbox"], [data-money] *), textarea):focus,
 .multiTerm[open] summary {
   background: var(--color-surface);
   border-color: var(--color-muted);
-}
-.termControl .termCurrency select {
-  border-inline-start: 0;
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
-  width: 56px;
-  font-size: var(--text-caption);
-  color: var(--color-muted);
-  padding-inline: 4px 18px;
-}
-.termControl .termCurrency select[aria-invalid="true"] {
-  box-shadow: -1px 0 var(--color-danger);
-}
-.termControl .termCurrency select + svg {
-  width: 13px;
-  height: 13px;
-  color: var(--color-muted);
 }
 .termControl textarea {
   field-sizing: content;
@@ -1713,7 +1688,7 @@ dialog.dealDetails > button {
   }
   .dealDetails .assignedTo,
   .dealDetails dd select,
-  .termControl :is(input:not([type="checkbox"]), textarea),
+  .termControl :is(input:not([type="checkbox"], [data-money] *), textarea),
   .termControl > span > select {
     padding-inline-start: var(--space-2);
   }
@@ -2304,6 +2279,23 @@ dialog.dealDetails > button {
   font-size: 13px;
   color: var(--color-muted);
   margin-bottom: 8px;
+}
+.definitionEditor .fieldSettings,
+.definitionEditor .nestedDefinition {
+  display: flex;
+  width: 100%;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+.definitionEditor .nestedDefinition {
+  border-left: 1px solid var(--color-border);
+  padding-left: 16px;
+}
+.nestedDefinition legend,
+.fieldSettings small {
+  color: var(--color-muted);
+  font-size: 12px;
 }
 .definitionEditor form {
   display: flex;

@@ -288,6 +288,7 @@ export function ReviewActions({ draft, approve }: { draft: string; approve: () =
 | --- | --- |
 | [Button and ButtonLink](../src/frontend/components/ui/Button.tsx) | Use a button for actions and a link with `href` for navigation. Both accept `primary`, `secondary`, `contrast`, `ghost` or `danger` and sizes `sm`, `md` or `lg`. Defaults are `primary` and `md`. Buttons default to `type="button"`. |
 | [Input and Select](../src/frontend/components/ui/Fields.tsx) | Give Input a `label`. Give Select a `label` or wrap it in a visible `<label>`. Both accept an optional `icon` and native control props. |
+| [MoneyInput](../src/frontend/components/ui/MoneyInput.tsx) | Amount and currency share one border and focus ring. Format on blur. Show a fixed currency as text, or let users search allowed currencies by code or name in a field-width menu. Show “Currency” when the code needs confirmation. |
 | [Tabs](../src/frontend/components/ui/Tabs.tsx) | Supply a `label`, unique string `items`, a selected `value` and `onChange`. Children render in the active panel. Use `count` for totals and `actions` for adjacent filters. |
 | [Badge](../src/frontend/components/ui/Identity.tsx) | Choose `neutral` (default), `info`, `success`, `warning` or `danger`. Map business states to variants in the feature. |
 | [Avatar](../src/frontend/components/ui/Identity.tsx) | Pass a person’s `name` for initials. Use `warm` for incoming senders. |

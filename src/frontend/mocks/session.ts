@@ -8,12 +8,13 @@ import replies from "./data/replies.json" with { type: "json" };
 import { applyEdit, sampleReply } from "./history.ts";
 import { initialTerms } from "../inbox/terms.ts";
 import defaults from "./data/inquiry.json" with { type: "json" };
-import { standard, type Template } from "../inbox/fields.ts";
+import { standard, standardDefaults, type Template } from "../inbox/fields.ts";
 import type { Changes, Edit, InquiryLayout } from "../inbox/model";
 import type { PanePreferences } from "../inbox/panes";
 
 type PreferenceDraft = Partial<{
   minimum: string;
+  minimumCurrency: string;
   tone: string;
   organicOnly: boolean;
   approvalRequired: boolean;
@@ -28,6 +29,7 @@ const messages = conversations.map((message) => ({
 }));
 const roster = profiles.map((profile) => ({
   ...profile,
+  minimumCurrency: standardDefaults.currency,
   tone: "",
   organicOnly: false,
   approvalRequired: false,

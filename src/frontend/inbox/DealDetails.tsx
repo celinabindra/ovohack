@@ -200,7 +200,7 @@ export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Pro
                 {m.comparable && m.minimum !== undefined && (
                   <p className={m.low ? "belowMinimum" : "meetsMinimum"}>
                     {m.low ? <TriangleAlert /> : <CircleCheck />}
-                    {m.low ? "Below" : "Meets"} {money(m.minimum)} minimum
+                    {m.low ? "Below" : "Meets"} {money(m.minimum, m.minimumCurrency)} minimum
                   </p>
                 )}
                 {m.recommendation && <p>{m.recommendation}</p>}
