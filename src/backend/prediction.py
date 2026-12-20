@@ -7,9 +7,6 @@ import re
 from collections import Counter, defaultdict
 from itertools import pairwise
 from pathlib import Path
-from typing import Literal
-
-from pydantic import BaseModel, ConfigDict, Field
 
 from backend.adaption import (
     COMPLETION_KEYS,
@@ -21,32 +18,8 @@ from backend.adaption import (
     parse_creator,
     parse_email,
 )
+from backend.models.analysis import Prediction
 from backend.scam_rules import check_email
-
-
-class Prediction(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-
-    category: Literal[
-        "paid_deal",
-        "lowball_offer",
-        "gifting_only",
-        "scam",
-        "spam",
-        "follow_up",
-        "not_relevant",
-    ]
-    brand_name: str | None
-    budget_usd: float | None = Field(ge=0, allow_inf_nan=False)
-    deliverables: list[str]
-    deadline: str | None
-    usage_rights: str | None
-    exclusivity: str | None
-    missing_info: list[str]
-    scam_risk: Literal["low", "medium", "high"]
-    scam_reasons: list[str]
-    priority: int = Field(ge=1, le=5)
-    suggested_reply: str
 
 
 def raw(row):

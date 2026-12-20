@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { mailboxes, threadRecipients } from "../../src/frontend/inbox/recipients.ts";
-import { validReply } from "../../src/frontend/mocks/history.ts";
+import { validReply } from "../../src/frontend/inbox/history.ts";
 
 const creator = "leo@creators.example";
 const inbox = "team@creators.example";

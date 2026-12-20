@@ -29,6 +29,15 @@ def binding(workspace, uid):
     return json.loads(os.getenv("OVOHACK_GMAIL", "{}")).get(workspace, {}).get(uid)
 
 
+def assigned_binding(workspace, uid, creator):
+    """Expose the same mailbox to the inbox and to delivery."""
+    config = binding(workspace, uid)
+    address = creator.get("address") if creator else None
+    if not address or not config or address.casefold() != config.get("mailbox", "").casefold():
+        return None
+    return config
+
+
 def enabled():
     return os.getenv("OVOHACK_DELIVERY") == "gmail" and bool(
         json.loads(os.getenv("OVOHACK_ACCOUNTS", "{}"))
@@ -167,7 +176,7 @@ def lookup(config, identifier):
     )
 
 
-# Read-only demo mailbox connected by scripts/gmail_connect.py.
+# Read-only mailbox connected by scripts/gmail_connect.py.
 SCOPES = ["https://www.googleapis.com/auth/gmail.readonly"]
 DATA = db.ROOT / "data"
 CLIENT_FILE = DATA / "gmail_credentials.json"
@@ -272,7 +281,6 @@ def to_inbox_message(email: dict) -> dict:
     if fee:
         amount = float(fee.group(1).replace(",", "")) * (1000 if fee.group(2) else 1)
     creator = team.assign(email.get("to", ""), email["subject"], email["message"])
-    first = creator["name"].split()[0] if creator else "there"
     record = {
         "id": f"gmail-{email['gmail_id']}",
         "source": "gmail",
@@ -283,12 +291,9 @@ def to_inbox_message(email: dict) -> dict:
         "message": email["message"],
         "to": email.get("to", ""),
         "creatorId": creator["id"] if creator else None,
-        "managed": bool(creator and creator["managedBy"]),
-        "color": "#2a7ab0",
+        "managed": bool(creator and creator.get("managedBy")),
         "received": email["received"],
         "unread": True,
-        "greeting": f"Hi {first},",
-        "signature": f"Best,\n{email['sender']}",
         "fee": f"${amount:,.0f}" if amount else "",
         "work": "",
         "date": "",
@@ -320,7 +325,6 @@ def sync(service=None, query: str = DEFAULT_QUERY, max_results: int = 20, refres
             continue
         full = service.users().messages().get(userId="me", id=item["id"], format="full").execute()
         records.append(to_inbox_message(parse_message(full)))
-    db.upsert_creators(team.CREATORS)
     db.upsert_messages(records)
     return {"imported": len(records), "skipped": skipped, "ids": [r["id"] for r in records], "query": query}
 

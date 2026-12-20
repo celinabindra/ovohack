@@ -8,7 +8,7 @@ from backend import ai, db, gmail, team
 from backend import workflow as wf
 from backend.configuration import router as configuration
 from backend.delivery import router as delivery
-from backend.models import Approval, EditPatch, EmailIn, NewEmail, ScamCheckResult
+from backend import models as schema
 from backend.scam_rules import check_email
 
 
@@ -18,7 +18,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="ovohack", lifespan=lifespan)
+app = FastAPI(title="ovohack", lifespan=lifespan, separate_input_output_schemas=False)
 
 
 app.include_router(configuration)
@@ -48,45 +48,45 @@ async def membership(request: Request, call_next):
         db.workspace_id.reset(token)
 
 
-@app.get("/api/health")
+@app.get("/api/health", response_model=schema.Health, response_model_exclude_unset=True)
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/api/workspace")
+@app.get("/api/workspace", response_model=schema.Workspace, response_model_exclude_unset=True)
 def workspace(request: Request, creatorId: str | None = None) -> dict:
     return wf.workspace(request.state.user, creatorId)
 
 
-@app.get("/api/team")
+@app.get("/api/team", response_model=schema.Team, response_model_exclude_unset=True)
 def get_team(request: Request) -> dict:
-    """The talent manager and the demo creators, with who is managed."""
-    roster = team.roster()
-    roster["creators"] = [
-        c for c in roster["creators"] if request.state.user.permits(c["id"])
-    ]
-    return roster
+    page = workspace(request)
+    manager = page.get("handler")
+    return {
+        "manager": {"name": manager, "role": "Talent manager"} if manager else None,
+        "creators": page["profiles"],
+    }
 
 
-@app.get("/api/creators")
+@app.get("/api/creators", response_model=list[schema.Creator], response_model_exclude_unset=True)
 def creators(request: Request) -> list[dict]:
     return workspace(request)["profiles"]
 
 
-@app.get("/api/messages")
+@app.get("/api/messages", response_model=list[schema.Message], response_model_exclude_unset=True)
 def messages(request: Request, creatorId: str | None = None) -> list[dict]:
     return workspace(request, creatorId)["messages"]
 
 
-@app.get("/api/messages/{message_id}")
+@app.get("/api/messages/{message_id}", response_model=schema.MessageDetail, response_model_exclude_unset=True)
 def message(request: Request, message_id: str) -> dict:
     with db.connect() as conn:
-        m, state, _, _ = wf.record(conn, message_id, request.state.user)
-        return {**m, "edit": wf.filtered(state, request.state.user)}
+        inquiry = wf.record(conn, message_id, request.state.user)
+        return {**inquiry.message, "edit": wf.filtered(inquiry.state, request.state.user)}
 
 
-@app.patch("/api/messages/{message_id}/edit")
-def save_edit(request: Request, message_id: str, patch: EditPatch) -> dict:
+@app.patch("/api/messages/{message_id}/edit", response_model=schema.Receipt, response_model_exclude_unset=True)
+def save_edit(request: Request, message_id: str, patch: schema.EditPatch) -> dict:
     with db.connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
         return wf.transition(
@@ -94,33 +94,32 @@ def save_edit(request: Request, message_id: str, patch: EditPatch) -> dict:
         )
 
 
-@app.post("/api/messages/{message_id}/approve")
-def approve(request: Request, message_id: str, approval: Approval) -> dict:
+@app.post("/api/messages/{message_id}/approve", response_model=schema.Receipt, response_model_exclude_unset=True)
+def approve(request: Request, message_id: str, approval: schema.Approval) -> dict:
     return save_edit(
-        request, message_id, EditPatch(**approval.model_dump(), action="approve")
+        request, message_id, schema.EditPatch(**approval.model_dump(), action="approve")
     )
 
 
 @app.post("/api/scam-check")
-def scam_check(email: EmailIn) -> ScamCheckResult:
-    result = check_email(email.address, email.subject, email.message)
-    return ScamCheckResult(risk=result.risk, score=result.score, reasons=result.reasons)
+def scam_check(email: schema.EmailIn) -> schema.ScamCheckResult:
+    return check_email(email.address, email.subject, email.message)
 
 
 def _require_local_mailbox(request: Request):
-    # The demo token file is shared by the server, unlike per-workspace bindings.
+    # The local token file is shared by the server, unlike per-workspace bindings.
     if wf.accounts() or request.state.user.workspace != "local":
-        raise HTTPException(403, "Demo mailbox available only in local mode")
+        raise HTTPException(403, "Shared mailbox available only in local mode")
 
 
-@app.get("/api/gmail/status")
+@app.get("/api/gmail/status", response_model=schema.GmailStatus, response_model_exclude_unset=True)
 def gmail_status(request: Request) -> dict:
     """Whether a Gmail account is connected, and which one."""
     _require_local_mailbox(request)
     return gmail.status()
 
 
-@app.post("/api/gmail/sync")
+@app.post("/api/gmail/sync", response_model=schema.GmailSync, response_model_exclude_unset=True)
 def gmail_sync(request: Request, max_results: int = 20, analyze: bool = True, refresh: bool = False) -> dict:
     """Pull recent emails from the connected Gmail account into the inbox, then analyze the new ones.
 
@@ -138,28 +137,28 @@ def gmail_sync(request: Request, max_results: int = 20, analyze: bool = True, re
     return result
 
 
-@app.get("/api/ai/status")
+@app.get("/api/ai/status", response_model=schema.AiStatus, response_model_exclude_unset=True)
 def ai_status() -> dict:
     """Which model is used and whether the Adaption API key is set."""
     return ai.status()
 
 
-@app.post("/api/messages/{message_id}/analyze")
+@app.post("/api/messages/{message_id}/analyze", response_model=schema.Message, response_model_exclude_unset=True)
 def analyze(request: Request, message_id: str) -> dict:
     """Run the AI on one email: deal details, scam risk and a draft reply. Saves the result."""
     user = request.state.user
     with db.connect() as conn:
         wf.record(conn, message_id, user)
-        if not user.is_handler():
+        if not wf.is_handler(user):
             raise HTTPException(403, "Handler access required")
         wf.require_editable(conn, message_id)
     ai.analyze_and_save(message_id)
     with db.connect() as conn:
-        return wf.record(conn, message_id, user)[0]
+        return wf.record(conn, message_id, user).message
 
 
-@app.post("/api/emails")
-def add_email(request: Request, email: NewEmail) -> dict:
+@app.post("/api/emails", response_model=schema.Message, response_model_exclude_unset=True)
+def add_email(request: Request, email: schema.NewEmail) -> dict:
     """Add a pasted email to the inbox and analyze it."""
     now = datetime.now(UTC)
     record = {
@@ -174,15 +173,16 @@ def add_email(request: Request, email: NewEmail) -> dict:
         "creatorId": email.creatorId,
         "received": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "unread": True,
-        "greeting": "Hi,",
-        "signature": f"Best,\n{email.sender or 'The team'}",
     }
     if not email.creatorId:
         creator = team.assign(email.to, email.subject, email.message)
         record["creatorId"] = creator["id"] if creator else None
     user = request.state.user
-    if not user.is_handler() or not user.permits(record["creatorId"]):
+    if not wf.is_handler(user) or not wf.permits(user, record["creatorId"]):
         raise HTTPException(403, "Handler access required for this creator")
-    db.upsert_creators(team.CREATORS)
+    if email.creatorId and not team.by_id(email.creatorId):
+        raise HTTPException(422, "Unknown creator")
     db.upsert_messages([record])
-    return ai.analyze_and_save(record["id"])
+    ai.analyze_and_save(record["id"])
+    with db.connect() as conn:
+        return wf.record(conn, record["id"], user).message

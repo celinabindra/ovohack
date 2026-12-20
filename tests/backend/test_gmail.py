@@ -103,6 +103,8 @@ def test_parse_html_message_strips_tags():
 
 
 def test_sync_imports_into_inbox_and_flags_scams():
+    db.init_db()
+    db.upsert_creators([{"id": "ava-chen", "name": "Ava Chen"}])
     result = gmail.sync(service=fake_service([DEAL, SCAM, HTML]))
     assert result["imported"] == 3
     messages = {m["id"]: m for m in db.list_messages()}
@@ -111,9 +113,9 @@ def test_sync_imports_into_inbox_and_flags_scams():
     assert messages["gmail-m2"]["status"] == "Needs review"
     assert messages["gmail-m3"]["fee"] == "$2,000"
     assert messages["gmail-m1"]["creatorId"] == "ava-chen"
-    assert messages["gmail-m1"]["greeting"] == "Hi Ava,"
+    assert "greeting" not in messages["gmail-m1"]
     assert messages["gmail-m2"]["creatorId"] is None  # no +tag and no name: manager assigns it
-    assert {"ava-chen", "leo-park", "jordan-lee"} <= {c["id"] for c in db.list_creators()}
+    assert {"ava-chen"} == {c["id"] for c in db.list_creators()}
 
 
 def test_sync_twice_creates_no_duplicates():

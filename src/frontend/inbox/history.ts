@@ -3,15 +3,16 @@ import {
   reasons,
   stages,
   type ConversationState,
-  type Edit,
+  type Transition as Edit,
   type ReplyData,
   type ReplyVersion,
   type Lifecycle,
-} from "../inbox/model.ts";
+} from "./model.ts";
 
-import { recipientError } from "../inbox/recipients.ts";
-import { revise, type SourceMessage, type Commercial } from "../inbox/terms.ts";
-type Person = { id: string; name: string; address: string; approvalRequired: boolean };
+import { recipientError } from "./recipients.ts";
+import { revise, type SourceMessage, type Commercial } from "./terms.ts";
+import type { Schema } from "../services/contracts.ts";
+type Person = Pick<Schema["Creator"], "id" | "name" | "address" | "approvalRequired">;
 type Context = {
   actor: string;
   solo: boolean;
@@ -34,7 +35,7 @@ function copy(reply: ReplyData) {
   return { ...reply, ...(reply.files && { files: [...reply.files] }) };
 }
 
-const sender = (p: Person) => p.name + " <" + p.address + ">";
+const sender = (p: Person) => p.address ? p.name + " <" + p.address + ">" : p.name;
 function matches(v: ReplyVersion, state: ConversationState, ctx: Context) {
   const draft = state.draft!;
   const files = v.reply.files ?? [];
@@ -50,7 +51,7 @@ function matches(v: ReplyVersion, state: ConversationState, ctx: Context) {
   );
 }
 
-function checkpoint(state: ConversationState, ctx: Context, at: string) {
+export function checkpoint(state: ConversationState, ctx: Context, at: string) {
   if (!state.draft || !ctx.creator) return;
   const versions = state.versions ?? [];
   const last = versions.at(-1);
@@ -69,23 +70,6 @@ function checkpoint(state: ConversationState, ctx: Context, at: string) {
   state.versions = [...versions, v];
   state.checkpoint = v.number;
   return v;
-}
-
-export function sampleReply(
-  draft: ReplyData,
-  creator: Person,
-  approved: boolean,
-  subject = "",
-  messageId?: string,
-): ConversationState {
-  const at = new Date().toISOString();
-  const actor = "Sample inbox";
-  const state: ConversationState = { draft, draftAuthor: actor, draftOwner: "manager", lifecycle: "Open" };
-  checkpoint(state, { actor, solo: false, creator, blocked: false, subject, messageId }, at);
-  if (approved) state.approval = { status: "approved", version: 1, by: "sample", at };
-  const action = approved ? "Pre-approved reply loaded" : "Sample draft loaded";
-  state.activity = [{ at, actor, action, version: 1 }];
-  return state;
 }
 
 export function validReply(reply: ReplyData) {
@@ -450,7 +434,7 @@ export function applyEdit(previous: ConversationState, patch: Edit, ctx: Context
       state.restoreWait = false;
       if (expectResponse) set("Waiting", "brand");
       else set("Open");
-      log("Reply sent · Demo", v.number);
+      log("Reply sent", v.number);
     } else return previous;
   } else return previous;
   return state;

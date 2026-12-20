@@ -142,7 +142,6 @@ type ThreadMessage = ReplyData & {
   from: string;
   sentAt: string;
   outgoing: boolean;
-  simulated?: boolean;
 };
 
 function attachments(item: { attachment?: string; brief?: string }) {
@@ -180,7 +179,6 @@ export function threadMessages(m: Inquiry): ThreadMessage[] {
     sender: m.creator,
     to: reply.to === m.address ? inquiry.from : reply.to,
     outgoing: true,
-    simulated: !("provider" in reply && reply.provider),
   }));
   const incoming = (m.edit.inbound ?? []).map((entry) => ({
     ...inquiry,
@@ -218,7 +216,7 @@ export function EmailMessage({
         <Avatar warm={!message.outgoing} name={message.sender} />
         <span className="messageIdentity">
           <b>{message.sender}</b>
-          {message.outgoing && <span className="delivery">Sent{message.simulated && " · Demo"}</span>}
+          {message.outgoing && <span className="delivery">Sent</span>}
         </span>
         <span className="messageMeta">
           {!!message.files?.length && <Paperclip aria-label="Attachment" />}

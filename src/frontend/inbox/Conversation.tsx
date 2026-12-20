@@ -31,7 +31,6 @@ type Props = {
   retry: () => void;
   save: (patch: Edit, notice?: string) => boolean | void;
   back: () => void;
-  defaultTone: string;
   notify: (message: string) => void;
   assignment?: Assignment;
 };
@@ -453,7 +452,7 @@ export function Conversation(props: Props) {
             {active && m.canHandle && m.analysisState === "failed" && (
               <div className="risk" role="status">
                 {m.edit.retry === "pending" ? (
-                  "Analyzing sample…"
+                  "Analyzing email…"
                 ) : (
                   <>
                     Analysis failed. <Button onClick={props.retry}>Retry analysis</Button>
@@ -494,7 +493,6 @@ export function Conversation(props: Props) {
                   key={m.creatorId + "-" + restored}
                   m={m}
                   save={save}
-                  defaultTone={props.defaultTone}
                 />
               )
             )}

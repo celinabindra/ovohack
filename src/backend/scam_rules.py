@@ -5,8 +5,9 @@ The AI pipeline's own scam check can be merged with these results.
 """
 
 import re
-from dataclasses import dataclass, field
 from urllib.parse import urlparse
+
+from backend.models.analysis import ScamCheckResult
 
 RISKY_TLDS = {"biz", "xyz", "top", "click", "zip", "info", "loan", "work"}
 LINK_SHORTENERS = {"bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "ow.ly", "rb.gy"}
@@ -37,13 +38,6 @@ PHRASE_RULES = [
 ]
 
 
-@dataclass
-class ScamCheck:
-    risk: str
-    score: int
-    reasons: list[str] = field(default_factory=list)
-
-
 def _domain(address: str) -> str:
     return address.rsplit("@", 1)[-1].strip().lower() if "@" in address else ""
 
@@ -63,7 +57,7 @@ def _tld(domain: str) -> str:
     return domain.rsplit(".", 1)[-1] if "." in domain else ""
 
 
-def check_email(sender_address: str, subject: str, body: str) -> ScamCheck:
+def check_email(sender_address: str, subject: str, body: str) -> ScamCheckResult:
     """Score one email and explain every warning sign found."""
     text = f"{subject}\n{body}".lower()
     sender = _domain(sender_address)
@@ -108,7 +102,7 @@ def check_email(sender_address: str, subject: str, body: str) -> ScamCheck:
         flag("Asks the creator to pay for shipping", 3)
 
     risk = "high" if score >= 5 else "medium" if score >= 2 else "low"
-    return ScamCheck(risk=risk, score=score, reasons=reasons)
+    return ScamCheckResult(risk=risk, score=score, reasons=reasons)
 
 
 RISK_ORDER = {"low": 0, "medium": 1, "high": 2}

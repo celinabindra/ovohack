@@ -5,38 +5,29 @@ import json
 import os
 import subprocess
 from datetime import UTC, datetime
-from typing import Literal
 
 from fastapi import HTTPException
-from pydantic import BaseModel, ConfigDict, Field
 
 from backend import db, gmail
+from backend.models.account import Account
+from backend.models.inquiry import InquiryRecord
 
 
-class Account(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    name: str = Field(min_length=1)
-    workspace: str = Field(pattern=r"^[a-z0-9_-]{1,50}$")
-    role: Literal["admin", "manager", "creator", "integration"]
-    creatorId: str | None = None
-    creatorIds: list[str] | None = None
-    canCorrectTerms: bool = False
+def is_handler(user: Account):
+    return user.role == "manager" or (user.role == "admin" and user.handler)
 
-    handler: bool = False
 
-    def is_handler(self):
-        return self.role == "manager" or (self.role == "admin" and self.handler)
+def permits(user: Account, creator_id: str | None):
+    if user.role == "creator":
+        return bool(creator_id and creator_id == user.creatorId)
+    if not is_handler(user):
+        return False
+    return user.creatorIds is None or creator_id in user.creatorIds
 
-    def permits(self, creator_id):
-        if self.role == "creator":
-            return bool(creator_id and creator_id == self.creatorId)
-        if not self.is_handler():
-            return False
-        return self.creatorIds is None or creator_id in self.creatorIds
 
-    def require_admin(self):
-        if self.role not in ("admin", "integration") or self.creatorIds is not None:
-            raise HTTPException(403, "Workspace administration required")
+def require_admin(user: Account):
+    if user.role not in ("admin", "integration") or user.creatorIds is not None:
+        raise HTTPException(403, "Workspace administration required")
 
 
 def accounts():
@@ -51,7 +42,7 @@ def authenticate(request):
     # Viewer flags and command receipts are scoped by account name in each workspace.
     if len({(u.workspace, u.name) for u in users.values()}) != len(users):
         raise HTTPException(503, "Account names must be unique within a workspace")
-    handlers = [a for a in users.values() if a.is_handler()]
+    handlers = [a for a in users.values() if is_handler(a)]
     creators = [
         (a.workspace, a.creatorId) for a in users.values() if a.role == "creator"
     ]
@@ -102,9 +93,7 @@ def rules(operation, **data):
 
 def inquiry_layout(conn):
     row = conn.execute("SELECT data FROM inquiry_layout WHERE id=1").fetchone()
-    if row:
-        return json.loads(row[0])
-    return json.loads((db.ROOT / "src/frontend/mocks/data/inquiry.json").read_text())
+    return {**db.DEFAULT_LAYOUT, **json.loads(row[0])}
 
 
 def current_template(conn, version=None):
@@ -122,6 +111,9 @@ def normalize(row):
     message.pop("expected", None)
     message.pop("input", None)
     message.setdefault("number", row["rowid"] + 1000)
+    message.setdefault("brand", message.get("sender", ""))
+    message.setdefault("unread", True)
+    message.setdefault("creatorId", None)
     for i, part in enumerate(message.get("history") or []):
         if isinstance(part, str):
             sender, _, text = part.partition(" · ")
@@ -138,11 +130,7 @@ def normalize(row):
                 or (message.get("creatorId") or "Unknown recipient")
                 .replace("-", " ")
                 .title(),
-                "address": (
-                    message["creatorId"].replace("-", ".") + "@creators.example"
-                    if sent
-                    else message.get("address", "")
-                ),
+                "address": "" if sent else message.get("address", ""),
             }
     return message
 
@@ -201,26 +189,27 @@ def profiles(conn):
     result = {}
     for row in conn.execute("SELECT id,data FROM creators ORDER BY id"):
         person = json.loads(row["data"])
-        person.setdefault(
-            "address", person["id"].replace("-", ".") + "@creators.example"
-        )
+        person.setdefault("address", "")
         person.setdefault("approvalRequired", False)
         person.setdefault("tone", "")
+        person.setdefault("minimum", 0)
         person.setdefault("organicOnly", False)
         result[row["id"]] = person
     return result
 
 
-def record(conn, uid, user):
+def record(conn, uid, user: Account) -> InquiryRecord:
     row = conn.execute("SELECT rowid,* FROM messages WHERE id=?", (uid,)).fetchone()
     saved = conn.execute("SELECT * FROM inquiries WHERE id=?", (uid,)).fetchone()
     if not row or not saved:
         raise HTTPException(404, "Inquiry not found")
     m, state = normalize(row), json.loads(saved["data"])
     cid = state.get("creatorId", m.get("creatorId"))
-    if not user.permits(cid):
+    if not permits(user, cid):
         raise HTTPException(404, "Inquiry not found")
-    return m, state, cid, json.loads(saved["initial_terms"])
+    return InquiryRecord(
+        message=m, state=state, creator_id=cid, initial_terms=json.loads(saved["initial_terms"])
+    )
 
 
 def put(conn, uid, state):
@@ -283,12 +272,12 @@ def workspace(user, creator_id: str | None = None):
         raise HTTPException(403, "Configuration access only")
 
     def visible(cid):
-        return user.permits(cid) and (not creator_id or cid == creator_id)
+        return permits(user, cid) and (not creator_id or cid == creator_id)
 
     with db.connect() as conn:
         conn.execute("BEGIN")
         if user.role == "admin" and not user.handler:
-            user.require_admin()
+            require_admin(user)
             records = [
                 dict(row)
                 for row in conn.execute(
@@ -307,29 +296,31 @@ def workspace(user, creator_id: str | None = None):
             }
         handler = (
             user.name
-            if user.is_handler()
+            if is_handler(user)
             else next(
                 (
                     a.name
                     for a in accounts().values()
                     if a.workspace == user.workspace
-                    and a.is_handler()
-                    and a.permits(user.creatorId)
+                    and is_handler(a)
+                    and permits(a, user.creatorId)
                 ),
                 None,
             )
         )
-        roster = [p for cid, p in profiles(conn).items() if visible(cid)]
+        people = profiles(conn)
+        roster = [p for cid, p in people.items() if visible(cid)]
         messages, edits = [], {}
         for row in conn.execute(
             "SELECT m.rowid,m.*,i.data AS state FROM messages m JOIN inquiries i ON i.id=m.id ORDER BY received DESC,m.id"
         ):
             state = json.loads(row["state"])
-            if not visible(state.get("creatorId", row["creator"])):
+            cid = state.get("creatorId", row["creator"])
+            if not visible(cid):
                 continue
             message = normalize(row)
-            if user.role in ("manager", "admin") and gmail.binding(
-                user.workspace, row["id"]
+            if is_handler(user) and gmail.assigned_binding(
+                user.workspace, row["id"], people.get(cid)
             ):
                 job = conn.execute(
                     "SELECT status,version FROM outbox WHERE inquiry=? ORDER BY version DESC LIMIT 1",
@@ -341,7 +332,11 @@ def workspace(user, creator_id: str | None = None):
                     and job["version"] == state.get("approval", {}).get("version")
                     else None
                 )
-                message["delivery"] = {"enabled": gmail.enabled(), "status": status}
+                message["delivery"] = {
+                    "creatorId": cid,
+                    "enabled": gmail.enabled(),
+                    "status": status,
+                }
             messages.append(message)
             edits[row["id"]] = filtered(state, user)
         return {
@@ -376,7 +371,8 @@ def update_original(conn, uid, state, cid, patch, user):
         event = "received"
     else:
         return
-    message, original, owner, _ = record(conn, original_id, user)
+    linked = record(conn, original_id, user)
+    original = linked.state
     require_editable(conn, original_id)
     if event != "received" and original.get("revision", 0) != patch.get(
         "relatedRevision"
@@ -386,7 +382,7 @@ def update_original(conn, uid, state, cid, patch, user):
         )
     if (
         not cid
-        or owner != cid
+        or linked.creator_id != cid
         or uid == original_id
         or state.get("duplicates")
         or original.get("duplicateOf")
@@ -394,12 +390,12 @@ def update_original(conn, uid, state, cid, patch, user):
         raise HTTPException(409, "Choose an independent inquiry for the same creator")
     if event == "linked" and (
         original.get("lifecycle") == "Closed"
-        or original.get("junk", message.get("kind") == "Spam")
+        or original.get("junk", linked.message.get("kind") == "Spam")
     ):
         raise HTTPException(409, "Choose an active original inquiry")
     updated = rules(
         "transition",
-        message=message,
+        message=linked.message,
         state=original,
         patch={"related": {"event": event, "id": uid}},
         actor=user.name if event != "received" else "Mailbox",
@@ -410,7 +406,9 @@ def update_original(conn, uid, state, cid, patch, user):
 
 
 def transition(conn, uid, patch, user):
-    m, state, cid, base = record(conn, uid, user)
+    inquiry = record(conn, uid, user)
+    state = inquiry.state
+    cid = inquiry.creator_id
     payload = json.dumps([uid, patch], sort_keys=True)
     command_id = patch["commandId"]
     receipt = conn.execute(
@@ -428,11 +426,11 @@ def transition(conn, uid, patch, user):
     people = profiles(conn)
     target = patch.get("creatorId")
     if target and (
-        not user.permits(target) or target not in people or user.role == "creator"
+        not permits(user, target) or target not in people or user.role == "creator"
     ):
         raise HTTPException(403, "Creator unavailable")
     if patch.get("retry") == "complete" and (
-        not m.get("failed") or state.get("retry") == "complete"
+        not inquiry.message.get("failed") or state.get("retry") == "complete"
     ):
         raise HTTPException(409, "No failed analysis")
     if "terms" in patch:
@@ -442,9 +440,9 @@ def transition(conn, uid, patch, user):
         "delivered" if patch.get("action") == "send" else "transition",
         state=state,
         patch=patch,
-        message=m,
+        message=inquiry.message,
         creator=people.get(cid),
-        base=base,
+        base=inquiry.initial_terms,
         actor=user.name,
         solo=user.role == "creator",
         canCorrectTerms=user.canCorrectTerms,

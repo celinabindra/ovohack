@@ -7,27 +7,26 @@ from fastapi import APIRouter, HTTPException, Request
 
 from backend import db, gmail
 from backend import workflow as wf
-from backend.models.api import Approval
+from backend.models.creator import Creator
+from backend.models.delivery import (
+    DeliveryContext,
+    DeliveryJob,
+    DeliveryResult,
+    Received,
+    Send,
+)
 from backend.scam_rules import check_email
 
 router = APIRouter(prefix="/api/messages/{uid}")
 
 
-class Send(Approval):
-    expectResponse: bool = True
-
-
-def context(conn, user, uid):
-    if user.role not in ("manager", "admin"):
+def context(conn, user, uid) -> DeliveryContext:
+    if not wf.is_handler(user):
         raise HTTPException(403, "Handler required")
-    m, state, cid, base = wf.record(conn, uid, user)
-    config = gmail.binding(user.workspace, uid)
-    person = wf.profiles(conn).get(cid)
-    if (
-        not config
-        or not person
-        or person["address"].casefold() != config["mailbox"].casefold()
-    ):
+    inquiry = wf.record(conn, uid, user)
+    person = wf.profiles(conn).get(inquiry.creator_id)
+    config = gmail.assigned_binding(user.workspace, uid, person)
+    if not config:
         raise HTTPException(
             409, "Connect the assigned mailbox and verify the thread first"
         )
@@ -40,7 +39,9 @@ def context(conn, user, uid):
         != uid
     ):
         raise HTTPException(409, "Thread already belongs to another inquiry")
-    return m, state, config, person, base
+    return DeliveryContext(
+        inquiry=inquiry, creator=Creator.model_validate(person), config=config
+    )
 
 
 def event(status, user):
@@ -67,13 +68,16 @@ def finish(job, user, status, provider_id=None):
 
 
 @router.post("/deliver")
-def deliver(request: Request, uid: str, body: Send):
+def deliver(request: Request, uid: str, body: Send) -> DeliveryResult:
     user = request.state.user
     if not gmail.enabled():
         raise HTTPException(403, "External delivery is disabled")
     with db.connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        m, state, config, person, base = context(conn, user, uid)
+        delivery = context(conn, user, uid)
+        m = delivery.inquiry.message
+        state = delivery.inquiry.state
+        config = delivery.config
         if state.get("revision", 0) != body.expectedRevision:
             raise HTTPException(409, "Refresh before sending")
         if state.get("approval", {}).get("version") != body.version:
@@ -94,10 +98,10 @@ def deliver(request: Request, uid: str, body: Send):
             patch={**body.model_dump(), "action": "send"},
             actor=user.name,
             state=state,
-            creator=person,
+            creator=delivery.creator.model_dump(exclude_unset=True),
             solo=False,
-            base=base,
-            reviewerAvailable=person["id"] in wf.reviewers(user),
+            base=delivery.inquiry.initial_terms,
+            reviewerAvailable=delivery.creator.id in wf.reviewers(user),
         )
         parts = gmail.thread(config, m)
         if next(gmail.incoming(parts, m, state), None):
@@ -140,7 +144,7 @@ def deliver(request: Request, uid: str, body: Send):
 
 
 @router.get("/delivery")
-def history(request: Request, uid: str):
+def history(request: Request, uid: str) -> list[DeliveryJob]:
     with db.connect() as conn:
         wf.record(conn, uid, request.state.user)
         return [
@@ -156,11 +160,12 @@ def history(request: Request, uid: str):
 
 
 @router.post("/sync")
-def sync(request: Request, uid: str):
+def sync(request: Request, uid: str) -> DeliveryResult | Received:
     user = request.state.user
     with db.connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        m, state, config, _, _ = context(conn, user, uid)
+        delivery = context(conn, user, uid)
+        config = delivery.config
         job = conn.execute(
             "SELECT * FROM outbox WHERE inquiry=? AND status IN ('pending','uncertain')",
             (uid,),
@@ -171,11 +176,13 @@ def sync(request: Request, uid: str):
             raise HTTPException(409, "Check the original delivery mailbox")
         result = gmail.lookup(config, payload["identifier"])
         return finish(job["id"], user, "sent" if result else "uncertain", result)
-    parts = gmail.thread(config, m)
+    parts = gmail.thread(config, delivery.inquiry.message)
     count = 0
     with db.connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        m, state, _, _, _ = context(conn, user, uid)
+        inquiry = context(conn, user, uid).inquiry
+        m = inquiry.message
+        state = inquiry.state
         for incoming in gmail.incoming(parts, m, state):
             safety = check_email(m["address"], m["subject"], incoming["message"])
             if safety.risk != "low":

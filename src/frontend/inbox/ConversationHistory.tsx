@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, LockKeyhole, RotateCcw } from "lucide-react";
 import { Button } from "../components/ui";
-import { Addresses, Files, MessageBody } from "./EmailMessage";
+import { Addresses, MessageBody } from "./EmailMessage";
 import { fullTimestamp } from "./MailTime";
 import type { Activity, Inquiry, ReplyVersion } from "./model";
 
@@ -62,7 +62,7 @@ function versionLabel(m: Inquiry, v: ReplyVersion) {
   if (m.edit.approval?.version === v.number)
     return m.edit.approval.status === "approved" ? "Approved locally" : "Awaiting approval";
   if (m.edit.checkpoint === v.number) return "Current draft";
-  if (m.edit.sent?.some((sent) => sent.version === v.number)) return "Sent · Demo";
+  if (m.edit.sent?.some((sent) => sent.version === v.number)) return "Sent";
   return "Previous draft";
 }
 
@@ -98,7 +98,6 @@ export function ConversationHistory({ m, restore }: { m: Inquiry; restore: (vers
               <div className="versionBody">
                 <Addresses reply={v.reply} from={v.from} subject={v.subject} />
                 <MessageBody reply={v.reply} />
-                <Files files={v.reply.files} />
                 {v.number !== m.edit.checkpoint &&
                   (blocked ? (
                     <small>Restoring drafts is unavailable while replies are blocked.</small>

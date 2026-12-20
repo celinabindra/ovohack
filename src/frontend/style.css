@@ -60,33 +60,6 @@
   flex-direction: column;
   gap: var(--space-3);
 }
-.frame {
-  position: relative;
-  margin: clamp(28px, 3vw, 44px) auto 0;
-  max-width: 1140px;
-  border: 1px solid #ffffffc9;
-  background: #ffffff70;
-  padding: var(--space-2);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-raised);
-  overflow: hidden;
-}
-.cover {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: inherit;
-}
-.cover:focus-visible {
-  outline-offset: -5px;
-}
-.frame .workspace {
-  height: 480px;
-  overflow: hidden;
-  background: var(--color-surface);
-  border: 1px solid #cfdaef;
-  border-radius: var(--radius-lg);
-}
 .steps {
   background: linear-gradient(#f6f8ff, white 40%);
   padding: 90px 6% clamp(40px, 4vw, 64px);
@@ -177,13 +150,6 @@
   .waves {
     top: 220px;
     height: 220px;
-  }
-  .frame {
-    padding: 5px;
-    border-radius: var(--radius-lg);
-  }
-  .frame .workspace {
-    height: 390px;
   }
   .columns {
     grid-template-columns: 1fr;

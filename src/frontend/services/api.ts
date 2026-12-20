@@ -1,6 +1,8 @@
 import { describe } from "../inbox/fields.ts";
-import type { Edit, Changes, ReplyData, InquiryLayout } from "../inbox/model";
-import type { WorkspaceData } from "../mocks/session";
+import type { ReplyData } from "../inbox/model";
+import type { paths, Schema } from "./contracts.ts";
+
+export type WorkspaceData = Awaited<ReturnType<typeof readWorkspace>>;
 
 class Conflict extends Error {}
 
@@ -8,9 +10,19 @@ let bearer = "";
 export function setToken(value: string) {
   bearer = value;
 }
-export async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
-  const response = await fetch("/api/" + path, {
-    method,
+type Json<T> = T extends { content: { "application/json": infer Data } } ? Data : never;
+type Result<T> = T extends { responses: { 200: infer Ok } } ? Json<Ok> : never;
+type Params<T> = T extends { parameters: { path: infer P } } ? [params: P] : [];
+type Body<T> = T extends { requestBody: infer B } ? [body: Json<B>] : [];
+
+export async function request<P extends keyof paths, M extends keyof paths[P] & string>(
+  route: P, method: M, ...args: [...Params<paths[P][M]>, ...Body<paths[P][M]>]
+): Promise<Result<paths[P][M]>> {
+  const params = route.includes("{") ? args.shift() as Record<string, string> : {};
+  const path = route.replace(/\{(\w+)\}/g, (_, key) => encodeURIComponent(params[key]));
+  const [body] = args;
+  const response = await fetch(path, {
+    method: method.toUpperCase(),
     cache: "no-store",
     headers: {
       ...(bearer ? { Authorization: "Bearer " + bearer } : {}),
@@ -28,34 +40,15 @@ export async function request<T>(path: string, method = "GET", body?: unknown): 
     if (response.status === 409) throw new Conflict("Conflict. " + message);
     throw Error(message);
   }
-  return result as T;
+  return result;
 }
 
-type ServerPage = {
-  account: {
-    workspace: string;
-    role: "manager" | "admin" | "creator";
-    name: string;
-    creatorId?: string;
-    creatorIds?: string[];
-    canCorrectTerms?: boolean;
-  };
-  handler?: string;
-  configurationRecords?: { id: string; number: number }[];
-  profiles: WorkspaceData["profiles"];
-  messages: (WorkspaceData["messages"][number] &
-    NonNullable<WorkspaceData["messages"][number]["analysis"]>)[];
-  edits: Changes;
-  reviewers: string[];
-  templateVersion: number;
-  layout: InquiryLayout;
-};
 export async function readWorkspace() {
-  const page = await request<ServerPage>("workspace");
-  if (!Array.isArray(page.messages) || !page.account || (!page.configurationRecords && !page.profiles.length))
-    throw Error("No accessible profiles. Import an inbox, then retry.");
+  const page = await request("/api/workspace", "get");
+  if (!Array.isArray(page.messages) || !page.account || !Array.isArray(page.profiles))
+    throw Error("Invalid workspace response.");
   const { account, reviewers } = page;
-  const profileId = account.creatorId ?? reviewers[0] ?? page.profiles[0]?.id ?? "";
+  const profileId = account.creatorId ?? "";
   const remote = {
     actor: account.name,
     accountKey: JSON.stringify([account.workspace, account.role, account.name, account.creatorId]),
@@ -74,11 +67,11 @@ export async function readWorkspace() {
       manager: { name: page.handler ?? (remote.solo ? "Unassigned" : account.name) },
       creator: { profileId, canCorrectTerms: account.canCorrectTerms === true },
     },
-    messages: page.messages.map((m) => ({ ...m, analysis: m })),
+    messages: page.messages,
   };
 }
 
-type Job = { id: string; patch: Edit };
+type Job = { id: string; patch: Schema["EditPatch"] };
 const pending: Job[] = [];
 let writing = false;
 let failed = "";
@@ -95,7 +88,7 @@ function plainDraft(draft: ReplyData) {
 export async function reviewPending(local: WorkspaceData) {
   const jobs = pending.slice();
   const latest = await readWorkspace();
-  if (latest.remote.accountKey !== local.remote?.accountKey)
+  if (latest.remote.accountKey !== local.remote.accountKey)
     throw Error("Your account changed. Sign in again to refresh access.");
   const rows = [...new Set(jobs.map((job) => job.id))].map((id) => {
     const message = latest.messages.find((m) => m.id === id);
@@ -179,7 +172,7 @@ export function abandon() {
   notify();
   return true;
 }
-export function enqueue(id: string, patch: Edit) {
+export function enqueue(id: string, patch: Schema["EditPatch"]) {
   if ("draft" in patch && !patch.draft) patch = { ...patch, action: "discard" };
   if ("riskReviewedBy" in patch && !patch.riskReviewedBy) patch = { ...patch, riskReviewedBy: "" };
   pending.push({ id, patch });
@@ -194,9 +187,9 @@ export async function flush(retry = false) {
   try {
     while (pending.length) {
       const { id, patch } = pending[0];
-      const result = await request<{ revision: number }>(
-        "messages/" + encodeURIComponent(id) + "/edit",
-        "PATCH",
+      const result = await request(
+        "/api/messages/{message_id}/edit",
+        "patch", {message_id: id},
         patch,
       );
       if (result.revision !== patch.expectedRevision! + 1)

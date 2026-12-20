@@ -1,6 +1,6 @@
 // FastAPI uses the same pure rules as the browser. stdin carries data only.
 import { readFileSync } from "node:fs";
-import { applyEdit } from "../src/frontend/mocks/history.ts";
+import { applyEdit } from "../src/frontend/inbox/history.ts";
 import { initialTerms } from "../src/frontend/inbox/terms.ts";
 import { previewTemplate } from "../src/frontend/inbox/template.ts";
 import { currencies, validateTemplate } from "../src/frontend/inbox/fields.ts";

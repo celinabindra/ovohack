@@ -16,17 +16,7 @@ export const AppHeader = memo(function AppHeader({ actions }: { actions: Ref<HTM
   );
 });
 
-export function HeaderActions({ children, preview = false }: { children: ReactNode; preview?: boolean }) {
+export function HeaderActions({ children }: { children: ReactNode }) {
   const actions = useOutletContext<HTMLDivElement>();
-  if (preview) {
-    return (
-      <header className={styles.preview}>
-        <PageContainer>
-          <Brand compact />
-          {children}
-        </PageContainer>
-      </header>
-    );
-  }
   return createPortal(children, actions);
 }

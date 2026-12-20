@@ -1,7 +1,4 @@
-"""SQLite storage for creators, inbox messages and saved edits.
-
-Each record is stored as JSON so the API returns exactly the shape the
-React inbox already uses for its mock data.
+"""SQLite storage for workspace records, versioned definitions and inquiry edits.
 """
 
 import json
@@ -81,10 +78,18 @@ def connect():
         conn.close()
 
 
+DEFAULTS = Path(__file__).parent / "defaults"
+DEFAULT_LAYOUT = json.loads((DEFAULTS / "inquiry.json").read_text(encoding="utf-8"))
+
+
 def init_db() -> None:
     with connect() as conn:
         conn.executescript(SCHEMA)
-        template = ROOT / "src/frontend/mocks/data/terms.json"
+        conn.execute(
+            "INSERT OR IGNORE INTO inquiry_layout VALUES(1,?)",
+            (json.dumps(DEFAULT_LAYOUT),),
+        )
+        template = DEFAULTS / "terms.json"
         conn.execute(
             "INSERT OR IGNORE INTO templates VALUES(1,?,?)",
             (

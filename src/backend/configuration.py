@@ -4,26 +4,14 @@ import hashlib
 import json
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import Field
 
 from backend import db
-from backend.models.api import Strict
-from backend.workflow import current_template, inquiry_layout, now, put, rules
+from backend.models.configuration import (
+    Audit, Cancelled, Configuration, Draft, Layout, Preview, Publish,
+)
+from backend.workflow import current_template, inquiry_layout, now, put, require_admin, rules
 
 router = APIRouter(prefix="/api/templates")
-
-
-class Draft(Strict):
-    expectedVersion: int = Field(ge=1)
-    fields: list[dict] | None = None
-    rollback: int | None = None
-    migrate: list[str] = Field(default_factory=list)
-    mapping: dict[str, dict] = Field(default_factory=dict)
-
-
-class Publish(Strict):
-    preview: str
-    reason: str = Field(min_length=1, max_length=500)
 
 
 def inspect(conn, user, draft, reason="Preview"):
@@ -35,7 +23,7 @@ def inspect(conn, user, draft, reason="Preview"):
     if draft.rollback:
         fields = current_template(conn, draft.rollback)["fields"]
     else:
-        fields = draft.fields
+        fields = draft.model_dump()["fields"]
     if draft.migrate and (fields is not None or draft.rollback):
         raise HTTPException(
             422, "Migration is a separate review of the published version"
@@ -68,7 +56,7 @@ def inspect(conn, user, draft, reason="Preview"):
         previous=previous,
         template=template,
         records=records,
-        mapping=draft.mapping,
+        mapping=draft.model_dump()["mapping"],
         rollback=bool(draft.rollback or draft.migrate),
         actor=user.name,
         reason=reason,
@@ -89,21 +77,9 @@ def inspect(conn, user, draft, reason="Preview"):
     return result
 
 
-class TermDefaults(Strict):
-    currency: str = Field(pattern=r"^[A-Z]{3}$")
-    durationUnit: str = Field(pattern=r"^(days|weeks|months|years)$")
-
-
-class Layout(Strict):
-    defaults: TermDefaults | None = None
-    version: int = Field(ge=1)
-    types: list[str]
-    summaries: dict[str, list[str]]
-
-
-@router.put("/layout")
+@router.put("/layout", response_model=Layout, response_model_exclude_unset=True)
 def save_layout(request: Request, layout: Layout):
-    request.state.user.require_admin()
+    require_admin(request.state.user)
     with db.connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
         previous = inquiry_layout(conn)
@@ -125,15 +101,16 @@ def save_layout(request: Request, layout: Layout):
             if name not in types or len(set(keys)) != len(keys) or set(keys) - fields:
                 raise HTTPException(422, "Invalid inquiry type or summary fields.")
         updated = layout.model_dump(exclude_none=True)
+        updated.setdefault("defaults", previous["defaults"])
         updated["version"] += 1
         conn.execute("INSERT OR REPLACE INTO inquiry_layout VALUES(1,?)", (json.dumps(updated),))
         return updated
 
 
-@router.get("")
+@router.get("", response_model=Configuration, response_model_exclude_unset=True)
 def get(request: Request):
     user = request.state.user
-    user.require_admin()
+    require_admin(user)
     with db.connect() as conn:
         row = conn.execute(
             "SELECT data FROM definition_drafts WHERE actor=?", (user.name,)
@@ -155,10 +132,10 @@ def get(request: Request):
         }
 
 
-@router.put("/draft")
+@router.put("/draft", response_model=Preview, response_model_exclude_unset=True)
 def preview(request: Request, draft: Draft):
     user = request.state.user
-    user.require_admin()
+    require_admin(user)
     with db.connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
         result = inspect(conn, user, draft)
@@ -170,19 +147,19 @@ def preview(request: Request, draft: Draft):
         return result
 
 
-@router.delete("/draft")
+@router.delete("/draft", response_model=Cancelled, response_model_exclude_unset=True)
 def cancel(request: Request):
     user = request.state.user
-    user.require_admin()
+    require_admin(user)
     with db.connect() as conn:
         conn.execute("DELETE FROM definition_drafts WHERE actor=?", (user.name,))
     return {"cancelled": True}
 
 
-@router.post("/publish")
+@router.post("/publish", response_model=Audit, response_model_exclude_unset=True)
 def publish(request: Request, body: Publish):
     user = request.state.user
-    user.require_admin()
+    require_admin(user)
     if not body.reason.strip():
         raise HTTPException(422, "Give a reason for this change")
     with db.connect() as conn:

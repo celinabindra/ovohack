@@ -5,6 +5,17 @@ from backend import ai, db, team
 from backend.main import app
 
 
+@pytest.fixture(autouse=True)
+def roster(tmp_path, monkeypatch):
+    monkeypatch.setenv("OVOHACK_DB", str(tmp_path / "test.db"))
+    db.init_db()
+    db.upsert_creators([
+        {"id": "ava-chen", "name": "Ava Chen", "managedBy": "Taylor Morgan"},
+        {"id": "leo-park", "name": "Leo Park"},
+        {"id": "jordan-lee", "name": "Jordan Lee", "managedBy": None},
+    ])
+
+
 @pytest.mark.parametrize("to, expected", [
     ("ovohackdemo+ava@gmail.com", "ava-chen"),
     ("Leo <ovohackdemo+leo@gmail.com>", "leo-park"),
@@ -29,8 +40,7 @@ def test_managed_and_independent_creators():
 
 
 @pytest.fixture
-def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("OVOHACK_DB", str(tmp_path / "test.db"))
+def client(monkeypatch):
     monkeypatch.setenv("OVOHACK_LOCAL", "1")
     monkeypatch.delenv("OVOHACK_ACCOUNTS", raising=False)
 
@@ -52,11 +62,11 @@ def test_creator_view_only_sees_own_emails(client):
     assert len(manager["messages"]) == 2
     assert [m["creatorId"] for m in jordan["messages"]] == ["jordan-lee"]
     assert [p["id"] for p in jordan["profiles"]] == ["jordan-lee"]
-    assert client.get("/api/team").json()["manager"]["name"] == "Taylor Morgan"
+    assert client.get("/api/team").json()["manager"]["name"] == "Local manager"
 
 
-def test_unassigned_email_is_answered_by_manager(client):
+def test_unassigned_email_has_no_invented_reply(client):
     body = client.post("/api/emails", json={"sender": "Brand", "address": "x@brand.com",
                                             "message": "Who handles partnerships? Budget $1,000."}).json()
     assert body["creatorId"] is None
-    assert "Taylor" in body["reply"]
+    assert body["reply"] == ""

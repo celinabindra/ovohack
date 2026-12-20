@@ -1,8 +1,10 @@
+import standard from "../../src/backend/defaults/terms.json" with { type: "json" };
+const initialTerms = (source, analysis, template = standard) => initialize(source, analysis, template);
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   activeFields,
-  initialTerms,
+  initialTerms as initialize,
   revise,
   offer,
   mentions,
@@ -10,7 +12,6 @@ import {
   missingTerms,
 } from "../../src/frontend/inbox/terms.ts";
 import {
-  standard,
   validateTemplate,
   valid,
   initialValue,
@@ -27,8 +28,8 @@ import {
   saveCreator,
   setReviewer,
   demoDuplicate,
-} from "../../src/frontend/mocks/session.ts";
-import { inbox } from "../../src/frontend/mocks/inbox.ts";
+} from "./fixtures/session.ts";
+import { inbox } from "./fixtures/session.ts";
 const source = { id: "m", message: "We offer $4,500 for 2 Reels", sentAt: new Date().toISOString() };
 const amount = (amount, currency = "USD") => ({ amount, currency });
 const start = () => initialTerms(source);

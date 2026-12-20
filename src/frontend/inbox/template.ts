@@ -1,8 +1,9 @@
-import { valid, validateTemplate, type Template, type Value } from "./fields.ts";
+import type { Schema } from "../services/contracts.ts";
+import { valid, validateTemplate, type Template } from "./fields.ts";
 import { currentTerms, activeFields, type Commercial, type Revision } from "./terms.ts";
 import type { ConversationState } from "./model.ts";
 
-export type Mapping = Record<string, { key: string; value?: Value }>;
+export type Mapping = Record<string, Schema["MappingEntry"]>;
 export function previewTemplate(
   previous: Template,
   next: Template,

@@ -1,148 +1,31 @@
-import { activeFields, currentTerms, type Commercial, type TermsCommand } from "./terms.ts";
+import { activeFields, currentTerms, type Commercial } from "./terms.ts";
 import { offerField, standardDefaults } from "./fields.ts";
-export type InquiryLayout = {
-  defaults?: import("./fields.ts").TermDefaults;
-  version: number;
-  types: string[];
-  summaries: Record<string, string[]>;
-};
+import type { Schema } from "../services/contracts.ts";
+
+export { stages, reasons } from "../services/contracts.ts";
+export type InquiryLayout = Schema["Layout"];
 export const tabs = ["Action needed", "Waiting", "Drafts", "All", "Spam"] as const;
 export type Tab = (typeof tabs)[number];
 export const tones = ["Creator default", "Friendly", "Professional", "Concise", "Formal"];
-export const stages = ["Proposed", "Negotiating", "Confirmed", "Delivered", "Paid", "Declined"] as const;
-export type DealStage = (typeof stages)[number];
-export type ReplyData = {
-  text: string;
-  html?: string;
-  to: string;
-  cc?: string;
-  bcc?: string;
-  files?: File[];
-};
-type ConversationFields = {
-  attributes?: { brand?: string; contact?: string; type?: string };
-  creatorId?: string;
-  stage?: DealStage;
-  junk?: boolean;
-  star?: boolean;
-  read?: boolean;
-  riskReviewedBy?: string;
+export type DealStage = Schema["DealStage"];
+export type Closure = Schema["Closure"];
+export type Lifecycle = Schema["Lifecycle"];
+export type Inbound = Schema["Inbound"];
+export type ReplyVersion = Schema["ReplyVersion"] & { reply: ReplyData };
+export type Activity = Schema["Activity"];
+export type ReplyData = Schema["Reply"] & { files?: File[] };
+export type ConversationState = Schema["ConversationState"] & { draft?: ReplyData };
+
+// Pending editor state and internal workflow events are separate from HTTP commands.
+type Command = { [K in keyof Schema["EditPatch"]]?: NonNullable<Schema["EditPatch"][K]> };
+export type Edit = Omit<Command, "draft"> & { draft?: ReplyData };
+export type Transition = Omit<Command, "action" | "draft" | "retry"> & {
+  action?: Command["action"] | "send";
+  draft?: ReplyData;
   retry?: "pending" | "complete";
-};
-export const reasons = [
-  "Completed",
-  "Declined",
-  "No response",
-  "Duplicate",
-  "Cancelled",
-  "No further action",
-] as const;
-export type Closure = (typeof reasons)[number];
-export type Inbound = {
-  id: string;
-  message: string;
-  sentAt: string;
-  risk?: string;
-  recipient?: string;
-  cc?: string;
-};
-export type Lifecycle = "New" | "Open" | "Waiting" | "Closed";
-export type Edit = Omit<ConversationFields, "stage"> & {
-  stage?: DealStage | "No deal yet";
-  terms?: TermsCommand;
-  commandId?: string;
-  expectedRevision?: number;
-  relatedRevision?: number;
-  version?: number;
-  reason?: string;
   expectResponse?: boolean;
-  close?: Closure;
-  discardWork?: boolean;
-  duplicateOf?: string;
   inbound?: Inbound;
-  confirmed?: boolean;
   related?: { id: string; event: "linked" | "unlinked" | "received" };
-  note?: string;
-  draft?: ReplyData;
-  action?:
-    | "checkpoint"
-    | "request"
-    | "approve"
-    | "edit"
-    | "send"
-    | "discard"
-    | "withdraw"
-    | "changes"
-    | "handoff"
-    | "start"
-    | "wait"
-    | "open"
-    | "resume"
-    | "acknowledge"
-    | "reopen";
-  restore?: number;
-};
-export type ReplyVersion = {
-  number: number;
-  author: string;
-  at: string;
-  creatorId: string;
-  from: string;
-  subject: string;
-  inboundId?: string;
-  termsRevision: number;
-  reply: ReplyData;
-};
-export type Activity = {
-  id?: string;
-  actor: string;
-  scope?: string;
-  status?: Lifecycle;
-  at: string;
-  action: string;
-  version?: number;
-  note?: { text: string; creatorId?: string };
-};
-export type ConversationState = ConversationFields & {
-  commercial?: Commercial;
-  revision?: number;
-  lifecycle?: Lifecycle;
-  waitingFor?: "creator" | "brand";
-  closedReason?: Closure;
-  duplicateOf?: string;
-  duplicates?: string[];
-  inbound?: Inbound[];
-  reviewedInbound?: string;
-  change?: string;
-  feedback?: string;
-  termRevision?: number;
-  restoreWait?: boolean;
-  viewerFlags?: Record<string, { read?: boolean; star?: boolean }>;
-  draftOwner?: "creator" | "manager";
-  checkpoint?: number;
-  reviewerLost?: boolean;
-  delivered?: boolean;
-  paid?: boolean;
-  draft?: ReplyData;
-  draftAuthor?: string;
-  versions?: ReplyVersion[];
-  activity?: Activity[];
-  approval?: {
-    status: "requested" | "approved";
-    version: number;
-    by: "creator" | "manager" | "sample";
-    forManager?: boolean;
-    at?: string;
-    reviewer?: string;
-  };
-  sent?: (ReplyData & {
-    from: string;
-    sentAt: string;
-    version: number;
-    id: string;
-    expectResponse: boolean;
-    provider?: boolean;
-  })[];
 };
 export function draftVersion({ draft, versions = [], checkpoint }: ConversationState) {
   if (!draft) return;
@@ -178,53 +61,28 @@ export type Decision = {
   responsibleParty: string;
   secondary: string[];
 };
-export type Inquiry = Decision & {
+export type Inquiry = Decision & Pick<Schema["Message"],
+  "id" | "number" | "brand" | "sender" | "address" | "creatorId" | "subject" | "message" |
+  "history" | "cc" | "attachment" | "brief" | "delivery" | "greeting" | "signature"
+> & {
   commercial: Commercial;
   comparable: boolean;
   assistant: boolean;
-  integrated?: boolean;
-  delivery?: { enabled: boolean; status: "pending" | "uncertain" | "failed" | null };
   handler: string;
   canHandle: boolean;
   canCorrectTerms: boolean;
   canCompose: boolean;
   canReview: boolean;
   canRequest: boolean;
-  id: string;
-  number: number;
-  brand: string;
   contact: string;
-  sender: string;
-  address: string;
-  creatorId: string | null;
   creator: string;
-  color: string;
-  subject: string;
-  message: string;
-  greeting: string;
-  signature: string;
   received: Date;
   lastActivity: Date;
   unread: boolean;
   recipient: string;
-  cc?: string;
   originalMailbox: string;
   creatorAddress: string;
   approvalRequired: boolean;
-  history?: {
-    id: string;
-    outgoing: boolean;
-    sender: string;
-    address: string;
-    recipient: string;
-    cc?: string;
-    sentAt: string;
-    message: string;
-    attachment?: string;
-    brief?: string;
-  }[];
-  attachment?: string;
-  brief?: string;
   edit: ConversationState;
   kind: string;
   fee: string;
