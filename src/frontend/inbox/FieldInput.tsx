@@ -94,7 +94,7 @@ function Control({
               <button
                 type="button"
                 className="removeTerm"
-                title={"Remove " + item}
+                title={"Remove " + item + " " + (index + 1)}
                 aria-label={"Remove " + item + " " + (index + 1)}
                 onClick={() =>
                   change(
@@ -143,11 +143,12 @@ function Control({
   }
   if (f.type === "money") {
     const { amount, currency } = (value ?? initialValue(f, defaults)) as Amount;
+    const needsCurrency = !currency && !!amount.trim();
     return (
       <div className="valuePair">
         <input
           aria-label={label}
-          {...validation}
+          {...(!needsCurrency && validation)}
           inputMode="decimal"
           placeholder="Amount"
           value={amount}
@@ -157,12 +158,13 @@ function Control({
           className="termCurrency"
           title="Choose currency"
           label={label + " currency"}
+          {...(needsCurrency && validation)}
           value={currency}
-          onChange={(e) => change({ amount, currency: e.target.value })}
+          onChange={(e) => change({ amount, currency: e.target.value }, !!amount.trim())}
         >
           {!currency && (
             <option disabled value="">
-              Currency
+              Code
             </option>
           )}
           {currencies.map((code) => (

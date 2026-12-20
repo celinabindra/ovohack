@@ -1,9 +1,11 @@
 import { money, type Inquiry, type DealStage } from "../inbox/model.ts";
+import type { Field } from "../inbox/fields.ts";
+import type { Term } from "../inbox/terms.ts";
 
 export function recommend(
-  item: Pick<Inquiry, "kind" | "rights">,
+  item: Pick<Inquiry, "kind" | "rights" | "brand"> & { fee?: Term },
   low: boolean,
-  missing: string[],
+  missing: Field[],
   rightsConflict: boolean,
   stage: DealStage = "Proposed",
 ) {
@@ -19,28 +21,22 @@ export function recommend(
       return rightsConflict
         ? "Resolve the paid usage conflict before delivering content."
         : "Confirm the production schedule and track delivery against the agreed brief.";
-    case "Negotiating":
-      return [
-        low ? "Follow up on the fee before agreeing." : "Confirm the latest terms in writing.",
-        rightsConflict && "Request organic usage only.",
-        missing.length && "Clarify the outstanding terms.",
-      ]
-        .filter(Boolean)
-        .join(" ");
   }
-  return [
-    low
-      ? "Negotiate the fee before committing."
-      : missing.length
-        ? "Clarify open terms before accepting."
-        : "Review the brief before confirming.",
-    rightsConflict
-      ? "Creator prefers organic usage only. Request removal of paid advertising rights."
-      : item.rights === "Paid ads" && "Discuss compensation for paid usage.",
-    item.kind === "Follow-up" && "Check the previous exchange for outstanding questions.",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  if (rightsConflict) return "Request organic use only to match the creator’s playbook.";
+  if (low) return "Negotiate the fee before committing.";
+  if (missing.some((f) => f.key === "base_fee")) {
+    const fee = item.fee?.value;
+    if (fee && typeof fee === "object" && "amount" in fee && !fee.currency)
+      return "Confirm the currency for the base fee.";
+    if (!item.fee || (item.fee.status === "verified" && item.fee.state === "unknown"))
+      return `Ask ${item.brand || "the brand"} for a budget.`;
+  }
+  if (missing.some((f) => f.key === "duration")) return "Confirm how long the brand can run paid ads.";
+  if (missing.length) return `Confirm the ${missing[0].label.toLowerCase()} before accepting.`;
+  if (stage === "Negotiating") return "Confirm the latest terms in writing.";
+  if (item.rights === "Paid ads") return "Discuss compensation for paid usage.";
+  if (item.kind === "Follow-up") return "Check the previous exchange for outstanding questions.";
+  return "Review the brief before confirming.";
 }
 export function suggestReply(m: Inquiry, intent: string, tone: string, alternate: boolean, rate?: number) {
   const first = m.sender.split(" ")[0];

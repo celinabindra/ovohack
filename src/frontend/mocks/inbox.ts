@@ -58,7 +58,7 @@ export function inbox(
     const brand = edit.attributes?.brand ?? message.brand;
     const contact = edit.attributes?.contact ?? message.sender;
     const canHandle = !solo || independent;
-    const missing = missingTerms(current, inquiryType).map((f) => f.label.toLowerCase());
+    const missing = missingTerms(current, inquiryType);
     const received = new Date(item.received);
     return {
       ...item,
@@ -129,7 +129,7 @@ export function inbox(
         : remote && !delivery?.enabled && edit.approval?.status === "approved" && !solo
           ? { nextAction: "Approved · Not sent", reason: "The reviewed reply is saved. Delivery is off." }
           : {}),
-      missing,
+      missing: missing.map((f) => f.label.toLowerCase()),
       received,
       lastActivity: new Date(
         Math.max(
@@ -141,7 +141,13 @@ export function inbox(
       unread: edit.read === undefined ? !!edit.inbound?.length || item.unread : !edit.read,
       recommendation:
         assistant && profile && !flagged && result
-          ? recommend({ kind, rights: value("rights") }, low, missing, rightsConflict, edit.stage)
+          ? recommend(
+              { kind: inquiryType, brand, rights: value("rights"), fee: current.entries.base_fee },
+              low,
+              missing,
+              rightsConflict,
+              edit.stage,
+            )
           : "",
     };
   });

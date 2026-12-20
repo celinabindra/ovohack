@@ -98,6 +98,19 @@ test("missing offer labels distinguish silence, unavailable analysis and ambiguo
   assert.equal(missingOfferLabel({ ...orbit, commercial }), "Unclear");
 });
 
+test("Playbook guidance follows missing terms without ranking an unverified scope", () => {
+  resetDemo();
+  const read = (id) => inbox(getWorkspaceData()).find((m) => m.id === id);
+  assert.match(read("Orbit Audio").recommendation, /Ask Orbit Audio for a budget/);
+  assert.equal(read("Moss Supply").recommendation, "");
+  assert.match(read("Northline").recommendation, /currency/);
+
+  const entry = { status: "verified", state: "known", value: { amount: "4500", currency: "USD" } };
+  saveEdit("Northline", { terms: { op: "decide", decisions: [{ key: "base_fee", entry }] } }, false);
+  assert.match(read("Northline").recommendation, /how long .*paid ads/);
+  assert.equal(read("Northline").comparable, false);
+});
+
 test("email mentions distinguish publication and delivery without ranking unverified terms", () => {
   resetDemo();
   const list = inbox(getWorkspaceData());

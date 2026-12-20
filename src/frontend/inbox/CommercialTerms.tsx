@@ -46,6 +46,8 @@ function TermRow({
   const [error, setError] = useState("");
   const [issues, setIssues] = useState<Record<string, string>>({});
   const editable = canCorrect(m);
+  const removeLabel =
+    field.type === "group" ? "Remove entire " + field.label + " term" : "Remove " + field.label;
   useEffect(() => {
     if (focus) control.current?.querySelector<HTMLElement>("input,select,textarea,summary")?.focus();
   }, [focus]);
@@ -130,8 +132,8 @@ function TermRow({
         <button
           className="removeTerm"
           type="button"
-          title="Remove term"
-          aria-label={"Remove " + field.label}
+          title={removeLabel}
+          aria-label={removeLabel}
           onMouseDown={(e) => e.preventDefault()}
           onClick={remove}
         >

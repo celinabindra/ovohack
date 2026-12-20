@@ -107,7 +107,7 @@
         },
         {
           "key": "rights",
-          "label": "Usage rights",
+          "label": "Item rights",
           "type": "short_text"
         }
       ]
