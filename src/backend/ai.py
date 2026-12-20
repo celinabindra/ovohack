@@ -13,7 +13,7 @@ import json
 import os
 import re
 
-from backend import db
+from backend import db, team
 from backend.adaption import KIND_BY_CATEGORY, _as_list, _text
 from backend.scam_rules import check_email, merge_risk
 
@@ -230,11 +230,14 @@ def analyze_message(message: dict, creator: dict, client=None) -> dict:
 
 
 def creator_for(message: dict) -> dict:
+    """The creator an email is for. Unassigned emails are answered by the manager."""
     creator_id = message.get("creatorId") or message.get("creator")
+    if not creator_id:
+        return team.MANAGER_PROFILE
     for creator in db.list_creators():
         if creator["id"] == creator_id:
             return creator
-    return {"id": creator_id or "unknown", "name": "Creator", "minimum": 0}
+    return team.by_id(creator_id) or {"id": creator_id, "name": "Creator", "minimum": 0}
 
 
 def analyze_and_save(message_id: str, client=None) -> dict | None:

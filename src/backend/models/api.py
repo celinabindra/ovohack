@@ -35,4 +35,5 @@ class NewEmail(BaseModel):
     address: str = ""
     subject: str = ""
     message: str
-    creatorId: str = "gmail-demo"
+    to: str = ""
+    creatorId: str | None = None
