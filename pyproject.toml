@@ -7,15 +7,19 @@ name = "ovohack"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
+    "argon2-cffi>=25.1",
+    "cryptography>=46",
     "fastapi==0.168.3",
     "pydantic>=2.14,<3",
     "uvicorn==0.58.0",
-    "google-api-python-client>=2.204",
-    "google-auth-oauthlib>=1.6",
-    "adaption>=0.21",
+    "pydantic-settings>=2.8,<3",
 ]
 
+[project.scripts]
+dealdesk = "backend.cli:main"
+
 [project.optional-dependencies]
+offline = ["adaption>=0.21"]
 test = ["pytest", "httpx2"]
 
 [tool.setuptools.packages.find]
@@ -23,7 +27,7 @@ where = ["src"]
 include = ["backend", "backend.*"]
 
 [tool.setuptools.package-data]
-backend = ["defaults/*.json"]
+backend = ["defaults/*.json", "database/migrations/*/*.sql", "database/migrations/*.json"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src", "scripts"]
+pythonpath = ["src", "tools/offline"]

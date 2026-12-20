@@ -1,20 +1,31 @@
+import logging
+import sqlite3
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from backend import db
+from backend.config import Settings
+from backend.database.setup import check_ready
 from backend import models as schema
 from backend.scam_rules import check_email
 from backend.services.configuration_service import router as configuration
 from backend.services.delivery_service import router as delivery
+from backend.services.auth_service import router as auth
+from backend.services.management_service import router as management
 from backend.services.graph import Services
+from backend.services.mailbox_service import router as gmail
+from backend.services.mail_service import router as files
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    services = Services(db.Database())
-    services.database.init_db()
+    settings = Settings()
+    logging.getLogger("backend").setLevel(settings.dealdesk_log_level.upper())
+    services = Services(db.Database(settings))
+    check_ready(services.identities)
     app.state.services = services
     yield
 
@@ -22,28 +33,60 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="ovohack", lifespan=lifespan, separate_input_output_schemas=False)
 
 
+app.include_router(auth)
+app.include_router(gmail)
+app.include_router(files)
+app.include_router(management)
 app.include_router(configuration)
 app.include_router(delivery)
 
 
 @app.middleware("http")
 async def membership(request: Request, call_next):
-    if request.url.path in ("/api/health", "/api/scam-check"):
+    path = request.url.path
+    if not path.startswith("/api/"):
         return await call_next(request)
+    services = request.app.state.services
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        if (request.headers.get("x-deal-desk") != "1"
+                or request.headers.get("origin", services.notifications.origin) != services.notifications.origin):
+            return JSONResponse({"detail": "Invalid request origin."}, status_code=403)
+    if path.startswith("/api/auth/") or path in ("/api/health", "/api/scam-check", "/api/gmail/callback"):
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        return response
     try:
-        services = request.app.state.services
         user = services.access.authenticate(request)
     except HTTPException as exc:
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
     token = db.workspace_id.set(user.workspace)
     try:
         request.state.user = user
-        services.inquiries.initialize(user)
+        services.inquiries.reconcile(user)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         return response
     finally:
         db.workspace_id.reset(token)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_input(request: Request, exc: RequestValidationError):
+    # Validation details can otherwise include passwords, grants and full messages.
+    errors = [{k: error[k] for k in ("loc", "msg", "type")} for error in exc.errors()]
+    return JSONResponse({"detail": errors}, status_code=422)
+
+
+@app.middleware("http")
+async def errors(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception as exc:
+        # Do not log tokens, request bodies or provider responses.
+        logging.getLogger(__name__).error("Request failed (%s %s)", request.method, type(exc).__name__)
+        if isinstance(exc, sqlite3.OperationalError):
+            return JSONResponse({"detail": "Storage unavailable. Try again shortly."}, status_code=503)
+        return JSONResponse({"detail": "Unable to complete the request."}, status_code=500)
 
 
 @app.get("/api/health", response_model=schema.Health, response_model_exclude_unset=True)
@@ -100,36 +143,9 @@ def scam_check(email: schema.EmailIn) -> schema.ScamCheckResult:
     return check_email(email.address, email.subject, email.message)
 
 
-@app.get("/api/gmail/status", response_model=schema.GmailStatus, response_model_exclude_unset=True)
-def gmail_status(request: Request) -> dict:
-    """Whether a Gmail account is connected, and which one."""
-    return request.app.state.services.mail.gmail_status(request.state.user)
-
-
-@app.post("/api/gmail/sync", response_model=schema.GmailSync, response_model_exclude_unset=True)
-def gmail_sync(request: Request, max_results: int = 20, analyze: bool = True, refresh: bool = False) -> dict:
-    """Pull recent emails from the connected Gmail account into the inbox, then analyze the new ones.
-
-    refresh=true re-imports and re-analyzes emails that were already synced.
-    """
-    return request.app.state.services.mail.gmail_sync(request.state.user, max_results, analyze, refresh)
-
-
-@app.get("/api/ai/status", response_model=schema.AiStatus, response_model_exclude_unset=True)
-def ai_status(request: Request) -> dict:
-    """Which model is used and whether the Adaption API key is set."""
-    return request.app.state.services.analysis.status()
-
-
-@app.post("/api/messages/{message_id}/analyze", response_model=schema.Message, response_model_exclude_unset=True)
-def analyze(request: Request, message_id: str) -> dict:
-    """Run the AI on one email: deal details, scam risk and a draft reply. Saves the result."""
-    return request.app.state.services.mail.analyze(request.state.user, message_id)
-
-
 @app.post("/api/emails", response_model=schema.Message, response_model_exclude_unset=True)
 def add_email(request: Request, email: schema.NewEmail) -> dict:
-    """Add a pasted email to the inbox and analyze it."""
+    """Create a manual inquiry."""
     return request.app.state.services.mail.add_email(request.state.user, email)
 
 

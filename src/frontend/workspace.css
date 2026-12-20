@@ -2321,3 +2321,67 @@ dialog.dealDetails > button {
     grid-template-columns: 1fr;
   }
 }
+
+.accountPanel {
+  max-width: 32rem;
+  color: inherit;
+  line-height: 1.5;
+}
+.accountPanel:not(dialog) {
+  margin: 2rem auto;
+}
+.accountPanel :is(form, fieldset, section), .sharing {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.accountPanel :is(h2, h3, p), .sharing h3 {
+  margin: 0;
+}
+.accountPanel :is(p, small), .sharing label {
+  color: var(--color-muted);
+  font-size: 14px;
+}
+.accountPanel :is(.tools, section, form) {
+  margin-block: 1rem;
+}
+.accountPanel .tools {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.accountPanel label:not(:has(input[type="checkbox"])), .sharing label {
+  display: grid;
+  gap: 6px;
+}
+.accountPanel :is(input:not([type="checkbox"]), textarea) {
+  border: var(--control-border);
+  border-radius: 6px;
+  padding: 9px 12px;
+  font: inherit;
+  color: inherit;
+  background: white;
+  width: 100%;
+}
+.accountPanel :is(input[readonly], .plain) {
+  color: var(--color-muted);
+}
+.accountPanel button[type="submit"] {
+  background: #262626;
+  color: white;
+}
+.accountPanel [role="alert"] {
+  color: #ac2828;
+}
+.newInquiry {
+  margin: auto;
+  width: min(32rem, 94vw);
+  max-height: 90dvh;
+  padding: 1rem 1.5rem;
+  border-radius: 12px;
+  border: var(--control-border);
+}
+.newInquiry::backdrop {
+  background: rgb(0 0 0 / 22%);
+}

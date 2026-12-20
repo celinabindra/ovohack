@@ -1,6 +1,6 @@
-import { applyEdit } from "./applyEdit.ts";
-import type { Transition, Changes } from "../models/inquiry.ts";
-import type { WorkspaceData } from "../models/workspace.ts";
+import { applyEdit, type Transition } from "./applyEdit.ts";
+import type { Changes } from "../../../src/frontend/models/inquiry.ts";
+import type { WorkspaceData } from "../../../src/frontend/models/workspace.ts";
 
 export function projectEdit(
   current: WorkspaceData,

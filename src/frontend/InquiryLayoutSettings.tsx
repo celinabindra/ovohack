@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Select } from "./components/ui";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { units } from "./inbox/termFieldRules";
-import { currencies, standardDefaults } from "./models/api.generated";
+import { currencies } from "./models/api.generated";
 import type { Field } from "./models/termFields";
 import type { InquiryLayout } from "./models/templateConfiguration";
 
@@ -15,7 +15,7 @@ type Props = {
 
 export default function InquiryLayoutSettings({ layout, fields, busy, save }: Props) {
   const [name, setName] = useState("");
-  const defaults = layout.defaults ?? standardDefaults;
+  const defaults = layout.defaults;
   function setDefault(key: keyof typeof defaults, value: string) {
     save({ ...layout, defaults: { ...defaults, [key]: value } }, () => {});
   }

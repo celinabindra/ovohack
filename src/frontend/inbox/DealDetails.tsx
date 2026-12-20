@@ -1,3 +1,4 @@
+import { Sharing } from "../WorkspaceAccess";
 import { type ReactNode } from "react";
 import { BriefcaseBusiness, CircleCheck, TriangleAlert } from "lucide-react";
 import { Input, Select } from "../components/ui";
@@ -184,7 +185,7 @@ export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Pro
         !spam && (
           <>
             <CommercialTerms key={m.id + m.kind} m={m} save={save} />
-            {m.creatorId && (m.comparable || m.recommendation) && (
+            {(m.comparable || m.rightsConflict) && (
               <section className="advice">
                 <h4>Playbook assessment</h4>
                 {m.comparable && m.minimum !== undefined && (
@@ -193,12 +194,15 @@ export function DealDetails({ m, evidence, assignment, save, closeInquiry }: Pro
                     {m.low ? "Below" : "Meets"} {money(m.minimum, m.minimumCurrency)} minimum
                   </p>
                 )}
-                {m.recommendation && <p>{m.recommendation}</p>}
+                {m.rightsConflict && (
+                  <p className="belowMinimum"><TriangleAlert /> The creator allows organic use only.</p>
+                )}
               </section>
             )}
           </>
         )
       )}
+      <Sharing uid={m.id} />
     </>
   );
 }

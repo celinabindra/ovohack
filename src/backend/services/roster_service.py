@@ -13,23 +13,16 @@ class RosterService:
         self.database = database
 
     def by_id(self, creator_id: str | None) -> dict | None:
-        return next((c for c in self.database.list_creators() if c["id"] == creator_id), None)
+        return next((c for c in self.database.list_creators() if not c.get("removed") and c["id"] == creator_id), None)
 
     def assign(self, to_header: str, subject: str = "", body: str = "") -> dict | None:
-        """Prefer an exact address, then a routing tag, then an unambiguous greeting."""
-        roster = self.database.list_creators()
+        """Prefer an exact address, then an explicit routing tag."""
+        roster = [c for c in self.database.list_creators() if not c.get("removed")]
         addresses = {a.lower() for _, a in getaddresses([to_header or ""]) if a}
         matches = [c for c in roster if (c.get("address") or "").lower() in addresses]
         if not matches:
             tags = {tag.lower() for address in addresses for tag in PLUS_TAG.findall(address)}
-            opening = f"{subject}\n{(body or '')[:200]}".lower()
-            for creator in roster:
-                first = creator["name"].lower().split()[0]
-                if tags:
-                    if tags & {first, creator["id"].lower(), (creator.get("aliasTag") or "").lower()}:
-                        matches.append(creator)
-                elif re.search(rf"\b(?:hi|hey|hello|dear)\s+{re.escape(first)}\b", opening):
-                    matches.append(creator)
+            matches = [c for c in roster if c.get("aliasTag", "").lower() in tags]
         return matches[0] if len(matches) == 1 else None
 
 

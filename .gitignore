@@ -1,14 +1,30 @@
-node_modules/
-dist/
-.venv/
-*.egg-info/
-.pytest_cache/
-__pycache__/
-*.pyc
+# Local configuration and runtime storage
 .env
-.env.local
-data/*.db
-data/runs/
-data/gmail_credentials.json
-data/gmail_token.json
-data/adaption/eval_results.json
+.env.*
+!.env.example
+/data/
+/tools/offline/runs/
+
+# Dependencies and build output
+.venv/
+node_modules/
+build/
+dist/
+/output/
+*.egg-info/
+*.whl
+*.tsbuildinfo
+
+# Caches, coverage and logs
+.vite/
+.vite-temp/
+__pycache__/
+*.py[co]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage/
+htmlcov/
+*.log

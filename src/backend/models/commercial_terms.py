@@ -5,7 +5,16 @@ from typing import Literal
 from pydantic import MISSING, Field
 
 from .api_base import Strict
-from .term_fields import Template, TermField, Value
+from .term_fields import Amount, Template, TermField, Value
+
+
+class CommercialSummary(Strict):
+    parts: list[str | Amount]
+    flatFee: Amount | None
+    publication: str
+    delivery: str
+    paidUsage: bool
+    notApplicable: bool
 
 
 class ManualEvidence(Strict):

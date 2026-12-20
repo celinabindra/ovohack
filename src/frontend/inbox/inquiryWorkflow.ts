@@ -1,4 +1,4 @@
-import { activeFields, currentTerms } from "./termValues.ts";
+import { currentTerms } from "./termValues.ts";
 import { offerField } from "./termFieldRules.ts";
 import type { ConversationState, Inquiry, Tab, WorkflowDecision } from "../models/inquiry.ts";
 
@@ -18,8 +18,7 @@ export function workflow(
     brand,
     kind,
     flagged,
-    analysisState,
-  }: Pick<Inquiry, "edit" | "creator" | "brand" | "kind" | "flagged" | "analysisState">,
+  }: Pick<Inquiry, "edit" | "creator" | "brand" | "kind" | "flagged">,
   solo: boolean,
   independent = false,
 ): WorkflowDecision {
@@ -164,12 +163,9 @@ export function workflow(
     "reply",
     "Reply",
     "draft",
-    analysisState === "ready"
-      ? "The latest message needs a response."
-      : "Analysis unavailable. Review the message manually.",
+    "The latest message needs a response.",
     "Action needed",
     "You",
-    analysisState === "failed" ? ["retry"] : [],
   );
 }
 
@@ -185,17 +181,13 @@ export function inquiryStatus({ edit }: Inquiry) {
   return edit.lifecycle ?? "New";
 }
 
-export function missingOfferLabel({ commercial, status, analysisState, kind }: Inquiry) {
+export function missingOfferLabel({ commercial, status, edit }: Inquiry) {
   const current = currentTerms(commercial);
   const field = offerField(current.fields);
   const fee = field && current.entries[field.key];
-  if (
-    !field || !activeFields(current, kind).includes(field) || status === "Spam" ||
-    current.entries.basis?.state === "not_applicable" || fee?.state === "not_applicable"
-  )
-    return "Not applicable";
+  if (status === "Spam" || edit.summary?.notApplicable) return "Not applicable";
   if (fee && !["retired", "rejected"].includes(fee.status)) return "Unclear";
-  return analysisState === "ready" ? "Not disclosed" : "Not assessed";
+  return "Not recorded";
 }
 
 export function replyStatus({ edit, delivery }: Inquiry) {
@@ -213,7 +205,7 @@ export function priority(m: Inquiry) {
   if (m.status === "Closed") return 5;
   if (m.status === "Spam") return 4;
   if (m.status === "Waiting") return 3;
-  if (m.flagged || !m.creatorId || m.analysisState !== "ready" || m.edit.approval?.status === "requested")
+  if (m.flagged || !m.creatorId || m.edit.approval?.status === "requested")
     return 0;
   return m.edit.draft ? 1 : 2;
 }

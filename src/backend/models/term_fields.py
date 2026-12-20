@@ -45,6 +45,8 @@ class AnyConditions(Strict):
 
 
 class Option(Strict):
+    offerFormat: str | MISSING = MISSING
+    paidUsage: bool | MISSING = MISSING
     id: str
     label: str
     retired: bool | MISSING = MISSING
@@ -71,6 +73,10 @@ class TermField(Strict):
     unit: str | MISSING = MISSING
     allowedCurrencies: list[str] | MISSING = MISSING
     allowCurrencyChanges: bool | MISSING = MISSING
+    dateRole: Literal["publication", "delivery"] | MISSING = MISSING
+    itemLabel: str | MISSING = MISSING
+    isOfferUpper: bool | MISSING = MISSING
+    offerSuffix: str | MISSING = MISSING
     isOffer: bool | MISSING = MISSING
     allowedUnits: list[str] | MISSING = MISSING
     minDate: str | MISSING = MISSING

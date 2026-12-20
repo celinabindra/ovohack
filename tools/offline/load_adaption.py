@@ -1,15 +1,14 @@
-"""Split the Adaption dataset and load the training rows into the inbox.
+"""Split the Adaption dataset and load training rows into the offline inbox.
 
 Run from the repo root:
-    python scripts/load_adaption.py data/raw.jsonl
+    python tools/offline/load_adaption.py tools/offline/data/raw.json
 
-Preserves user edits. Writes data/adaption/train.jsonl and data/adaption/test.jsonl (80/20, same
-split every run), then loads training rows into the database. The test rows
-are kept out of the inbox so accuracy can be measured honestly.
+Writes a repeatable 80/20 split to tools/offline/data/adaption/ and imports
+only training rows into tools/offline/runs/inbox.db. Preserves user edits.
 
 By default only the first 80 training emails go into the inbox so the demo
 stays readable. Use --inbox 0 to load all of them:
-    python scripts/load_adaption.py data/raw.jsonl --inbox 0
+    python tools/offline/load_adaption.py tools/offline/data/raw.json --inbox 0
 """
 
 import argparse
@@ -17,12 +16,12 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from arena import batch, load
+from arena import OFFLINE, batch, load
 from backend.adaption import read_rows, split_rows
 
-OUT = Path(__file__).resolve().parents[1] / "data" / "adaption"
+OUT = OFFLINE / "data" / "adaption"
 
 
 def main(path: str, inbox: int) -> None:

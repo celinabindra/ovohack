@@ -131,6 +131,10 @@ class FieldValidator:
         check(0 < len(fields) <= 100 and len(by_key) == len(fields), "field count or duplicate keys")
         check(not old.keys() - by_key.keys(), "retire fields explicitly")
         check(sum(bool(f.get("isOffer") and not f.get("retired")) for f in fields) <= 1, "multiple offer fields")
+        active = [f for f in fields if not f.get("retired")]
+        check(sum(bool(f.get("isOfferUpper")) for f in active) <= 1, "multiple upper bounds")
+        check(sum(any(o.get("offerFormat") and not o.get("retired") for o in f.get("options", []))
+                  for f in active) <= 1, "multiple offer format selectors")
         deps = {}
         for key, f in by_key.items():
             kind = f["type"]
@@ -146,6 +150,17 @@ class FieldValidator:
             check("precision" not in f or (kind in ("number", "percentage") and 0 <= f["precision"] <= 6), key)
             check(label(f.get("unit")) if kind == "number" else "unit" not in f, key)
             check("isOffer" not in f or (kind == "money" and not nested), key)
+            check("isOfferUpper" not in f or (kind == "money" and not nested and not f.get("isOffer")), key)
+            check("dateRole" not in f or kind == "date", key)
+            check("itemLabel" not in f or (kind == "group" and label(f["itemLabel"])), key)
+            check("offerSuffix" not in f or (kind == "boolean" and not nested and label(f["offerSuffix"])), key)
+            for option in f.get("options", []):
+                if "offerFormat" in option:
+                    fmt = option["offerFormat"]
+                    check(kind == "single_select" and not nested and label(fmt), key)
+                    tokens = re.findall(r"\{([^{}]*)\}", fmt)
+                    check(not re.search(r"[{}]", re.sub(r"\{[^{}]*\}", "", fmt)), key)
+                    check(all(t == "_offer" or t in by_key for t in tokens), key)
             if "allowCurrencyChanges" in f:
                 check(kind == "money" and (f["allowCurrencyChanges"] or "defaultValue" in f), key)
             for name, expected, allowed in (("allowedCurrencies", "money", self.currencies),
@@ -183,7 +198,7 @@ class FieldValidator:
             deps[key] = set()
             for test in conditions:
                 parent = by_key.get(test["key"])
-                check(parent and not parent.get("retired") and test["any"]
+                check(parent and (f.get("retired") or not parent.get("retired")) and test["any"]
                       and set(test["any"]).issubset(self.choices(parent)), key)
                 deps[key].add(test["key"])
         for key, parents in deps.items():

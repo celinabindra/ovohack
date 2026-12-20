@@ -40,7 +40,7 @@ const features = [
     "Check the terms",
     "Compare the fee, deliverables and usage rights with the original email.",
   ],
-  [Send, "Reply in your voice", "Edit a suggested response and decide exactly what to promise."],
+  [Send, "Reply in your voice", "Draft, review and approve each reply before sending."],
 ] as const;
 
 function Home() {
@@ -51,12 +51,12 @@ function Home() {
           <Waves />
           <div className="hero">
             <h1>
-              Your AI talent manager.
+              Manage brand deals.
               <br />
               <em>Right inside your inbox.</em>
             </h1>
             <p>
-              Turn brand emails into clear deal terms and personalized replies. Manage sponsorships
+              Keep conversations, terms and approvals together. Manage sponsorships
               for yourself or your entire roster.
             </p>
             <div className="actions">

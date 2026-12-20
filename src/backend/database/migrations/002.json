@@ -1,0 +1,68 @@
+{
+  "base_fee": {
+    "type": "money",
+    "isOffer": true
+  },
+  "upper_fee": {
+    "type": "money",
+    "isOfferUpper": true
+  },
+  "basis": {
+    "type": "single_select",
+    "options": {
+      "hybrid": {
+        "offerFormat": "{_offer} + {commission}"
+      },
+      "affiliate": {
+        "offerFormat": "{commission} commission"
+      },
+      "gift": {
+        "offerFormat": "Gifted"
+      },
+      "retainer": {
+        "offerFormat": "{_offer}/month"
+      },
+      "performance": {
+        "offerFormat": "{payout} per {threshold} {metric}"
+      },
+      "licensing": {
+        "offerFormat": "{_offer} for {license_length}"
+      },
+      "event": {
+        "offerFormat": "{_offer}"
+      },
+      "range": {
+        "offerFormat": "{_offer}–{upper_fee}"
+      },
+      "other": {
+        "offerFormat": "{other}"
+      }
+    }
+  },
+  "travel": {
+    "type": "boolean",
+    "offerSuffix": "+ travel"
+  },
+  "publication": {
+    "type": "date",
+    "dateRole": "publication"
+  },
+  "deliverables": {
+    "type": "group",
+    "itemLabel": "deliverable",
+    "children": {
+      "deadline": {
+        "type": "date",
+        "dateRole": "delivery"
+      }
+    }
+  },
+  "rights": {
+    "type": "single_select",
+    "options": {
+      "paid_ads": {
+        "paidUsage": true
+      }
+    }
+  }
+}

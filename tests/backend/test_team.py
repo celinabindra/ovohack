@@ -1,5 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
+from seed import install_storage
 
 from backend import db
 from backend.services import analysis_service as ai, roster_service as team
@@ -8,7 +9,7 @@ from backend.main import app
 
 @pytest.fixture(autouse=True)
 def roster(tmp_path, monkeypatch):
-    monkeypatch.setenv("OVOHACK_DB", str(tmp_path / "test.db"))
+    install_storage(tmp_path, monkeypatch)
     db.init_db()
     db.upsert_creators([
         {"id": "ava-chen", "name": "Ava Chen", "managedBy": "Taylor Morgan"},

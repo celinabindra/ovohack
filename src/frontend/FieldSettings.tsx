@@ -12,7 +12,7 @@ export function newField(type: Kind): Field {
   return field;
 }
 
-type Props = { field: Field; defaults: TermDefaults; change: (field: Field) => void };
+type Props = { field: Field; nested?: boolean; defaults: TermDefaults; change: (field: Field) => void };
 
 function GroupSettings({ field, defaults, change }: Props) {
   const [kind, setKind] = useState<Kind>("short_text");
@@ -29,6 +29,11 @@ function GroupSettings({ field, defaults, change }: Props) {
       <label>
         <input type="checkbox" checked={field.repeatable !== false}
           onChange={(e) => change({ ...field, repeatable: e.target.checked })} /> Allow multiple items
+      </label>
+      <label>
+        Item name
+        <input value={field.itemLabel ?? ""} maxLength={100} placeholder="item" onChange={(e) =>
+          change({ ...field, itemLabel: e.target.value || undefined })} />
       </label>
       <label>
         Title field
@@ -56,7 +61,7 @@ function GroupSettings({ field, defaults, change }: Props) {
             <input type="checkbox" checked={!!child.retired}
               onChange={(e) => update(index, { ...child, retired: e.target.checked })} /> Retire field
           </label>
-          {!child.retired && <FieldSettings field={child} defaults={defaults} change={(next) => update(index, next)} />}
+          {!child.retired && <FieldSettings nested field={child} defaults={defaults} change={(next) => update(index, next)} />}
         </fieldset>
       ))}
       <label>
@@ -154,7 +159,7 @@ function DurationSettings({ field, defaults, change }: Props) {
   );
 }
 
-export function FieldSettings({ field, defaults, change }: Props) {
+export function FieldSettings({ field, defaults, change, nested }: Props) {
   const { type, options, defaultValue } = field;
   const patch = (changes: Partial<Field>) => change({ ...field, ...changes });
   return (
@@ -175,6 +180,22 @@ export function FieldSettings({ field, defaults, change }: Props) {
               onChange={(e) => patch({ [key]: e.target.value ? e.target.valueAsNumber : undefined })} />
           </label>
         ))}
+      {type === "date" && <label>Inbox date
+        <Select value={field.dateRole ?? ""} onChange={(e) =>
+          patch({ dateRole: (e.target.value || undefined) as Field["dateRole"] })}>
+          <option value="">None</option>
+          <option value="publication">Publication date</option>
+          <option value="delivery">Delivery deadline</option>
+        </Select>
+      </label>}
+      {type === "money" && !nested && !field.isOffer && <label>
+        <input type="checkbox" checked={!!field.isOfferUpper} onChange={(e) =>
+          patch({ isOfferUpper: e.target.checked || undefined })} /> Upper bound for the inbox offer
+      </label>}
+      {type === "boolean" && !nested && <label>Append to offer when selected
+        <input value={field.offerSuffix ?? ""} maxLength={100} onChange={(e) =>
+          patch({ offerSuffix: e.target.value || undefined })} />
+      </label>}
       {type === "date" && (["minDate", "maxDate"] as const).map((key) => (
         <label key={key}>{key === "minDate" ? "Minimum date" : "Maximum date"}
           <input type="date" value={field[key] ?? ""} onChange={(e) => patch({ [key]: e.target.value || undefined })} />
@@ -187,6 +208,21 @@ export function FieldSettings({ field, defaults, change }: Props) {
             <input required value={option.label} maxLength={100} onChange={(e) =>
               patch({ options: options.map((o) => o === option ? { ...o, label: e.target.value } : o) })} />
           </label>
+          {!option.retired && (
+            <details>
+              <summary>Inbox and Playbook</summary>
+              {!nested && type === "single_select" && (
+                <label>Offer format
+                  <input value={option.offerFormat ?? ""} maxLength={100} onChange={(e) =>
+                    patch({ options: options.map((o) => o === option ? { ...o, offerFormat: e.target.value || undefined } : o) })} />
+                  <small>Use {"{_offer}"} for the selected amount or wrap a field key in braces. Leave blank for the standard amount.</small>
+                </label>
+              )}
+              <label><input type="checkbox" checked={!!option.paidUsage} onChange={(e) =>
+                patch({ options: options.map((o) => o === option ? { ...o, paidUsage: e.target.checked || undefined } : o) })} /> Paid usage
+              </label>
+            </details>
+          )}
           <label><input type="checkbox" checked={!!option.retired} onChange={(e) =>
             patch({ options: options.map((o) => o === option ? { ...o, retired: e.target.checked } : o) })} /> Retire option
           </label>

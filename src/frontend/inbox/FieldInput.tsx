@@ -2,7 +2,6 @@ import { useId } from "react";
 import { CircleMinus, Plus, ChevronDown } from "lucide-react";
 import { MoneyInput, Select } from "../components/ui";
 import { fieldCurrencies, fieldUnits, emptyValue, visible, newRow } from "./termFieldRules";
-import { standardDefaults } from "../models/api.generated";
 import type { Field, Value, Row, TermDefaults, Amount, Duration } from "../models/termFields";
 
 type Props = {
@@ -12,7 +11,7 @@ type Props = {
   nested?: boolean;
   issues?: Record<string, string>;
   path?: string;
-  defaults?: TermDefaults;
+  defaults: TermDefaults;
   change: (value: Value, immediate?: boolean) => void;
 };
 
@@ -37,7 +36,7 @@ function Control({
   raw,
   nested,
   change,
-  defaults = standardDefaults,
+  defaults,
   path = f.key,
   issues,
   errorId,
@@ -52,8 +51,8 @@ function Control({
     const ordered = f.titleField
       ? [...children].sort((a, b) => Number(b.key === f.titleField) - Number(a.key === f.titleField))
       : children;
-    const item = f.key === "deliverables" ? "deliverable" : "item";
-    const addLabel = item === "deliverable" ? "Add deliverable" : "Add item to " + label;
+    const item = f.itemLabel ?? "item";
+    const addLabel = f.itemLabel ? "Add " + item : "Add item to " + label;
     return (
       <div className="termGroup">
         {(!rows.length || f.repeatable !== false) && (

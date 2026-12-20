@@ -1,4 +1,4 @@
-from pydantic import MISSING, BaseModel, JsonValue
+from pydantic import MISSING, BaseModel, Field
 
 from .api_base import Strict
 from .delivery import Delivery
@@ -10,18 +10,29 @@ class EmailIn(BaseModel):
     message: str
 
 
-class NewEmail(BaseModel):
-    """A pasted email to add to the inbox and analyze."""
+class NewEmail(Strict):
+    """A manual inquiry, independent from Gmail."""
 
-    sender: str = ""
-    address: str = ""
-    subject: str = ""
-    message: str
+    address: str = Field(max_length=320, pattern=r"^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$")
+    sender: str = Field(default="", max_length=200)
+    brand: str = Field(default="", max_length=120)
+    subject: str = Field(default="", max_length=1000)
+    message: str = Field(min_length=1, max_length=200000)
     to: str = ""
     creatorId: str | None = None
 
 
+class MailFile(Strict):
+    name: str
+    size: int
+    messageId: str
+    attachmentId: str
+
+
 class Inbound(Strict):
+    files: list[MailFile] | MISSING = MISSING
+    sender: str | MISSING = MISSING
+    address: str | MISSING = MISSING
     id: str
     message: str
     sentAt: str
@@ -40,6 +51,8 @@ class ThreadMessage(Inbound):
 
 
 class Message(BaseModel):
+    mailbox: str | MISSING = MISSING
+    files: list[MailFile] | MISSING = MISSING
     id: str
     number: int
     brand: str
@@ -68,17 +81,11 @@ class Message(BaseModel):
     exclusive: str | MISSING = MISSING
     payment: str | MISSING = MISSING
     status: str | MISSING = MISSING
-    reply: str | MISSING = MISSING
     kind: str | MISSING = MISSING
     missing: list[str] | MISSING = MISSING
     priority: int | None | MISSING = MISSING
-    analysis: dict[str, JsonValue] | MISSING = MISSING
-    analyzedFor: str | None | MISSING = MISSING
-    analyzed: bool | MISSING = MISSING
-    aiSource: str | MISSING = MISSING
     risk: str | MISSING = MISSING
     riskReasons: list[str] | MISSING = MISSING
-    failed: bool | MISSING = MISSING
 
 
 class GmailStatus(Strict):

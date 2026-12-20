@@ -2,58 +2,14 @@
 """
 
 import json
-import os
 import sqlite3
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_DB = ROOT / "data" / "ovohack.db"
-workspace_id = ContextVar("workspace_id", default="local")
+from .config import Settings
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS creators (
-    id TEXT PRIMARY KEY,
-    data TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS messages (
-    id TEXT PRIMARY KEY,
-    creator TEXT,
-    received TEXT,
-    data TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS edits (
-    id TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
-    data TEXT NOT NULL,
-    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-CREATE TABLE IF NOT EXISTS migrations (data TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS templates (
-    version INTEGER PRIMARY KEY, data TEXT NOT NULL, audit TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS inquiry_layout (
-    id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS definition_drafts (
-    actor TEXT PRIMARY KEY, data TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS inquiries (
-    id TEXT PRIMARY KEY REFERENCES messages(id) ON DELETE CASCADE,
-    data TEXT NOT NULL, initial_terms TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS receipts (
-    actor TEXT, id TEXT, payload TEXT NOT NULL, revision INTEGER NOT NULL, PRIMARY KEY(actor,id)
-);
-CREATE TABLE IF NOT EXISTS outbox (
-    id TEXT PRIMARY KEY, inquiry TEXT NOT NULL REFERENCES messages(id), version INTEGER NOT NULL,
-    status TEXT NOT NULL, payload TEXT NOT NULL, log TEXT NOT NULL, UNIQUE(inquiry,version)
-);
-CREATE TABLE IF NOT EXISTS mail_threads (
-    mailbox TEXT, thread TEXT, inquiry TEXT NOT NULL REFERENCES messages(id),
-    PRIMARY KEY(mailbox,thread)
-);
-"""
+workspace_id = ContextVar("workspace_id", default="local")
 
 
 class Repository(sqlite3.Connection):
@@ -270,58 +226,42 @@ class Repository(sqlite3.Connection):
         )
 
 
-DEFAULTS = Path(__file__).parent / "defaults"
-DEFAULT_LAYOUT = json.loads((DEFAULTS / "inquiry.json").read_text(encoding="utf-8"))
-
-
 class Database:
     """Resolve the workspace from the current request for each transaction."""
 
-    def db_path(self) -> Path:
-        path = Path(os.environ.get("OVOHACK_DB", DEFAULT_DB))
-        name = workspace_id.get()
-        return (
-            path if name == "local" else path.with_name(f"{path.stem}.{name}{path.suffix}")
-        )
+    def __init__(self, settings: Settings | None = None):
+        self._settings = settings
+
+    @property
+    def settings(self):
+        return self._settings or Settings()
+
+    def db_path(self, workspace=None) -> Path:
+        path = self.settings.ovohack_db
+        name = workspace or workspace_id.get()
+        return path if name == "local" else path.with_name(f"{path.stem}.{name}{path.suffix}")
 
     @contextmanager
-    def connect(self):
-        path = self.db_path()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        conn = sqlite3.connect(path, factory=Repository)
+    def connect(self, workspace=None, *, mode="rw"):
+        path = self.db_path(workspace)
+        if mode == "rwc":
+            path.parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(path.resolve().as_uri() + "?mode=" + mode, uri=True, factory=Repository)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
         try:
-            yield conn
-            conn.commit()
+            with conn:
+                yield conn
         finally:
             conn.close()
 
-    def init_db(self) -> None:
-        with self.connect() as conn:
-            version = conn.execute("PRAGMA user_version").fetchone()[0]
-            if version == 1:
-                return
-            if version > 1:
-                raise RuntimeError("The database was upgraded by a newer Deal Desk version")
-            conn.executescript("BEGIN IMMEDIATE;\n" + SCHEMA)
-            conn.execute("CREATE TABLE IF NOT EXISTS preferences(actor TEXT PRIMARY KEY, data TEXT NOT NULL)")
-            conn.execute("CREATE INDEX IF NOT EXISTS messages_creator ON messages(creator, received)")
-            conn.execute("PRAGMA user_version=1")
-            conn.execute(
-                "INSERT OR IGNORE INTO inquiry_layout VALUES(1,?)",
-                (json.dumps(DEFAULT_LAYOUT),),
-            )
-            template = DEFAULTS / "terms.json"
-            conn.execute(
-                "INSERT OR IGNORE INTO templates VALUES(1,?,?)",
-                (
-                    template.read_text(encoding="utf-8"),
-                    json.dumps(
-                        {"version": 1, "actor": "Deal Desk", "reason": "Default template"}
-                    ),
-                ),
-            )
+    def init_db(self):
+        """Prepare a standalone offline import or migration copy."""
+        from .database.setup import migrate_schema, read_starter, seed_workspace
+
+        with self.connect(mode="rwc") as conn:
+            migrate_schema(conn, "workspace")
+            seed_workspace(conn, *read_starter(self.settings))
 
     def upsert_creators(self, creators: list[dict]) -> int:
         with self.connect() as conn:

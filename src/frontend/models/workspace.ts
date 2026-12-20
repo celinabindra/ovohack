@@ -5,7 +5,6 @@ export type PanePreferences = Schema["Panes"];
 export type WorkspaceData = ReturnType<typeof toWorkspaceData>;
 export type WorkspaceSession = WorkspaceData & {
   panePreferences: Record<string, PanePreferences>;
-  assistant: boolean;
 };
 
 export type PendingEdit = {
@@ -19,7 +18,7 @@ export function toWorkspaceData(page: Schema["Workspace"]) {
   const profileId = account.creatorId ?? "";
   const remote = {
     actor: account.name,
-    accountKey: JSON.stringify([account.workspace, account.role, account.name, account.creatorId]),
+    accountKey: JSON.stringify([account.workspace, account.role, account.userId, account.creatorId]),
     configurationRecords: page.configurationRecords,
     solo: account.role === "creator",
     admin: account.role === "admin" && !account.creatorIds,
@@ -27,6 +26,7 @@ export function toWorkspaceData(page: Schema["Workspace"]) {
     version: page.templateVersion,
   };
   return {
+    account,
     remote,
     preferences: page.preferences,
     layout: page.layout,

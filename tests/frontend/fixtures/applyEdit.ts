@@ -1,15 +1,45 @@
-import { deliveryPending } from "./inquiryWorkflow.ts";
-import { reasons, stages } from "../models/api.generated.ts";
-import { recipientError } from "./recipients.ts";
+import { deliveryPending } from "../../../src/frontend/inbox/inquiryWorkflow.ts";
+import { reasons, stages } from "../../../src/frontend/models/api.generated.ts";
+import { recipientError } from "../../../src/frontend/inbox/recipients.ts";
 import { revise } from "./termValues.ts";
 import type {
   ConversationState,
-  Transition as Edit,
+  Edit as Command,
   Lifecycle,
-  TransitionContext,
-} from "../models/inquiry.ts";
-import type { ReplyData, ReplyVersion } from "../models/reply.ts";
-import type { ReviewCreator } from "../models/creator.ts";
+} from "../../../src/frontend/models/inquiry.ts";
+import type { ReplyData, ReplyVersion } from "../../../src/frontend/models/reply.ts";
+import type { Schema } from "../../../src/frontend/models/api.generated.ts";
+import type { Commercial } from "../../../src/frontend/models/commercialTerms.ts";
+import type { Inbound } from "../../../src/frontend/models/email.ts";
+import type { SourceMessage } from "./termValues.ts";
+
+export type ReviewCreator = Pick<Schema["Creator"], "id" | "name" | "address" | "approvalRequired">;
+export type Transition = Omit<Command, "action" | "draft" | "retry"> & {
+  action?: Command["action"] | "send";
+  draft?: ReplyData;
+  retry?: "pending" | "complete";
+  expectResponse?: boolean;
+  inbound?: Inbound;
+  related?: { id: string; event: "linked" | "unlinked" | "received" };
+};
+
+export type TransitionContext = {
+  actor: string;
+  solo: boolean;
+  independent?: boolean;
+  canCorrectTerms?: boolean;
+  creator?: ReviewCreator;
+  assignedTo?: string;
+  inquiryTypes?: string[];
+  reviewerAvailable?: boolean;
+  blocked: boolean;
+  policyChanged?: boolean;
+  subject?: string;
+  messageId?: string;
+  sources?: SourceMessage[];
+  base?: Commercial;
+  analysis?: { kind?: string };
+};
 
 function copy(reply: ReplyData) {
   return { ...reply, ...(reply.files && { files: [...reply.files] }) };
@@ -59,7 +89,7 @@ export function validReply(reply: ReplyData) {
   );
 }
 
-export function applyEdit(previous: ConversationState, patch: Edit, ctx: TransitionContext): ConversationState {
+export function applyEdit(previous: ConversationState, patch: Transition, ctx: TransitionContext): ConversationState {
   const { actor, creator, solo, blocked, assignedTo } = ctx;
   const { action, draft, restore, note, reason, commandId, inbound, related } = patch;
   const revision = previous.revision ?? 0;

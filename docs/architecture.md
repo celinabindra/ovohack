@@ -18,7 +18,7 @@ is pending. The server confirms what was saved and who may access it.
 
 Define request and response models in Pydantic. Run `npm run contracts` to
 generate [api.generated.ts](../src/frontend/models/api.generated.ts) from
-FastAPI's OpenAPI document and packaged defaults.
+FastAPI's OpenAPI document and the supported currency registry.
 The generated types describe the supported field shapes. Each workspace's
 published configuration supplies the actual term names, options and defaults.
 Adding a term that uses an existing control should require no frontend changes.
@@ -56,27 +56,30 @@ checks access and persists the result of [WorkflowEngine](../src/backend/workflo
 
 ## Startup and request flow
 
+[The CLI](../src/backend/cli.py) loads [typed deployment settings](../src/backend/config.py).
+`dealdesk install` applies [versioned migrations](../src/backend/database/migrations)
+and stores a validated starter configuration in the identity database.
+A verified owner registration provisions one workspace with its own copy.
+The API checks storage at startup. Normal requests open existing files and
+load published settings from SQLite.
+
 FastAPI's lifespan in `src/backend/main.py` creates `app.state.services`.
 Follow the constructors in [services/graph.py](../src/backend/services/graph.py) to trace dependencies.
 
 ```text
-Database → Repository per transaction
-Database → RosterService
-Database + RosterService → GmailAdapter (mailbox)
+Database → Repository per workspace transaction
+Database → IdentityDatabase → SessionService + AuthenticationService
+SessionService + IdentityDatabase → AccessPolicy → MailboxService
 FieldValidator → CommercialTerms → WorkflowEngine
-Database + AccessPolicy + WorkflowEngine + mailbox → InquiryService
+Database + AccessPolicy + WorkflowEngine + MailboxService → InquiryService
+InquiryService + TransactionalMail → ManagementService
 InquiryService + FieldValidator → SettingsService
 InquiryService + CommercialTerms → ConfigurationService
-Model client factory → EmailAnalyzer
-InquiryService + RosterService + EmailAnalyzer → AnalysisService
-InquiryService + RosterService + AnalysisService + mailbox → MailService
-InquiryService + mailbox → DeliveryService
+InquiryService + RosterService + MailboxService → MailService
+InquiryService + GmailAdapter + MailService → DeliveryService
 ```
 
-Middleware authenticates the account and selects the workspace database for
-the duration of each request. SQLite upgrades a version 0 file on first use.
-The repository stores creator profiles and Playbooks together. Preferences
-are keyed by the unique account name within the workspace.
+A server session identifies the viewer. Middleware resolves current access to the selected workspace before opening its SQLite file. The identity database contains users, workspace ownership, memberships, invitations, sharing grants and encrypted mailbox credentials. Membership and roster changes use a joint SQLite transaction where both files must change together. Preferences and read flags use immutable account IDs. Creator profiles and Playbooks live in the workspace database.
 
 ## Persistent workspace
 
@@ -118,8 +121,9 @@ Bcc on each draft version. Suggestions use visible participants in the thread.
 Reply all uses only the latest incoming sender, To and Cc, excluding the
 current and original mailboxes and prior sending identities.
 The original sender and message remain the source for correspondence and risk
-checks. Quoted amounts and dates are display hints. Only verified offers are
-eligible for ranking and rate comparisons.
+checks. The backend derives offer parts, dates and paid usage from verified
+entries in the pinned template. React formats money and renders the result.
+Only verified flat amounts qualify for ranking and rate comparisons.
 
 `backend/defaults/inquiry.json` seeds shared type choices and summary field order.
 The API versions the workspace layout
@@ -131,11 +135,9 @@ write transaction and retains earlier definitions and revision snapshots.
 
 ## Import and delivery
 
-`scripts/arena.py` separates training, prediction, evaluation, import and export.
-Only import writes to the inbox. Human drafts and corrections never become
-prediction inputs. Email delivery is disabled by default. The optional Gmail
-adapter records send intent before contacting the provider. Incoming mail and
-delivery reconciliation are explicit operations on a bound thread.
+Manual intake and Gmail sync run deterministic sender checks. The application does not call analysis services or generate replies. The offline competition commands have separate inputs and outputs.
+
+An owner authorizes one Gmail mailbox and selects an intake label. The server records a history cursor after a successful sync and binds one inquiry to each mailbox and thread pair. It checks provider message IDs on re-import. The original mailbox supplies the sender identity. Assigning a creator only changes who the deal represents. An approved version, current revision and explicit send command are required for delivery. The outbox records the attempt before the provider request. Uncertain attempts remain locked pending reconciliation.
 
 ## Development server
 

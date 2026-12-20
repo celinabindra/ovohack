@@ -3,10 +3,19 @@ import { toWorkspaceData } from "../models/workspace.ts";
 
 export class Conflict extends Error {}
 
-let bearer = "";
-export function setToken(value: string) {
-  bearer = value;
+export class SignedOut extends Error {}
+let context: Record<string, string> = {};
+export function selectWorkspace(account: string, workspace: string) {
+  context = { "X-Account": account, "X-Workspace": workspace };
 }
+
+export async function downloadFile(uid: string, mid: string, index: number) {
+  const response = await fetch("/api/messages/" + encodeURIComponent(uid) + "/attachments/" +
+    encodeURIComponent(mid) + "/" + index, { headers: context, cache: "no-store" });
+  if (!response.ok) throw Error("Attachment unavailable. Check the mailbox connection.");
+  return response.blob();
+}
+
 type Json<T> = T extends { content: { "application/json": infer Data } } ? Data : never;
 type Result<T> = T extends { responses: { 200: infer Ok } } ? Json<Ok> : never;
 type Params<T> = T extends { parameters: { path: infer P } } ? [params: P] : [];
@@ -22,14 +31,16 @@ export async function request<P extends keyof paths, M extends keyof paths[P] & 
     method: method.toUpperCase(),
     cache: "no-store",
     headers: {
-      ...(bearer ? { Authorization: "Bearer " + bearer } : {}),
+      "X-Deal-Desk": "1",
+      ...(path.startsWith("/api/auth/") ? {} : context),
       ...(body ? { "Content-Type": "application/json" } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   });
   const result = await response.json().catch(() => null);
   if (!response.ok || result === null) {
-    const detail = result?.detail;
+    if (response.status === 401) throw new SignedOut(result?.detail ?? "Sign in again.");
+    const detail = Array.isArray(result?.detail) ? result.detail[0]?.msg : result?.detail;
     const message =
       typeof detail === "string"
         ? detail

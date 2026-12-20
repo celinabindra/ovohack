@@ -1,4 +1,4 @@
-import { currencies, legacyOfferKey, standardDefaults, types } from "../models/api.generated.ts";
+import { currencies, types } from "../models/api.generated.ts";
 import type {
   Field,
   FieldCondition,
@@ -12,9 +12,7 @@ import type {
 } from "../models/termFields.ts";
 
 export function offerField(fields: Field[]) {
-  // Earlier published templates predate the explicit offer mapping.
-  const mapped = fields.some((f) => f.isOffer !== undefined);
-  return fields.find((f) => !f.retired && f.type === "money" && (mapped ? f.isOffer : f.key === legacyOfferKey));
+  return fields.find((f) => !f.retired && f.type === "money" && f.isOffer);
 }
 export const units = ["days", "weeks", "months", "years"];
 
@@ -38,13 +36,13 @@ export function newRow(f: Field, defaults: TermDefaults): Row {
   return { id: crypto.randomUUID(), values };
 }
 
-export function initialValue(f: Field, defaults = standardDefaults): Value | undefined {
+export function initialValue(f: Field, defaults: TermDefaults): Value | undefined {
   if (f.defaultValue !== undefined) return structuredClone(f.defaultValue);
   return emptyValue(f, defaults);
 }
 
 // A cleared quantity retains its configured denomination, never its prefilled quantity.
-export function emptyValue(f: Field, defaults = standardDefaults): Value | undefined {
+export function emptyValue(f: Field, defaults: TermDefaults): Value | undefined {
   if (f.type === "money") {
     const allowed = fieldCurrencies(f);
     const code = (f.defaultValue as Amount | undefined)?.currency ?? defaults.currency;
@@ -117,6 +115,10 @@ export function validateFields(fields: Field[], previous: Field[] = [], nested =
             "unit",
             "allowedCurrencies",
             "allowCurrencyChanges",
+            "itemLabel",
+            "dateRole",
+            "isOfferUpper",
+            "offerSuffix",
             "isOffer",
             "allowedUnits",
             "minDate",
@@ -142,6 +144,14 @@ export function validateFields(fields: Field[], previous: Field[] = [], nested =
     )
       fail(key);
     seen.add(key);
+    if (f.dateRole !== undefined && (type !== "date" || !["publication", "delivery"].includes(f.dateRole)))
+      fail(key + " date role");
+    if (f.itemLabel !== undefined && (type !== "group" || !validLabel(f.itemLabel)))
+      fail(key + " item label");
+    if (f.offerSuffix !== undefined && (type !== "boolean" || nested || !validLabel(f.offerSuffix)))
+      fail(key + " offer suffix");
+    if (f.isOfferUpper !== undefined && (nested || f.isOffer || type !== "money" || typeof f.isOfferUpper !== "boolean"))
+      fail(key + " upper bound");
     if (f.isOffer !== undefined && (nested || type !== "money" || typeof f.isOffer !== "boolean"))
       fail(key + " offer field");
     if (f.allowedCurrencies !== undefined &&
@@ -176,7 +186,9 @@ export function validateFields(fields: Field[], previous: Field[] = [], nested =
           (o) =>
             !validId(o.id) ||
             !validLabel(o.label) ||
-            Object.keys(o).some((k) => !["id", "label", "retired"].includes(k)) ||
+            Object.keys(o).some((k) => !["id", "label", "retired", "offerFormat", "paidUsage"].includes(k)) ||
+            (o.paidUsage !== undefined && typeof o.paidUsage !== "boolean") ||
+            (o.offerFormat !== undefined && (nested || type !== "single_select" || !validLabel(o.offerFormat))) ||
             (o.retired !== undefined && typeof o.retired !== "boolean") ||
             (old?.options?.some((x) => x.id === o.id && x.retired) && !o.retired),
         ) ||
@@ -217,7 +229,7 @@ export function validateFields(fields: Field[], previous: Field[] = [], nested =
       const tests = "all" in when ? when.all : when.any;
       if (Object.keys(when).length !== 1 || !Array.isArray(tests) || !tests.length) fail(key);
       for (const t of tests) {
-        const parent = fields.find((p) => p.key === t.key && !p.retired);
+        const parent = fields.find((p) => p.key === t.key && (f.retired || !p.retired));
         const ids =
           parent?.type === "boolean"
             ? ["yes", "no"]

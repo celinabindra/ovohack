@@ -4,7 +4,7 @@ from typing import Literal
 from pydantic import MISSING, Field, JsonValue, model_validator
 
 from .api_base import Strict, Versioned
-from .commercial_terms import Commercial, TermsCommand
+from .commercial_terms import Commercial, CommercialSummary, TermsCommand
 from .email import Inbound, Message
 from .reply import Reply, ReplyVersion, Review, SentReply
 
@@ -42,6 +42,7 @@ class ViewerFlags(Strict):
 
 
 class ConversationState(ViewerFlags):
+    summary: CommercialSummary
     attributes: InquiryAttributes | MISSING = MISSING
     creatorId: str | MISSING = MISSING
     stage: DealStage | MISSING = MISSING
@@ -117,7 +118,6 @@ class EditPatch(Versioned):
     version: int | None = Field(default=None, ge=1)
     restore: int | None = Field(default=None, ge=1)
     reason: str | None = None
-    retry: Literal["complete"] | None = None
 
     @model_validator(mode="after")
     def one_command(self):
@@ -133,7 +133,6 @@ class EditPatch(Versioned):
             "creatorId",
             "close",
             "restore",
-            "retry",
         )
         count = sum(getattr(self, key) is not None for key in commands)
         if count > 1 or (not count and self.read is None and self.star is None):

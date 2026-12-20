@@ -15,7 +15,6 @@ type DeliveryStatus = Literal["pending", "uncertain", "failed", "sent"]
 
 
 class Delivery(Strict):
-    creatorId: str
     enabled: bool
     status: DeliveryStatus | None
 

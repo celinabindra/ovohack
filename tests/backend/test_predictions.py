@@ -2,15 +2,15 @@ import json
 
 import pytest
 
-from arena import batch, export, inputs, load
+from arena import OFFLINE, batch, export, inputs, load
 from backend import db
 from backend.adaption import read_rows
 
 
 def test_prediction_isolation_retry_and_export(tmp_path, monkeypatch):
-    monkeypatch.setenv("OVOHACK_DB", str(tmp_path / "test.db"))
+    monkeypatch.setenv("OVOHACK_DB", str(tmp_path / "inbox.db"))
     model = {"ids": []}
-    rows = read_rows(db.ROOT / "data/adaption/test.jsonl")[:2]
+    rows = read_rows(OFFLINE / "data/adaption/test.jsonl")[:2]
     only_inputs = [{"prompt": r["enhanced_prompt"]} for r in rows]
     answers = batch(rows, model)["predictions"]
     assert answers and answers == batch(only_inputs, model)["predictions"]
@@ -24,14 +24,14 @@ def test_prediction_isolation_retry_and_export(tmp_path, monkeypatch):
         export(rows, one_bad["predictions"])
     first = json.dumps(export(rows, answers))
     for _ in range(2):
-        assert load(only_inputs, answers) == 2
+        assert load(only_inputs, answers, tmp_path) == 2
     assert db.count_messages() == 2
     assert all("expected" not in m for m in db.list_messages())
     with db.connect() as conn:
         conn.execute(
             "UPDATE inquiries SET data = json_set(data,'$.draft.text','Human reply')"
         )
-    load(only_inputs, answers)
+    load(only_inputs, answers, tmp_path)
     with db.connect() as conn:
         assert all(
             json.loads(row[0])["draft"]["text"] == "Human reply"

@@ -991,7 +991,12 @@ ovohack/
 │   ├── frontend/
 │   ├── backend/
 │   └── fixtures/
-├── scripts/
+├── tools/
+│   ├── contracts.mjs
+│   └── offline/
+│       ├── data/          # Competition inputs
+│       └── runs/          # Local outputs, ignored
+├── data/                  # Local app databases, ignored
 ├── docs/
 │   ├── product_spec.md
 │   ├── architecture.md

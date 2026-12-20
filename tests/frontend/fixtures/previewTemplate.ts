@@ -1,9 +1,9 @@
-import { valid, validateTemplate } from "./termFieldRules.ts";
+import { valid, validateTemplate } from "../../../src/frontend/inbox/termFieldRules.ts";
 import { currentTerms, activeFields } from "./termValues.ts";
-import type { Template } from "../models/termFields.ts";
-import type { Commercial, Revision } from "../models/commercialTerms.ts";
-import type { ConversationState } from "../models/inquiry.ts";
-import type { Mapping } from "../models/templateConfiguration.ts";
+import type { Template } from "../../../src/frontend/models/termFields.ts";
+import type { Commercial, Revision } from "../../../src/frontend/models/commercialTerms.ts";
+import type { ConversationState } from "../../../src/frontend/models/inquiry.ts";
+import type { Mapping } from "../../../src/frontend/models/templateConfiguration.ts";
 
 export function previewTemplate(
   previous: Template,

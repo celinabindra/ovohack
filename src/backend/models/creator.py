@@ -4,6 +4,7 @@ from .api_base import Strict
 
 
 class Creator(BaseModel):
+    access: str = "Managed"
     id: str
     name: str
     address: str

@@ -41,7 +41,7 @@ function TermRow({
   entry: Term;
   remove: () => void;
   focus: boolean;
-  defaults?: TermDefaults;
+  defaults: TermDefaults;
 }) {
   const control = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<Value>();

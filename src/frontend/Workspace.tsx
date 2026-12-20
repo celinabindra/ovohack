@@ -1,11 +1,13 @@
 import { Playbook } from "./Playbook";
 import { ApiSession, ConnectionStatus } from "./ApiSession";
+import { signOut } from "./services/session";
 import { lazy, Suspense, useState, useEffect, useRef } from "react";
-import { Link } from "react-router";
+import { AccountSettings, NewInquiry } from "./WorkspaceAccess";
 import {
   Search,
   Users,
   Inbox,
+  BookOpen,
   Settings,
   Bell,
   PanelLeft,
@@ -27,12 +29,8 @@ import { inbox } from "./inbox/buildInbox";
 import {
   useWorkspaceData,
   saveEdit,
-  connectWorkspace,
   setPanePreferences,
-  setAssistant,
 } from "./services/workspaceStore";
-import { hasPending } from "./services/editQueue";
-import { readWorkspace, request } from "./services/apiClient";
 import { inView, priority } from "./inbox/inquiryWorkflow";
 import type { PanePreferences } from "./models/workspace";
 import { tabs, type Edit, type Inquiry, type Tab } from "./models/inquiry";
@@ -44,6 +42,7 @@ const Conversation = lazy(() => import("./inbox/Conversation").then((m) => ({ de
 const all = "All creators";
 const pages = [
   ["Inbox", Inbox],
+  ["Playbook", BookOpen],
   ["Settings", Settings],
 ] as const;
 const coreFilters = {
@@ -65,13 +64,13 @@ function matches(m: Inquiry, f: string) {
     case "Closed":
       return (m.edit.lifecycle ?? "New") === f;
     case "Budget missing":
-      return m.analysisState === "ready" && !m.verifiedOffer && !m.mentionedOffer;
+      return !m.verifiedOffer;
     case "Budget stated":
-      return !!(m.verifiedOffer || m.mentionedOffer);
+      return !!m.verifiedOffer;
     case "Risk flagged":
       return m.flagged;
     case "No flags":
-      return m.analysisState === "ready" && !m.flagged;
+      return !m.flagged;
     case "Awaiting approval":
       return m.edit.approval?.status === "requested";
     case "Approved":
@@ -100,6 +99,7 @@ function WorkspaceView() {
   const data = useWorkspaceData();
   const { solo, actor: identity, accountKey: paneKey } = data.remote;
   const people = data.profiles;
+  const agency = data.remote.admin && !data.account.personal;
   const work = useRef<HTMLElement>(null);
   const records = inbox(data);
   const [tab, setTab] = useState<Tab>("Action needed");
@@ -132,7 +132,7 @@ function WorkspaceView() {
 
   const [collapsed, collapse] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [page, setPage] = useState("Inbox");
+  const [page, setPage] = useState(location.hash === "#mailbox" ? "Settings" : "Inbox");
 
   const [setting, setSetting] = useState("My account");
   useEffect(() => {
@@ -145,7 +145,6 @@ function WorkspaceView() {
     (m) =>
       m.flagged ||
       !m.creatorId ||
-      m.analysisState !== "ready" ||
       m.edit.approval?.status === "requested" ||
       m.edit.approval?.by === "creator",
   );
@@ -368,12 +367,11 @@ function WorkspaceView() {
           >
             <b>{identity}</b>
             <small>
-              {solo ? "Creator" : "Talent manager"} · Connected to API
+              {data.account.workspaceName} · {data.account.delegated ? "Shared" : solo || data.account.personal ? "Creator" : "Talent manager"}
             </small>
             <hr />
-            <Link reloadDocument to="/">
-              Sign out
-            </Link>
+            <button onClick={() => go("Settings")}>My account &amp; workspaces</button>
+            <button onClick={() => signOut().catch((e) => notify(e.message))}>Sign out</button>
           </MenuButton>
         </div>
       </HeaderActions>
@@ -382,7 +380,7 @@ function WorkspaceView() {
               <button className="scrim" aria-label="Close navigation" onClick={() => setMenu(false)} />
             )}
             <nav className="rail" aria-label="Workspace">
-              {pages
+              {pages.filter(([label]) => label !== "Playbook" || !data.account.delegated)
                 .map(([name, Icon]) => (
                   <button
                     className="plain"
@@ -411,14 +409,18 @@ function WorkspaceView() {
               </button>
             </nav>
         <main className="work" ref={work}>
-          {page === "Settings" ? (
+          {page === "Playbook" ? (
+            <section className="secondaryPage">
+              <h2>Playbook</h2>
+              <Playbook />
+            </section>
+          ) : page === "Settings" ? (
             <section className="secondaryPage">
               <h2>{page}</h2>
               <div className="tools">
                 {[
                   "My account",
                   "Appearance",
-                  ...(!solo && people.length ? ["Playbook"] : []),
                   ...(data.remote.admin ? ["Inquiry configuration"] : []),
                 ].map((section) => (
                   <button
@@ -431,32 +433,14 @@ function WorkspaceView() {
                   </button>
                 ))}
               </div>
-              {setting === "My account" && (
-                <>
-                  <p>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={data.assistant}
-                        onChange={(e) => setAssistant(e.target.checked, notify)}
-                      />{" "}
-                      Enable writing assistant
-                    </label>
-                  </p>
-                </>
-              )}
               {setting === "Inquiry configuration" && data.remote.admin ? (
                 <Suspense fallback={<p>Loading commercial terms…</p>}>
                   <TemplateSettings records={records} />
                 </Suspense>
-              ) : setting === "Playbook" ? (
-                <Playbook />
               ) : setting === "Appearance" ? (
                 <InboxLayoutSettings {...paneProps} work={work} />
               ) : (
-                <p>
-                  {identity} · {solo ? "Creator" : "Talent manager"}
-                </p>
+                <AccountSettings />
               )}
             </section>
           ) : (
@@ -472,6 +456,7 @@ function WorkspaceView() {
               actions={
                 <div className="inboxActions">
                   <div className="inquiryTools" hidden={table && !!mail}>
+                    {data.remote.admin && <NewInquiry opened={(id) => { reset(); select(id); }} />}
                       <button
                         className="plain viewToggle"
                         aria-label={table ? "Show split view" : "Show table view"}
@@ -489,7 +474,7 @@ function WorkspaceView() {
                         columns={columns}
                         extra={extra}
                         change={setColumns}
-                        showCreator={!solo && creator === all}
+                        showCreator={agency && creator === all}
                       />
                     )}
                     <MenuButton label="Sort inquiries" icon={<ArrowUpDown />}>
@@ -545,7 +530,7 @@ function WorkspaceView() {
                       </div>
                     </MenuButton>
                   </div>
-                  {!solo && (
+                  {agency && (
                     <MenuButton
                       label="Filter by creator"
                       icon={
@@ -592,6 +577,10 @@ function WorkspaceView() {
                     <section className="zero">
                       <CheckCircle2 />
                       <p role="status">{empty}</p>
+                      {!records.length && data.remote.admin && <>
+                        {agency && !people.length && <Button onClick={() => go("Playbook")}>Add a creator</Button>}
+                        <Button variant="secondary" onClick={() => go("Settings")}>Gmail settings</Button>
+                      </>}
                       {active ? (
                         <Button
                           onClick={() => {
@@ -616,7 +605,7 @@ function WorkspaceView() {
                       extra={extra}
                       list={list}
                       selected={mail?.id ?? selected}
-                      showCreator={!solo && creator === all}
+                      showCreator={agency && creator === all}
                       table={table}
                       choose={choose}
                       save={save}
@@ -631,30 +620,16 @@ function WorkspaceView() {
                       records={records}
                       openRecord={open}
                       resolveReview={() => {
-                        go("Settings");
-                        setSetting("My account");
+                        go("Playbook");
                       }}
                       identity={identity}
                       table={table}
-                      retry={async () => {
-                        select(mail.id);
-                        if (hasPending()) return notify("Wait for your changes to save before retrying.");
-                        try {
-                          await request("/api/messages/{message_id}/analyze", "post", {message_id: mail.id});
-                          const updated = await readWorkspace();
-                          if (hasPending()) return notify("Reload after saving to see the analysis.");
-                          connectWorkspace(updated);
-                          notify("Analysis refreshed");
-                        } catch (error) {
-                          notify(error instanceof Error ? error.message : "Analysis failed");
-                        }
-                      }}
                       save={(...args) => save(mail, ...args)}
                       notify={notify}
                       assignment={
-                        !solo &&
-                        !mail.edit.sent?.length &&
-                        !mail.edit.duplicates?.length &&
+                        agency &&
+                        (!mail.creatorId || !mail.edit.sent?.length) &&
+                        (!mail.creatorId || !mail.edit.duplicates?.length) &&
                         mail.status !== "Closed"
                           ? {
                               people,

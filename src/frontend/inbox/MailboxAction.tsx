@@ -24,7 +24,7 @@ export function MailboxAction({
     }
     if (
       sending &&
-      !window.confirm("Send this approved reply from " + m.creatorAddress + " through Gmail now?")
+      !window.confirm("Send this approved reply from " + m.mailbox + " through Gmail now?")
     )
       return;
     setBusy(true);

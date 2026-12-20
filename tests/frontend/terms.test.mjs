@@ -1,3 +1,4 @@
+import layout from "../../src/backend/defaults/inquiry.json" with { type: "json" };
 import standard from "../../src/backend/defaults/terms.json" with { type: "json" };
 import {
   activeFields,
@@ -7,18 +8,20 @@ import {
   mentions,
   currentTerms,
   missingTerms,
-} from "../../src/frontend/inbox/termValues.ts";
+} from "./fixtures/termValues.ts";
 import {
   validateTemplate,
   valid,
-  initialValue,
-  emptyValue,
+  initialValue as initial,
+  emptyValue as empty,
   fieldCurrencies,
   validateFields,
   newRow,
   prepareTerm,
 } from "../../src/frontend/inbox/termFieldRules.ts";
-import { previewTemplate } from "../../src/frontend/inbox/previewTemplate.ts";
+import { previewTemplate } from "./fixtures/previewTemplate.ts";
+const initialValue = (field, defaults = layout.defaults) => initial(field, defaults);
+const emptyValue = (field, defaults = layout.defaults) => empty(field, defaults);
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {

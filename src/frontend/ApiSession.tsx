@@ -1,6 +1,6 @@
-import { lazy, Suspense, useRef, useState, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useRef, useState, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { History } from "lucide-react";
-import { readWorkspace, setToken } from "./services/apiClient";
+import { readWorkspace, request, selectWorkspace, SignedOut } from "./services/apiClient";
 import {
   reviewPending,
   needsReview,
@@ -12,8 +12,8 @@ import {
 } from "./services/editQueue";
 import { connectWorkspace, disconnectWorkspace, useWorkspaceData } from "./services/workspaceStore";
 import type { Schema } from "./models/api.generated";
-
-const TemplateSettings = lazy(() => import("./TemplateSettings"));
+import { switchWorkspace } from "./services/session";
+import { AccountForm, InvitationForm } from "./AccountForms";
 
 type Review = Awaited<ReturnType<typeof reviewPending>>;
 
@@ -160,75 +160,64 @@ export function ConnectionStatus({ onRefresh }: { onRefresh: () => void }) {
 }
 
 export function ApiSession({ children }: { children: ReactNode }) {
-  const [attempt, retry] = useState(0);
-  const [loaded, setLoaded] = useState(false);
-  const [settings, setSettings] = useState<Schema["RecordRef"][]>();
-  const [error, setError] = useState("");
+  const [status, show] = useState<"loading" | "login" | "invited" | "ready">("loading");
+  const [error, report] = useState("");
+  const [link] = useState(() => new URLSearchParams(location.hash.slice(1)));
+  const [invited, setInvited] = useState<Schema["Session"]>();
   useEffect(() => {
     let active = true;
-    const warn = (e: BeforeUnloadEvent) => {
+    function warn(e: BeforeUnloadEvent) {
       if (hasPending()) {
         e.preventDefault();
         e.returnValue = true;
       }
-    };
+    }
+    async function load() {
+      if (link.has("invite")) sessionStorage.setItem("invite", link.get("invite")!);
+      if (link.has("verify") || link.has("reset")) return show("login");
+      const session = await request("/api/auth/me", "get");
+      if (!active) return;
+      const selected = session.workspaces.find((w) => w.id === sessionStorage.getItem("workspace"))
+        ?? session.workspaces.find((w) => w.access === "owner")!;
+      selectWorkspace(session.userId, selected.id);
+      if (sessionStorage.getItem("invite")) {
+        setInvited(session);
+        show("invited");
+        return;
+      }
+      const data = await readWorkspace();
+      if (active) {
+        connectWorkspace(data);
+        show("ready");
+      }
+    }
+    function followLink() {
+      if (/^#(verify|reset|invite)=/.test(location.hash)) location.reload();
+    }
+    window.addEventListener("hashchange", followLink);
     window.addEventListener("beforeunload", warn);
-    readWorkspace()
-      .then((data) => {
-        if (active) {
-          if (data.remote.configurationRecords) setSettings(data.remote.configurationRecords);
-          else connectWorkspace(data);
-          setLoaded(true);
-        }
-      })
-      .catch((e) => {
-        if (active) setError(e.message);
-      });
+    load().catch((e) => {
+      if (active) {
+        if (e instanceof SignedOut) show("login");
+        else report(e.message);
+      }
+    });
     return () => {
       active = false;
+      window.removeEventListener("hashchange", followLink);
       window.removeEventListener("beforeunload", warn);
       disconnectWorkspace();
     };
-  }, [attempt]);
-  useEffect(
-    () => () => {
-      setToken("");
-      abandon();
-    },
-    [],
-  );
-  if (settings)
-    return (
-      <main className="apiLogin">
-        <a href="/">Sign out</a>
-        <h2>Deal Desk · Inquiry configuration</h2>
-        <Suspense fallback={<p>Loading commercial terms…</p>}>
-          <TemplateSettings records={settings} />
-        </Suspense>
-      </main>
-    );
-  if (loaded) return children;
+  }, [link]);
+  if (status === "ready") return children;
   return (
-    <main className="apiLogin">
-      <h2>Deal Desk · API workspace</h2>
-      {error ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setToken(String(new FormData(e.currentTarget).get("credential") ?? ""));
-            setError("");
-            retry(attempt + 1);
-          }}
-        >
-          <p role="alert">{error}</p>
-          <label>
-            Access token <input name="credential" type="password" autoComplete="off" />
-          </label>
-          <button className="plain">Retry</button>
-        </form>
-      ) : (
-        <p role="status">Loading workspace…</p>
-      )}
+    <main className="apiLogin accountPanel">
+      {status === "login" ? <AccountForm link={link} /> :
+       status === "invited" && invited ? <InvitationForm session={invited} /> :
+       error ? <>
+         <p role="alert">{error}</p>
+         <button onClick={() => switchWorkspace("")}>Reload my workspace</button>
+       </> : <p role="status">Opening Deal Desk…</p>}
     </main>
   );
 }
