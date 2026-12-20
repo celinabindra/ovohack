@@ -1,4 +1,60 @@
-# Deal Desk · Hackathon roadmap
+# Deal Desk · MVP roadmap
+
+## Backend migration
+
+**Next milestone** — A new user can create an empty workspace, bring in one
+real email and return after signing out to find the same inquiry and draft.
+Keep the existing Inbox, Playbook and Settings workflows. Freeze unrelated UI
+enhancements while moving them onto the API.
+
+The [product spec](product_spec.md#how-creator-access-works) defines who can
+work on each inquiry. The [architecture](architecture.md#backend-ownership)
+describes the handoff from React to FastAPI. The [hackathon scope](#hackathon-scope)
+below records the separate competition requirements.
+
+### Implementation order
+
+| Phase | Work | Verification |
+| --- | --- | --- |
+| 1. Domain model | Map accounts, memberships, creator access, mailboxes and inquiry records. Define who can assign, edit, approve and send. | Walk through an independent creator, a manager with two creators and an invited creator. An unassigned inquiry stays with the manager. |
+| 2. API contracts | Define Pydantic request and response models. Generate TypeScript types from FastAPI's OpenAPI schema. | Regenerate the types and build the frontend. Check for contract drift in CI. |
+| 3. Persistence | Build on SQLite and the existing edit API. Migrate workspace settings, Playbooks, term definitions and workflow rules to the backend. | Rehearse upgrades on a database copy. Verify existing IDs, term versions, drafts, approvals and History survive. Run the API without frontend files or Node. |
+| 4. Accounts and access | Add email registration, sign-in, sign-out, workspace creation, roster management and invitations. Enforce membership and creator access on the server. | An empty workspace opens without an import. Accepting an invitation links the existing profile. Another creator cannot read or change its inquiries. |
+| 5. Frontend migration | Replace mock services with API reads and writes. Keep autosave, retries and conflict recovery. | Complete the [first milestone](#first-milestone) with no demo data or mailbox credentials. |
+| 6. Remove simulation | Finish removing the demo paths as each real workflow takes over. | Run the [simulation removal checks](#simulation-removal-checks) against a fresh installation. |
+| 7. Connected email | Connect one Gmail mailbox per workspace. Sync inbound threads first, then enable explicit sending for authorized users. | Sync the same email twice and get one message. Send one reviewed reply, verify receipt in the external inbox and match the response to the original inquiry. |
+| 8. AI assistance | Connect classification, extraction, risk checks, Playbook assessment and optional writing suggestions to real inquiries. | A failed analysis leaves the original email and manual composer usable. Suggestions preserve user edits until accepted. |
+| 9. Release checks | Exercise permissions, retries, failure recovery, logging and deployment. | Verify a clean install and an upgrade. Check denied access, a stale edit, a disconnected mailbox and an uncertain send without losing work or sending twice. |
+
+### First milestone
+
+Use a fresh database and an actual test email. This checks persistence and
+access before adding mailbox synchronization.
+
+1. Register a talent manager with an email address and create a workspace.
+2. Confirm the roster and inbox are empty. Add a creator and save their Playbook.
+3. Import the test email through `POST /api/emails`. Open it in Inbox and assign the creator. Verify the roster still contains only the creator you added.
+4. Edit a commercial term inline. Check the inquiry summary and History.
+5. Type a manual reply, wait for autosave and leave the inquiry without sending.
+6. Reload, sign out and sign back in. Reopen the same inquiry from Drafts.
+   Verify the assignment, Playbook, term value, history and unsent text.
+7. Try the same inquiry with an account outside its allowed scope. Verify both
+   the UI and direct API requests prevent access.
+
+### Simulation removal checks
+
+Remove each mock dependency when its replacement passes the same workflow.
+Keep synthetic fixtures isolated to tests and offline evaluation.
+
+- [ ] A new workspace contains no sample users, creators, inquiries, analyses or replies.
+- [ ] The homepage, sign-in and onboarding use real accounts. Remove demo entry points, sample previews, role switches and reset controls.
+- [ ] Remove simulated incoming mail, demo copies, prewritten suggestions and fake send results. Keep delivery unavailable until the mailbox and sender are authorized.
+- [ ] Empty results, failed requests and disconnected mailboxes each show the actual state and a way to proceed. An API failure never loads sample data.
+- [ ] The application starts without fixture files. Workspace defaults come from backend configuration. A user's saved data survives a restart.
+
+---
+
+## Hackathon scope
 
 **OVO Hack 48 · Track 1 · Reply in 5 Minutes**
 
@@ -8,9 +64,9 @@
 
 **Goal** — A talent manager opens a starter kit inquiry, sees what the brand is offering, writes or reviews a reply for the right creator, and approves it without leaving the inbox. The same analysis produces the Arena submission.
 
-See the [run guide](integration.md) for setup, local evaluation and the current export format. This roadmap defines the weekend scope and deadlines. The [product spec](product_spec.md) describes the full design. The starter kit README governs exact labels, fields and export format.
+See the [run guide](integration.md) for setup, local evaluation and the current export format. The following sections describe the weekend scope and deadlines. The [product spec](product_spec.md) describes the full design. The starter kit README governs exact labels, fields and export format.
 
-## Closed-loop UX
+### Closed-loop UX
 
 Apply the [product rule](product_spec.md#closed-loop-ux) to every visible
 control at each priority level. Before shipping, have a teammate try the
@@ -26,7 +82,7 @@ where they found the result and how they continued or recovered.
 | Recover from an empty list | Apply a filter with no matches. Verify the reader clears. Clear the filter and confirm conversations return with the original tab counts. |
 | Check related views | Change one creator’s minimum rate, revisit their Playbook and inspect a priced offer. Verify another creator’s rate and existing drafts stay unchanged. |
 
-### Demo regression checks
+#### Demo regression checks
 
 - Double-click **Approve reply** and repeat with Enter. Verify the reply stays unsent. Change **To**, cancel sending and check that the draft survives.
 - Require creator approval after the manager approves a reply. Check the same text in Action needed. Disable the requirement and resume it from Drafts.
@@ -42,7 +98,7 @@ where they found the result and how they continued or recovered.
 If a check fails, fix the missing step or remove the control from the demo.
 For required work, keep the milestone open until the full journey passes.
 
-## P0 · Required for the demo
+### P0 · Required for the demo
 
 Build one complete workflow first. Keep demo access to one click, use the supplied synthetic data, and save approvals locally. No account or live mailbox is required.
 
@@ -60,7 +116,7 @@ Build one complete workflow first. Keep demo access to one click, use the suppli
 | Arena export | A repeatable command produces `arena/answers.json` from model results in the required format. Check IDs, record coverage and schema against the kit. Exclude manual demo edits. |
 | Evaluation | Record a baseline, inspect errors and rerun after changes. Report accuracy only where labels exist. Keep manual checks separate from official Arena scores. |
 
-### Frontend checkpoint · shared demo session
+#### Frontend checkpoint · shared demo session
 
 Keep **Inbox**, **Playbook** and **Settings** as the only sidebar destinations.
 The manager can filter the roster and edit one creator at a time. A creator sees
@@ -81,13 +137,13 @@ Use this synthetic example to check the UI before connecting the starter data.
 These controls simulate both roles within one tab. They do not authenticate
 users, authorize mailbox access or synchronize separate sessions.
 
-### First integration checkpoint
+#### First integration checkpoint
 
 Pick one supplied inquiry together. Agree on its ID, creator, source text, classification, extracted terms, draft and processing state. Use that example as a shared fixture while integrating the UI, API and model. Replace the example with the live response before polishing the UI.
 
 **Friday's test** — Open that inquiry in React, compare the terms with the original, edit the draft, approve it, reload and confirm the saved text. Verify the same record appears in the generated Arena output. If any step fails, fix that path before adding features.
 
-## P1 · Differentiators
+### P1 · Differentiators
 
 Start these only after P0 works on the starter kit. Deliver them in order and stop at feature freeze.
 
@@ -99,7 +155,7 @@ Start these only after P0 works on the starter kit. Deliver them in order and st
 
 The frontend simulates sending replies and supports local formatting, attachments and approval requests. Test **Reply** on Northline and **Reply all** on Forma. Change Cc after approval and verify that the revised draft requires a fresh review. New outbound email and Forward are follow-ups.
 
-## P2 · Stretch only
+### P2 · Stretch only
 
 If P0 and P1 pass with time remaining, choose **at most one** improvement. Prefer a single commitment check that flags an unconfirmed publication date. Alternatives are a comparison of negotiation options, an explainable scam warning, or a synthetic inbox simulator.
 
@@ -110,7 +166,7 @@ adding and removing roster members, server-enforced permissions, multi-user
 synchronization, live inbox connections, real delivery, rich text, outgoing attachments, approval requests between users, advanced pricing, analytics
 and a separate Deals pipeline.
 
-## Milestones
+### Milestones
 
 All times are Eastern. Only the event start and deadline are fixed by the organizers. The intermediate checkpoints are team targets.
 
@@ -128,7 +184,7 @@ All times are Eastern. Only the event start and deadline are fixed by the organi
 
 **If behind schedule** — Drop all stretch work first. Cut advanced Playbook integration next, then the missing-term action, then highlighting. If P0 is incomplete at 2 PM Saturday, use the remaining build time for P0. Protect the export, clean-install check and demo recording.
 
-## Release checklist
+### Release checklist
 
 - [ ] Run the [closed-loop UX checks](#closed-loop-ux) with both demo roles. Verify each control’s outcome and next step, including recovery when applicable.
 - [ ] Verify a clean clone runs from the README. Run backend tests and check the public repository for secrets or private data.
