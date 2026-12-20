@@ -12,7 +12,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from backend import db
 from backend.adaption import COMPLETION_KEYS, _first, parse_completion, read_rows
-from backend.prediction import Prediction, predict, raw, save_json, to_inbox, train
+from backend.models.analysis import Prediction
+from backend.prediction import predict, raw, save_json, to_inbox, train
 
 
 def inputs(path):

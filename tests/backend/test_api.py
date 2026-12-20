@@ -261,6 +261,11 @@ def test_migrate_copy_preserves_original_and_removes_legacy_approval(client, tmp
 
 @pytest.mark.parametrize("failure", ["timeout", "failed"])
 def test_mailbox_recovers_without_duplicate_send(client, monkeypatch, failure):
+    from backend import db
+    ava = next(c for c in db.list_creators() if c["id"] == "ava-chen")
+    with db.connect() as conn:
+        conn.execute("UPDATE creators SET data=? WHERE id=?", (json.dumps({**ava, "address": "ava.chen@creators.example"}), ava["id"]))
+
     from hashlib import sha256
 
     from backend import gmail

@@ -1,28 +1,20 @@
 import { ApiSession, ConnectionStatus } from "./ApiSession";
 import {
   inbox,
-  workspaceUser,
   useWorkspaceData,
   saveEdit,
-  retryAnalysis,
-  saveCreator,
-  setPreferenceDraft,
+  connectWorkspace,
   setPanePreferences,
-  setTone,
-  setEnabled,
-  resetDemo,
-  demoDuplicate,
-  setReviewer,
   setAssistant,
 } from "./services/workspace";
 import { lazy, Suspense, useState, useEffect, useRef } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
+import { hasPending, readWorkspace, request } from "./services/api";
 import {
   Search,
   Users,
   Inbox,
   Settings,
-  BookOpen,
   Bell,
   PanelLeft,
   Menu,
@@ -34,9 +26,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { HeaderActions } from "./components/layout/AppHeader";
-import { Button, Avatar, Badge, Input, Select, Tabs } from "./components/ui";
-import { currencies, standardDefaults } from "./inbox/fields";
-import { RecordWorkspace } from "./components/layout/RecordWorkspace";
+import { Button, Avatar, Badge, Input, Tabs } from "./components/ui";
 import { MenuButton } from "./inbox/MenuButton";
 import { InboxClock } from "./inbox/MailTime";
 import { InboxPanels, InboxLayoutSettings } from "./inbox/InboxPanels";
@@ -44,7 +34,6 @@ import type { PanePreferences } from "./inbox/panes";
 import { ColumnChooser, defaultColumns, extraColumns, InquiryList } from "./inbox/InquiryList";
 import {
   tabs,
-  tones,
   inView,
   priority,
   type Edit,
@@ -59,7 +48,6 @@ const Conversation = lazy(() => import("./inbox/Conversation").then((m) => ({ de
 const all = "All creators";
 const pages = [
   ["Inbox", Inbox],
-  ["Playbook", BookOpen],
   ["Settings", Settings],
 ] as const;
 const coreFilters = {
@@ -71,7 +59,6 @@ const coreFilters = {
 };
 const sorts = ["Newest first", "Priority", "Oldest first", "Highest offer", "Earliest publish date"];
 function deadline(m: Inquiry) {
-  // Demo deadlines contain a month and day only.
   return m.date ? Date.parse(m.date) : Infinity;
 }
 function matches(m: Inquiry, f: string) {
@@ -103,49 +90,22 @@ function matches(m: Inquiry, f: string) {
       return "type:" + m.kind === f;
   }
 }
-export default function Workspace({ preview = false }: { preview?: boolean }) {
-  const [params] = useSearchParams();
-  return !preview && params.get("source") === "api" ? (
-    <ApiSession>
-      <WorkspaceMode preview={false} />
-    </ApiSession>
-  ) : (
-    <WorkspaceMode preview={preview} />
-  );
-}
-function WorkspaceMode({ preview }: { preview: boolean }) {
-  const [params] = useSearchParams();
-  const session = useWorkspaceData(preview);
-  const solo =
-    !preview && (session.remote?.solo ?? (session.independent || params.get("role") === "creator"));
+export default function Workspace() {
   return (
-    <InboxClock>
-      <WorkspaceView
-        key={solo ? "creator" : "manager"}
-        solo={solo}
-        preview={preview}
-        defaultTone={params.get("tone") === "Formal" ? "Formal" : "Friendly"}
-      />
-    </InboxClock>
+    <ApiSession>
+      <InboxClock>
+        <WorkspaceView />
+      </InboxClock>
+    </ApiSession>
   );
 }
 
-function WorkspaceView({
-  solo,
-  preview,
-  defaultTone,
-}: {
-  solo: boolean;
-  preview: boolean;
-  defaultTone: string;
-}) {
-  const data = useWorkspaceData(preview);
-  const { identity, people } = workspaceUser(data, solo);
-  const { enabled, preferenceDrafts } = data;
-  const preferenceKey = (id: string) => (solo ? "creator:" : "manager:") + id;
-  const paneKey = data.remote?.accountKey ?? preferenceKey(identity);
+function WorkspaceView() {
+  const data = useWorkspaceData();
+  const { solo, actor: identity, accountKey: paneKey } = data.remote;
+  const people = data.profiles;
   const work = useRef<HTMLElement>(null);
-  const records = enabled ? inbox(data, solo) : [];
+  const records = inbox(data);
   const [tab, setTab] = useState<Tab>("Action needed");
   const [table, setTable] = useState(false);
   const [columns, setColumns] = useState(defaultColumns);
@@ -179,7 +139,6 @@ function WorkspaceView({
   const [page, setPage] = useState("Inbox");
 
   const [setting, setSetting] = useState("My account");
-  const tone = data.tone || defaultTone;
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => notify(""), 2600);
@@ -245,12 +204,6 @@ function WorkspaceView({
     if (m.unread && !filters.includes("Unread")) save(m, { read: true });
     if (table) requestAnimationFrame(() => work.current?.querySelector<HTMLElement>(".thread h2")?.focus());
   }
-  const openedId = !preview && page === "Inbox" ? mail?.id : undefined;
-  useEffect(() => {
-    return () => {
-      if (openedId && !data.remote) saveEdit(openedId, { action: "checkpoint" }, solo);
-    };
-  }, [openedId, solo, data.remote]);
   // Pin the default preview without opening the mobile reader.
   function preservePreview() {
     if (mail) setSelected(mail.id);
@@ -272,7 +225,6 @@ function WorkspaceView({
     if (m.unread) saveEdit(m.id, { read: true }, solo);
   }
   function save(m: Inquiry, patch: Edit, message = "") {
-    if (preview) return false;
     const next = saveEdit(m.id, { expectedRevision: m.edit.revision ?? 0, ...patch }, solo);
     if (next.revision !== (m.edit.revision ?? 0) + 1) {
       if (patch.action !== "checkpoint")
@@ -293,7 +245,6 @@ function WorkspaceView({
     const replyChanged = patch.action && patch.action !== "checkpoint";
     if (
       moved ||
-      patch.inbound ||
       patch.close ||
       patch.terms ||
       patch.attributes ||
@@ -336,7 +287,7 @@ function WorkspaceView({
   }
   const active = !!(search || hasFilters || creator !== all);
   const empty = !records.length
-    ? "No inquiries yet"
+    ? "No inquiries yet. Imported emails will appear here."
     : search
       ? "No matching inquiries"
       : hasFilters
@@ -350,7 +301,6 @@ function WorkspaceView({
     <div
       className={
         "workspace " +
-        (preview ? "preview " : "") +
         (collapsed ? "mini " : "") +
         (menu ? "expanded " : "") +
         (reading && mail ? "reading" : "")
@@ -359,8 +309,7 @@ function WorkspaceView({
         if (e.key === "Escape") setMenu(false);
       }}
     >
-      <HeaderActions preview={preview}>
-        {!preview && (
+      <HeaderActions>
           <button
             className="plain mobileNav"
             aria-label="Workspace navigation"
@@ -371,17 +320,14 @@ function WorkspaceView({
           >
             <Menu />
           </button>
-        )}
-        {page !== "Settings" && !(solo && page === "Playbook") && (
+        {page === "Inbox" && (
           <Input
             className="deskSearch"
             label="Search workspace"
             type="search"
             icon={<Search />}
             placeholder={
-              page === "Playbook"
-                ? "Search creators"
-                : tab === "Spam"
+              tab === "Spam"
                   ? "Search spam"
                   : "Search inquiries by #, campaign, brand or creator"
             }
@@ -393,15 +339,7 @@ function WorkspaceView({
           />
         )}
         <div className="account">
-          {data.remote ? (
             <ConnectionStatus onRefresh={() => refreshReader((v) => v + 1)} />
-          ) : (
-            !preview && (
-              <span className="simulationNotice" title="Sending is simulated. No email leaves this tab.">
-                Demo<span> · Sending simulated</span>
-              </span>
-            )
-          )}
           <MenuButton label="Notifications" icon={<Bell />}>
             <b>Notifications</b>
             {review.map((m) => (
@@ -430,85 +368,21 @@ function WorkspaceView({
           >
             <b>{identity}</b>
             <small>
-              {solo ? "Creator" : "Talent manager"} · {data.remote ? "Connected to API" : "Local demo"}
+              {solo ? "Creator" : "Talent manager"} · Connected to API
             </small>
             <hr />
-            {!data.remote && (
-              <>
-                {openedId && mail?.canHandle && (
-                  <div className="inquiryDemo">
-                    <b>Demo tools · #{mail.number}</b>
-                    {mail.creatorId && !["Spam", "Closed"].includes(mail.status) && (
-                      <button
-                        onClick={() => {
-                          const id = demoDuplicate(mail.id);
-                          reset("All");
-                          select(id);
-                          notify("Demo copy created. Close as Duplicate to link the original.");
-                        }}
-                      >
-                        Create demo copy
-                      </button>
-                    )}
-                    <button
-                      onClick={() => {
-                        const message = window.prompt("Simulate an incoming message from " + mail.sender)?.trim();
-                        if (message)
-                          save(
-                            mail,
-                            {
-                              inbound: {
-                                message,
-                                id: crypto.randomUUID(),
-                                sentAt: new Date().toISOString(),
-                                risk: /upfront payment|processing fee|pay first/i.exec(message)?.[0],
-                              },
-                            },
-                            "New message received",
-                          );
-                      }}
-                    >
-                      Simulate incoming mail
-                    </button>
-                    <hr />
-                  </div>
-                )}
-                {!data.independent && data.reviewerAvailable && (
-                  <Link to={solo ? "/inbox?role=manager" : "/inbox?role=creator"}>
-                    Switch to {workspaceUser(data, !solo).identity}
-                  </Link>
-                )}
-                <button
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        "Reset the demo to switch workspaces? Unsent edits and session history will be cleared.",
-                      )
-                    ) {
-                      resetDemo(!data.independent);
-                      reset();
-                    }
-                  }}
-                >
-                  {data.independent ? "Use managed demo" : "Use independent creator demo"}
-                </button>
-              </>
-            )}
-            <Link reloadDocument={!!data.remote} to="/login">
+            <Link reloadDocument to="/">
               Sign out
             </Link>
           </MenuButton>
         </div>
       </HeaderActions>
       <div className="desk">
-        {!preview && (
-          <>
             {menu && (
               <button className="scrim" aria-label="Close navigation" onClick={() => setMenu(false)} />
             )}
             <nav className="rail" aria-label="Workspace">
               {pages
-                .filter(([name]) => !data.remote || name !== "Playbook")
                 .map(([name, Icon]) => (
                   <button
                     className="plain"
@@ -536,8 +410,6 @@ function WorkspaceView({
                 <PanelLeft />
               </button>
             </nav>
-          </>
-        )}
         <main className="work" ref={work}>
           {page === "Settings" ? (
             <section className="secondaryPage">
@@ -546,9 +418,7 @@ function WorkspaceView({
                 {[
                   "My account",
                   "Appearance",
-                  ...(!data.remote && !solo ? ["Workspace settings"] : []),
-                  ...(!data.remote ? ["Connected inboxes"] : []),
-                  ...((data.remote ? data.remote.admin : !solo) ? ["Inquiry configuration"] : []),
+                  ...(data.remote.admin ? ["Inquiry configuration"] : []),
                 ].map((section) => (
                   <button
                     className="plain"
@@ -572,209 +442,20 @@ function WorkspaceView({
                       Enable writing assistant
                     </label>
                   </p>
-                  {!solo && !data.remote && (
-                    <p>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={data.reviewerAvailable}
-                          onChange={(e) => setReviewer(e.target.checked)}
-                        />{" "}
-                        Allow {workspaceUser(data, true).identity} to review replies
-                      </label>
-                    </p>
-                  )}
                 </>
               )}
-              {setting === "Inquiry configuration" && (data.remote ? data.remote.admin : !solo) ? (
+              {setting === "Inquiry configuration" && data.remote.admin ? (
                 <Suspense fallback={<p>Loading commercial terms…</p>}>
-                  <TemplateSettings records={records} demo={!data.remote} />
+                  <TemplateSettings records={records} />
                 </Suspense>
               ) : setting === "Appearance" ? (
                 <InboxLayoutSettings {...paneProps} work={work} />
-              ) : setting === "My account" ? (
+              ) : (
                 <p>
                   {identity} · {solo ? "Creator" : "Talent manager"}
                 </p>
-              ) : setting === "Workspace settings" ? (
-                <label className="preference">
-                  Default reply tone
-                  <Select value={tone} onChange={(e) => setTone(e.target.value)}>
-                    <option>Friendly</option>
-                    <option>Formal</option>
-                  </Select>
-                </label>
-              ) : (
-                <>
-                  <p>Local demo · No mailbox connected. Sending is simulated in this tab.</p>
-                  {!solo && (
-                    <Button
-                      variant="secondary"
-                      onClick={() => {
-                        if (enabled && !window.confirm("Unload sample inquiries? Saved drafts will remain."))
-                          return;
-                        setEnabled(!enabled);
-                        reset();
-                      }}
-                    >
-                      {enabled ? "Unload sample inbox" : "Load sample inbox"}
-                    </Button>
-                  )}
-                </>
               )}
             </section>
-          ) : page === "Playbook" ? (
-            <RecordWorkspace
-              title="Playbook"
-              single={solo}
-              items={people.filter((p) => found(p.name + " " + p.focus))}
-              empty="No matching creators"
-              row={(p) => (
-                <>
-                  <Avatar name={p.name} />
-                  <span className="recordName">
-                    <b>{p.name}</b>
-                    <small>{preferenceDrafts[preferenceKey(p.id)] ? "Unsaved changes" : p.focus}</small>
-                  </span>
-                </>
-              )}
-              detail={(p) => {
-                const key = preferenceKey(p.id);
-                const draft = preferenceDrafts[key];
-                const saved = {
-                  minimum: String(p.minimum),
-                  minimumCurrency: p.minimumCurrency ?? standardDefaults.currency,
-                  tone: p.tone,
-                  organicOnly: p.organicOnly,
-                  approvalRequired: p.approvalRequired,
-                };
-                const values = { ...saved, ...draft };
-                function change<K extends keyof typeof saved>(field: K, value: (typeof saved)[K]) {
-                  const next = { ...draft, [field]: value };
-                  if (value === saved[field]) delete next[field];
-                  setPreferenceDraft(key, next);
-                }
-                return (
-                  <form
-                    className="profileEditor"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      const moved = saveCreator({
-                        ...p,
-                        ...values,
-                        minimum: Number(values.minimum),
-                      });
-                      setPreferenceDraft(key);
-                      notify(
-                        moved
-                          ? `${moved} ${moved === 1 ? "reply" : "replies"} ${values.approvalRequired ? "awaiting your approval" : "returned to editing"}`
-                          : "Preferences updated for this session",
-                      );
-                    }}
-                  >
-                    <div className="recordIdentity">
-                      <Avatar name={p.name} />
-                      <div>
-                        <h2>{p.name}</h2>
-                        <small>{p.focus}</small>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => {
-                          reset();
-                          if (!solo) setCreator(p.name);
-                        }}
-                      >
-                        View inbox
-                      </Button>
-                    </div>
-                    <section>
-                      <h3>Commercial preferences</h3>
-                      <div className="preference">
-                        <span>Minimum rate</span>
-                        <Input
-                          type="number"
-                          name="minimum"
-                          label="Minimum rate"
-                          min="0"
-                          required
-                          value={values.minimum}
-                          onChange={(event) => change("minimum", event.target.value)}
-                        />
-                      </div>
-                      <div className="preference">
-                        <span>Rate currency</span>
-                        <Select
-                          label="Rate currency"
-                          value={values.minimumCurrency}
-                          onChange={(event) => change("minimumCurrency", event.target.value)}
-                        >
-                          {currencies.map((code) => <option key={code}>{code}</option>)}
-                        </Select>
-                      </div>
-                      <label className="organic">
-                        <input
-                          type="checkbox"
-                          name="organic"
-                          checked={values.organicOnly}
-                          onChange={(event) => change("organicOnly", event.target.checked)}
-                        />{" "}
-                        Organic usage only
-                      </label>
-                    </section>
-                    <section>
-                      <h3>Communication preferences</h3>
-                      {solo && !data.independent && (
-                        <label className="organic">
-                          <input
-                            type="checkbox"
-                            name="approval"
-                            checked={values.approvalRequired}
-                            onChange={(event) => change("approvalRequired", event.target.checked)}
-                          />
-                          Require my approval before my manager sends replies
-                        </label>
-                      )}
-                      {solo && values.approvalRequired !== p.approvalRequired && (
-                        <p role="status">
-                          {values.approvalRequired
-                            ? "Unsent replies approved without you will need your review in Action needed."
-                            : "Replies awaiting your approval will become editable drafts."}
-                        </p>
-                      )}
-                      <div className="preference">
-                        <span>Reply tone</span>
-                        <Select
-                          label="Reply tone"
-                          name="tone"
-                          value={values.tone}
-                          onChange={(event) => change("tone", event.target.value)}
-                        >
-                          <option value="">Default ({tone})</option>
-                          {tones.slice(1).map((t) => (
-                            <option key={t}>{t}</option>
-                          ))}
-                        </Select>
-                      </div>
-                    </section>
-                    {draft && (
-                      <p role="status">Unsaved changes. The inbox still uses your saved preferences.</p>
-                    )}
-                    <div className="tools">
-                      <Button size="sm" type="submit" disabled={!draft}>
-                        Save preferences
-                      </Button>
-                      {draft && (
-                        <Button size="sm" variant="secondary" onClick={() => setPreferenceDraft(key)}>
-                          Discard changes
-                        </Button>
-                      )}
-                    </div>
-                  </form>
-                );
-              }}
-            />
           ) : (
             <Tabs
               label="Inbox views"
@@ -788,7 +469,6 @@ function WorkspaceView({
               actions={
                 <div className="inboxActions">
                   <div className="inquiryTools" hidden={table && !!mail}>
-                    {!preview && (
                       <button
                         className="plain viewToggle"
                         aria-label={table ? "Show split view" : "Show table view"}
@@ -801,7 +481,6 @@ function WorkspaceView({
                       >
                         {table ? <Columns2 /> : <Table2 />}
                       </button>
-                    )}
                     {table && (
                       <ColumnChooser
                         columns={columns}
@@ -900,7 +579,7 @@ function WorkspaceView({
                 </div>
               }
             >
-              <InboxPanels {...paneProps} preview={preview}>
+              <InboxPanels {...paneProps}>
                 <section
                   aria-label="Inquiries"
                   className={table ? "queue tableQueue" : "queue"}
@@ -910,18 +589,7 @@ function WorkspaceView({
                     <section className="zero">
                       <CheckCircle2 />
                       <p role="status">{empty}</p>
-                      {!records.length ? (
-                        !solo && (
-                          <Button
-                            onClick={() => {
-                              setEnabled(true);
-                              reset("All");
-                            }}
-                          >
-                            Load sample inbox
-                          </Button>
-                        )
-                      ) : active ? (
+                      {active ? (
                         <Button
                           onClick={() => {
                             if (hasFilters) clearFilters();
@@ -932,7 +600,7 @@ function WorkspaceView({
                         >
                           {hasFilters ? "Clear filters" : search ? "Clear search" : "Show all creators"}
                         </Button>
-                      ) : (
+                      ) : !!records.length && (
                         <button className="plain" onClick={() => reset()}>
                           View all inquiries
                         </button>
@@ -961,14 +629,22 @@ function WorkspaceView({
                       openRecord={open}
                       resolveReview={() => {
                         go("Settings");
-                        setSetting(data.remote ? "My account" : "Workspace settings");
+                        setSetting("My account");
                       }}
                       identity={identity}
                       table={table}
                       retry={async () => {
                         select(mail.id);
-                        await retryAnalysis(mail.id, solo);
-                        notify(`${mail.brand} · Analysis ready`);
+                        if (hasPending()) return notify("Wait for your changes to save before retrying.");
+                        try {
+                          await request("/api/messages/{message_id}/analyze", "post", {message_id: mail.id});
+                          const updated = await readWorkspace();
+                          if (hasPending()) return notify("Reload after saving to see the analysis.");
+                          connectWorkspace(updated);
+                          notify("Analysis refreshed");
+                        } catch (error) {
+                          notify(error instanceof Error ? error.message : "Analysis failed");
+                        }
                       }}
                       save={(...args) => save(mail, ...args)}
                       notify={notify}
@@ -991,7 +667,6 @@ function WorkspaceView({
                             }
                           : undefined
                       }
-                      defaultTone={mail.creatorTone || tone}
                       back={() => {
                         setReading(false);
                         requestAnimationFrame(() =>

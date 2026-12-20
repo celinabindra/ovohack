@@ -1,4 +1,4 @@
-html:has(.workspace:not(.preview)) {
+html:has(.workspace) {
   scrollbar-gutter: auto;
 }
 .workspace {
@@ -147,17 +147,8 @@ header:has(.deskSearch) .account {
   visibility: hidden;
 }
 .popup > div > b,
-.popup > div > small,
-.inquiryDemo b {
+.popup > div > small {
   padding: 6px;
-}
-.inquiryDemo {
-  display: grid;
-  gap: var(--space-1);
-}
-.inquiryDemo b {
-  font-size: var(--text-caption);
-  color: var(--color-muted);
 }
 .popup input {
   margin-bottom: var(--space-1);
@@ -171,16 +162,6 @@ header:has(.deskSearch) .account {
   width: 100%;
   border: 0;
   border-top: var(--layout-divider);
-}
-.simulationNotice {
-  color: var(--color-muted);
-  font-size: var(--text-caption);
-  white-space: nowrap;
-}
-@media (max-width: 1100px) {
-  .simulationNotice span {
-    display: none;
-  }
 }
 .account .popup:first-of-type > div {
   right: -52px;
@@ -1931,25 +1912,6 @@ dialog.dealDetails > button {
 .plain:is(.mobileOnly, .drawerOnly, .mobileNav) {
   display: none;
 }
-.frame .queue {
-  width: 28%;
-}
-.frame .dealDetails {
-  width: 26%;
-}
-.frame .threadHeader,
-.frame .inquiryContact button,
-.frame .threadMessages > li:not(:last-child),
-.frame .tools button,
-.frame .item > .starButton {
-  display: none;
-}
-.frame .thread {
-  --thread-pad: 22px;
-}
-.frame .conversation {
-  padding-left: 20px;
-}
 @media (max-width: 1439px) and (min-width: 1101px) {
   .workspace:not(.mini) .rail {
     width: 168px;
@@ -1966,7 +1928,7 @@ dialog.dealDetails > button {
   }
 }
 @media (max-width: 1299px) {
-  .workspace:not(.preview) aside.dealDetails {
+  .workspace aside.dealDetails {
     display: none;
   }
   .plain.drawerOnly {
@@ -2002,12 +1964,6 @@ dialog.dealDetails > button {
     z-index: 20;
     border: none;
   }
-  .frame aside.dealDetails {
-    display: none;
-  }
-  .frame .queue {
-    width: 36%;
-  }
 }
 @media (max-width: 380px), (760px < width <= 940px) {
   .inboxActions > .popup summary svg:first-child {
@@ -2041,13 +1997,11 @@ dialog.dealDetails > button {
     gap: 0;
   }
   .workspace:not(.reading) .thread,
-  #root:has(.workspace:not(.reading)) .inquiryDemo,
   .workspace.reading .inquiryTools,
   .workspace.reading .queue {
     display: none;
   }
-  .queue,
-  .frame .queue {
+  .queue {
     width: 100%;
     border: 0;
   }

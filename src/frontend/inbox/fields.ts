@@ -1,65 +1,23 @@
-import template from "../mocks/data/terms.json" with { type: "json" };
+import { legacyOfferKey, standardDefaults, types, type Schema } from "../services/contracts.ts";
 
-export const types = [
-  "short_text",
-  "long_text",
-  "number",
-  "money",
-  "percentage",
-  "date",
-  "duration",
-  "single_select",
-  "multi_select",
-  "boolean",
-  "url",
-  "group",
-] as const;
-export type Kind = (typeof types)[number];
-type Test = { key: string; any: string[]; includeUnset?: boolean };
-export type Field = {
-  key: string;
-  label: string;
-  type: Kind;
-  description?: string;
-  defaultValue?: Value;
-  inquiryTypes?: string[];
-  required?: boolean;
-  retired?: boolean;
-  min?: number;
-  max?: number;
-  precision?: number;
-  unit?: string;
-  allowedCurrencies?: string[];
-  allowCurrencyChanges?: boolean;
-  isOffer?: boolean;
-  allowedUnits?: string[];
-  minDate?: string;
-  maxDate?: string;
-  extraction?: boolean;
-  hint?: string;
-  options?: { id: string; label: string; retired?: boolean }[];
-  children?: Field[];
-  repeatable?: boolean;
-  titleField?: string;
-  when?: { all: Test[] } | { any: Test[] };
-};
-export type Template = { version: number; fields: Field[] };
-export const standard = template as Template;
+export { standardDefaults, types };
+export type Field = Schema["TermField"];
+export type Kind = Schema["Kind"];
+type Test = Schema["Test"];
+export type Template = Schema["Template"];
+export type Amount = Schema["Amount"];
+export type Duration = Schema["Duration"];
+export type Row = Schema["Row"];
+export type Value = Schema["Value"];
+export type TermDefaults = Schema["TermDefaults"];
 
 export function offerField(fields: Field[]) {
   // Earlier published templates predate the explicit offer mapping.
-  const legacyKey = standard.fields.find((f) => f.isOffer)?.key;
   const mapped = fields.some((f) => f.isOffer !== undefined);
-  return fields.find((f) => !f.retired && f.type === "money" && (mapped ? f.isOffer : f.key === legacyKey));
+  return fields.find((f) => !f.retired && f.type === "money" && (mapped ? f.isOffer : f.key === legacyOfferKey));
 }
 export const units = ["days", "weeks", "months", "years"];
 export const currencies = Intl.supportedValuesOf("currency");
-export type Amount = { amount: string; currency: string };
-export type Duration = { count: string; unit: string };
-export type Row = { id: string; values: Record<string, Value> };
-export type Value = string | string[] | Amount | Duration | Row[];
-export type TermDefaults = { currency: string; durationUnit: string };
-export const standardDefaults: TermDefaults = { currency: "USD", durationUnit: "days" };
 
 export function fieldCurrencies(f: Field) {
   if (f.allowCurrencyChanges === false) return [(f.defaultValue as Amount).currency];

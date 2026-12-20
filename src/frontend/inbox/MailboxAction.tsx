@@ -28,22 +28,18 @@ export function MailboxAction({
       return;
     setBusy(true);
     try {
-      const response = await request<{ received?: number; status?: string }>(
-        "messages/" + encodeURIComponent(m.id) + (sending ? "/deliver" : "/sync"),
-        "POST",
-        sending
-          ? {
-              version: m.edit.approval?.version,
-              expectedRevision: m.edit.revision ?? 0,
-              commandId: crypto.randomUUID(),
-              expectResponse,
-            }
-          : undefined,
-      );
+      const response = sending
+        ? await request("/api/messages/{uid}/deliver", "post", { uid: m.id }, {
+            version: m.edit.approval!.version,
+            expectedRevision: m.edit.revision ?? 0,
+            commandId: crypto.randomUUID(),
+            expectResponse,
+          })
+        : await request("/api/messages/{uid}/sync", "post", { uid: m.id });
       const refreshed = await readWorkspace();
       if (hasPending()) throw Error("Other edits pending. Reload to check delivery.");
       connectWorkspace(refreshed);
-      report(response.status ? "Delivery · " + response.status : response.received + " new messages");
+      report("status" in response ? "Delivery · " + response.status : response.received + " new messages");
     } catch (e) {
       report((e as Error).message + (sending ? " Sync Gmail before another attempt." : ""));
       hold(sending);

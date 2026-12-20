@@ -8,45 +8,16 @@ import {
   validateFields,
   type TermDefaults,
   type Field,
-  type Template,
   type Kind,
 } from "./inbox/fields";
 import InquiryLayoutSettings from "./InquiryLayoutSettings";
-import { applyDemoTemplate, setInquiryLayout, useWorkspaceData } from "./services/workspace";
-import { previewTemplate } from "./inbox/template";
-import type { Inquiry, InquiryLayout } from "./inbox/model";
+import { setInquiryLayout } from "./services/workspace";
+import type { Schema } from "./services/contracts";
+import type { Inquiry } from "./inbox/model";
 import { request, hasPending } from "./services/api";
 
-type Audit = {
-  version: number;
-  actor: string;
-  at: string;
-  reason: string;
-  changes?: string[];
-  affected?: string[];
-};
-type Saved = {
-  expectedVersion: number;
-  fields?: Field[];
-  migrate?: string[];
-  mapping?: unknown;
-  rollback?: number;
-};
-type Config = {
-  layout: InquiryLayout;
-  current: Template;
-  draft?: Saved;
-  history: Audit[];
-  migrations: Audit[];
-};
-type Preview = {
-  preview: string;
-  changes: string[];
-  affected: string[];
-  matches: Record<string, string[]>;
-  conflicts: string[];
-  template: Template;
-};
+type Config = Schema["Configuration"];
+type Preview = Schema["Preview"];
 const pretty = (value: unknown) => JSON.stringify(value, null, 2);
 
 function draftFields(text: string): Field[] {
@@ -128,12 +99,9 @@ function TermDefinition({
 
 export default function TemplateSettings({
   records,
-  demo = false,
 }: {
-  demo?: boolean;
   records: (Pick<Inquiry, "id" | "number"> & { subject?: string })[];
 }) {
-  const data = useWorkspaceData();
   const [section, setSection] = useState<"layout" | "fields">("layout");
   const [config, setConfig] = useState<Config>();
   const [preview, setPreview] = useState<Preview>();
@@ -163,23 +131,10 @@ export default function TemplateSettings({
     setPreview(undefined);
   }
   useEffect(() => {
-    if (demo) {
-      if (!base)
-        load({
-          current: data.templates.at(-1)!,
-          layout: data.layout,
-          history: [
-            ...data.templateLog.filter((row) => !row.affected),
-            { version: data.templates[0].version, actor: "Deal Desk", at: "Demo", reason: "Original fields" },
-          ],
-          migrations: data.templateLog.filter((row) => row.affected),
-        });
-      return;
-    }
     let active = true;
     const poll = async () => {
       try {
-        const data = await request<Config>("templates");
+        const data = await request("/api/templates", "get");
         if (!active) return;
         if (!base) load(data);
         else if (base !== data.current.version) {
@@ -199,7 +154,7 @@ export default function TemplateSettings({
       clearInterval(timer);
       window.removeEventListener("online", poll);
     };
-  }, [base, demo, data.templates, data.layout, data.templateLog]);
+  }, [base]);
   async function run(fn: () => Promise<void>) {
     if (busy) return;
     lock(true);
@@ -213,30 +168,6 @@ export default function TemplateSettings({
       lock(false);
     }
   }
-  function demoPreview(rollback?: number, reason?: string) {
-    const current = data.templates.at(-1)!;
-    const migrating = !rollback && mode === "migrate";
-    const template = migrating
-      ? current
-      : {
-          version: current.version + 1,
-          fields: rollback ? data.templates.find((t) => t.version === rollback)!.fields : JSON.parse(text),
-        };
-    const edits = migrating ? Object.fromEntries(ids.map((id) => [id, data.edits[id]])) : data.edits;
-    const previous = migrating ? edits[ids[0]].commercial!.template : current;
-    const result = previewTemplate(
-      previous,
-      template,
-      edits,
-      migrating ? JSON.parse(mapping) : {},
-      !!rollback || migrating,
-      data.users.manager.name,
-      reason,
-    );
-    if (!migrating && !result.changes.length) throw Error("No definition changes.");
-    if (migrating && !result.affected.length) throw Error("Selected inquiries already use this version.");
-    return { ...result, template, preview: String(rollback ?? "") };
-  }
   function inspect(rollback?: number) {
     void run(async () => {
       setPreview(undefined);
@@ -245,9 +176,7 @@ export default function TemplateSettings({
         : mode === "publish"
           ? { fields: JSON.parse(text) }
           : { migrate: ids, mapping: JSON.parse(mapping) };
-      const result = demo
-        ? demoPreview(rollback)
-        : await request<Preview>("templates/draft", "PUT", { expectedVersion: base, ...change });
+      const result = await request("/api/templates/draft", "put", { expectedVersion: base, ...change });
       if (rollback) {
         choose("publish");
         edit(pretty(result.template.fields));
@@ -260,7 +189,7 @@ export default function TemplateSettings({
       <p role="status">
         {message || "Loading term definitions…"}{" "}
         {message && (
-          <button onClick={() => void run(async () => load(await request<Config>("templates")))}>
+          <button onClick={() => void run(async () => load(await request("/api/templates", "get")))}>
             Retry
           </button>
         )}
@@ -296,10 +225,8 @@ export default function TemplateSettings({
           fields={config.current.fields}
           save={(next, success) =>
             void run(async () => {
-              const layout = demo
-                ? { ...next, version: next.version + 1 }
-                : await request<InquiryLayout>("templates/layout", "PUT", next);
-              if (demo || data.remote) setInquiryLayout(layout);
+              const layout = await request("/api/templates/layout", "put", next);
+              setInquiryLayout(layout);
               setConfig({ ...config, layout });
               success();
               show(next.types.length > config.layout.types.length ? "Inquiry type added." : "Layout saved.");
@@ -542,11 +469,8 @@ export default function TemplateSettings({
             <button
               onClick={() =>
                 void run(async () => {
-                  if (demo) load(config);
-                  else {
-                    await request("templates/draft", "DELETE");
-                    load(await request<Config>("templates"));
-                  }
+                    await request("/api/templates/draft", "delete");
+                    load(await request("/api/templates", "get"));
                   show("Draft discarded.");
                 })
               }
@@ -561,30 +485,12 @@ export default function TemplateSettings({
                 const reason = String(new FormData(e.currentTarget).get("reason")).trim();
                 void run(async () => {
                   if (!reason) throw Error("Enter a reason for the change.");
-                  if (demo) {
-                    const result = demoPreview(Number(preview.preview) || undefined, reason);
-                    if (mode === "migrate" && result.conflicts.length)
-                      throw Error("Resolve conflicts first.");
-                    applyDemoTemplate(
-                      result.template,
-                      reason,
-                      result.changes,
-                      mode === "migrate" ? result.migrated : undefined,
-                    );
-                    show(
-                      mode === "migrate"
-                        ? "Inquiries migrated."
-                        : "Published v" + result.template.version + ". Existing versions were preserved.",
-                    );
-                    version(0);
-                    return;
-                  }
-                  await request("templates/publish", "POST", { preview: preview.preview, reason });
+                  await request("/api/templates/publish", "post", { preview: preview.preview, reason });
                   if (mode === "migrate") {
                     location.reload();
                     return;
                   }
-                  load(await request<Config>("templates"));
+                  load(await request("/api/templates", "get"));
                   show("Published v" + preview.template.version + ". Existing versions were preserved.");
                 });
               }}
@@ -621,8 +527,6 @@ export default function TemplateSettings({
               <button disabled={busy || stale || (mode === "migrate" && !!preview.conflicts.length)}>
                 {mode === "publish"
                   ? "Publish v" + preview.template.version
-                  : demo
-                    ? "Apply migration"
                     : "Apply migration and reload"}
               </button>
             </form>

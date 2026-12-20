@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyEdit } from "../../src/frontend/mocks/history.ts";
+import { applyEdit } from "../../src/frontend/inbox/history.ts";
 import { draftVersion } from "../../src/frontend/inbox/model.ts";
 
 const creator = { id: "ava", name: "Ava", address: "ava@example.com", approvalRequired: true };

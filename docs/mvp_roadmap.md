@@ -14,6 +14,10 @@ below records the separate competition requirements.
 
 ### Implementation order
 
+The [Phase 1 implementation plan](phase_1.md) combines the domain and API
+contract work below. It brings forward removal of runtime fixtures so the
+frontend has one data source from the first integration.
+
 | Phase | Work | Verification |
 | --- | --- | --- |
 | 1. Domain model | Map accounts, memberships, creator access, mailboxes and inquiry records. Define who can assign, edit, approve and send. | Walk through an independent creator, a manager with two creators and an invited creator. An unassigned inquiry stays with the manager. |

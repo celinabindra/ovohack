@@ -9,10 +9,9 @@ type Props = {
   showTable: boolean;
 };
 
-function usePanelSize(ref: RefObject<HTMLElement | null>, preview = false) {
+function usePanelSize(ref: RefObject<HTMLElement | null>) {
   const [size, setSize] = useState({ viewport: window.innerWidth, available: window.innerWidth });
   useLayoutEffect(() => {
-    if (preview) return;
     const element = ref.current!;
     const measure = () => setSize({ viewport: window.innerWidth, available: element.clientWidth });
     measure();
@@ -23,20 +22,19 @@ function usePanelSize(ref: RefObject<HTMLElement | null>, preview = false) {
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [ref, preview]);
+  }, [ref]);
   return size;
 }
 
 export function InboxPanels({
   preferences,
   change,
-  preview,
   table,
   showTable,
   children,
-}: Props & { preview: boolean; children: ReactNode }) {
+}: Props & { children: ReactNode }) {
   const panels = useRef<HTMLDivElement>(null);
-  const { viewport, available } = usePanelSize(panels, preview);
+  const { viewport, available } = usePanelSize(panels);
   const layout = paneLayout(preferences, viewport, available, table, showTable);
   const [drag, setDrag] = useState<{ pane: Pane; start: number; width: number }>();
   const widths = { list: layout.list.width, details: layout.details.width };
@@ -44,7 +42,7 @@ export function InboxPanels({
 
   function splitter(pane: Pane) {
     const { width, max } = layout[pane];
-    if (preview || !width) return null;
+    if (!width) return null;
     const { label, min } = paneLimits[pane];
     const direction = pane === "list" ? 1 : -1;
     const active = drag?.pane === pane;

@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "defaults": { "currency": "USD", "durationUnit": "days" },
   "types": ["Sponsorship", "Follow-up", "Product launch", "Ambassador"],
   "summaries": {}
 }

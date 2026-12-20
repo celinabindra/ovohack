@@ -89,7 +89,7 @@ def test_bad_model_output_falls_back_to_rules():
     updated = ai.analyze_and_save("m1", FakeClient("sorry, I can't help"))
     assert updated["aiSource"] == "rules"
     assert updated["fee"] == "$2,500"
-    assert updated["reply"]
+    assert updated["reply"] == ""
 
 
 def test_rules_backup_categories():

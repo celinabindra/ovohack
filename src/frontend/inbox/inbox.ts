@@ -1,39 +1,36 @@
-import type { WorkspaceData } from "./session";
-import { workflow, type Inquiry } from "../inbox/model.ts";
+import type { WorkspaceData } from "../services/api.ts";
+import { workflow, type Inquiry } from "./model.ts";
 import {
   currentTerms,
-  initialTerms,
   mentions,
   offer,
   valuesOf,
   missingTerms,
-} from "../inbox/terms.ts";
-import { describe, offerField, standardDefaults } from "../inbox/fields.ts";
-import { mailboxes } from "../inbox/recipients.ts";
-import { recommend } from "./ai.ts";
-
-const emptyTerms = { fee: "", work: "", date: "", rights: "", reply: "" };
+} from "./terms.ts";
+import { describe, offerField, standardDefaults } from "./fields.ts";
+import { mailboxes } from "./recipients.ts";
+import { recommend } from "./recommend.ts";
 
 export function inbox(
-  { messages, profiles, edits, users, independent, reviewerAvailable, assistant, remote, layout }: WorkspaceData,
-  solo = false,
+  { messages, profiles, edits, users, assistant, remote, layout }: WorkspaceData & { assistant: boolean },
+  solo = remote.solo,
+  independent = false,
 ): Inquiry[] {
-  return messages.flatMap(({ analysis, ...message }) => {
+  return messages.flatMap((message) => {
     const raw = edits[message.id] ?? {};
-    const actor =
-      remote?.actor ??
-      (solo ? profiles.find((p) => p.id === users.creator.profileId)?.name : users.manager.name);
+    const actor = remote.actor;
     const edit = { ...raw, ...raw.viewerFlags?.[actor ?? ""] };
     const original = profiles.find((p) => p.id === message.creatorId);
     const profile = edit.creatorId ? profiles.find((p) => p.id === edit.creatorId) : original;
-    if (solo && (!reviewerAvailable || profile?.id !== users.creator.profileId)) return [];
-    const failed = analysis?.failed && edit.retry !== "complete";
-    const result = failed ? undefined : analysis;
-    const item = { ...message, ...emptyTerms, ...result };
-    const delivery = remote ? (message as { delivery?: Inquiry["delivery"] }).delivery : undefined;
+    if (solo && (profile?.id !== users.creator.profileId)) return [];
+    const failed = message.failed && edit.retry !== "complete";
+    const result = failed ? undefined : message;
+    const analyzedFor = message.analyzedFor === undefined ? message.creatorId : message.analyzedFor;
+    const item = { ...message, reply: profile && analyzedFor === profile.id ? result?.reply ?? "" : "" };
+    const delivery = profile?.id === message.delivery?.creatorId ? message.delivery : undefined;
     const creator = profile?.name ?? "";
     const minimum = profile?.minimum;
-    const commercial = edit.commercial ?? initialTerms({ ...message, sentAt: message.received }, result);
+    const commercial = edit.commercial!;
     const current = currentTerms(commercial);
     const kind = result?.kind === "Spam" && edit.junk === false ? "" : result?.kind ?? "";
     const inquiryType = edit.attributes?.type ?? kind;
@@ -44,7 +41,7 @@ export function inbox(
         values[k],
       );
     const summary = offer(commercial, inquiryType, layout?.defaults?.currency);
-    const minimumCurrency = profile?.minimumCurrency ?? standardDefaults.currency;
+    const minimumCurrency = profile?.minimumCurrency ?? layout.defaults?.currency ?? standardDefaults.currency;
     const { flatFee } = summary;
     const comparable = flatFee?.currency === minimumCurrency && !!values.deliverables;
     const rightsConflict = !!profile?.organicOnly && values.rights === "paid_ads";
@@ -53,10 +50,10 @@ export function inbox(
       edit.inbound
         ?.slice()
         .reverse()
-        .find((m) => !!m.risk)?.risk ?? analysis?.risk;
+        .find((m) => !!m.risk)?.risk ?? message.risk;
     const flagged = !!risk && !edit.riskReviewedBy;
     const lastSent = edit.sent?.at(-1);
-    const analysisState = failed ? "failed" : result ? "ready" : "missing";
+    const analysisState = failed ? "failed" : result?.analyzed || result?.kind ? "ready" : "missing";
     const brand = edit.attributes?.brand ?? message.brand;
     const contact = edit.attributes?.contact ?? message.sender;
     const canHandle = !solo || independent;
@@ -69,12 +66,9 @@ export function inbox(
       canCorrectTerms: canHandle || users.creator.canCorrectTerms,
       handler: independent ? creator : users.manager.name,
       assistant,
-      integrated: !!remote,
       delivery,
       canReview: solo && !independent && edit.approval?.status === "requested",
-      canRequest: remote
-        ? remote.reviewers.includes(profile?.id ?? "")
-        : !independent && reviewerAvailable && profile?.id === users.creator.profileId,
+      canRequest: remote.reviewers.includes(profile?.id ?? ""),
       canCompose:
         !["pending", "uncertain"].includes(delivery?.status ?? "") &&
         !!profile &&
@@ -90,7 +84,7 @@ export function inbox(
       creatorAddress: profile?.address ?? "",
       originalMailbox: original?.address ?? mailboxes(item.recipient)[0]?.address ?? "",
       recipient:
-        item.recipient ?? (original ? original.name + " <" + original.address + ">" : "Unknown recipient"),
+        item.recipient ?? (original?.address ? original.name + " <" + original.address + ">" : original?.name || "Unknown recipient"),
       edit:
         solo && edit.activity
           ? {
@@ -129,7 +123,7 @@ export function inbox(
             nextAction: delivery.status === "failed" ? "Delivery failed" : "Check delivery",
             reason: "Check Gmail delivery before continuing.",
           }
-        : remote && !delivery?.enabled && edit.approval?.status === "approved" && !solo
+        : !delivery?.enabled && edit.approval?.status === "approved" && !solo
           ? { nextAction: "Approved · Not sent", reason: "The reviewed reply is saved. Delivery is off." }
           : {}),
       missing: missing.map((f) => f.label.toLowerCase()),

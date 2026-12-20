@@ -1,5 +1,5 @@
 import { MailboxAction } from "./MailboxAction";
-import { Addresses, clean, Files, MessageBody } from "./EmailMessage";
+import { Addresses, clean, MessageBody } from "./EmailMessage";
 import { RecipientField } from "./RecipientField";
 import type { Contact } from "./recipients";
 import { useLayoutEffect, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
@@ -10,24 +10,20 @@ import {
   List,
   ListOrdered,
   Link2,
-  Paperclip,
   Check,
   Copy,
-  RefreshCw,
   Sparkles,
   Trash2,
   Undo2,
   X,
 } from "lucide-react";
-import { Button, Input, Select } from "../components/ui";
-import { suggestReply } from "../services/workspace";
-import { draftVersion, tones, type ReplyData, type Edit, type Inquiry } from "./model";
+import { Button } from "../components/ui";
+import { draftVersion, type ReplyData, type Edit, type Inquiry } from "./model";
 
 export type OpenComposer = (recipients?: Pick<ReplyData, "to" | "cc">) => void;
 type Props = {
   m: Inquiry;
   contacts: Contact[];
-  defaultTone: string;
   save: (patch: Edit, notice?: string) => void;
 };
 
@@ -54,17 +50,14 @@ function CopyReply({ text }: { text: string }) {
 
 function WritingAssistant({
   m,
-  defaultTone,
   insert,
   dismiss,
-}: Pick<Props, "m" | "defaultTone"> & {
+}: Pick<Props, "m"> & {
   insert: (text: string) => void;
   dismiss: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [intent, setIntent] = useState("");
-  const [preview, setPreview] = useState("");
-  const [alternate, setAlternate] = useState(false);
+  const preview = m.reply;
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -83,84 +76,20 @@ function WritingAssistant({
           ? `Suggest a paragraph for ${m.creator}’s draft`
           : `Reply as ${m.creator} to ${m.sender}`}
       </p>
-      <form
-        onChange={() => {
-          setPreview("");
-          setAlternate(false);
-        }}
-        onSubmit={(event) => {
-          event.preventDefault();
-          const values = new FormData(event.currentTarget);
-          const tone = String(values.get("tone") || defaultTone);
-          const rate = Number(values.get("rate")) || undefined;
-          setPreview(suggestReply(m, intent, tone, alternate, rate));
-          setAlternate(!alternate);
-        }}
-      >
-        <div className="assistantFields">
-          <div>
-            Reply intent
-            <Select label="Reply intent" value={intent} onChange={(e) => setIntent(e.target.value)} required>
-              <option value="" hidden>
-                Choose an intent
-              </option>
-              <option value="Interest">Express interest</option>
-              <option value="Negotiate">Negotiate compensation</option>
-              <option value="Clarify">Request clarification</option>
-              <option value="Decline">Decline politely</option>
-            </Select>
-          </div>
-          <div>
-            Tone
-            <Select label="Tone" name="tone" defaultValue="">
-              <option value="">Default ({defaultTone})</option>
-              {tones.slice(1).map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </Select>
-          </div>
-          {intent === "Negotiate" && (
-            <div>
-              Requested fee ({m.minimumCurrency}, optional)
-              <Input
-                name="rate"
-                label="Requested fee"
-                type="number"
-                min="1"
-                defaultValue={m.low ? m.minimum : undefined}
-                placeholder="Ask about flexibility"
-              />
-            </div>
-          )}
-        </div>
-        {preview && (
           <div className="suggestion prose" aria-label="Suggestion preview" role="region" aria-live="polite">
             {preview}
           </div>
-        )}
         <div className="tools">
-          {preview ? (
-            <>
-              <button className="plain" type="submit">
-                <RefreshCw /> Regenerate
-              </button>
               <CopyReply key={preview} text={preview} />
               <Button size="sm" onClick={() => insert(preview)}>
                 {m.edit.draft?.text.trim() ? "Append to draft" : "Insert into draft"}
               </Button>
-            </>
-          ) : (
-            <Button size="sm" type="submit" disabled={!intent}>
-              Generate suggestion
-            </Button>
-          )}
         </div>
-      </form>
     </dialog>
   );
 }
 
-function FormatTools({ attach }: { attach?: () => void }) {
+function FormatTools() {
   const tools = [
     ["bold", "Bold", Bold],
     ["italic", "Italic", Italic],
@@ -203,22 +132,11 @@ function FormatTools({ attach }: { attach?: () => void }) {
           <Icon />
         </button>
       ))}
-      {attach && (
-        <button
-          className="plain"
-          title="Attach files"
-          aria-label="Attach files"
-          type="button"
-          onClick={attach}
-        >
-          <Paperclip />
-        </button>
-      )}
     </div>
   );
 }
 
-export function ReplyComposer({ m, contacts, defaultTone, save, ref }: Props & { ref: Ref<OpenComposer> }) {
+export function ReplyComposer({ m, contacts, save, ref }: Props & { ref: Ref<OpenComposer> }) {
   const [assistant, setAssistant] = useState(false);
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState(false);
@@ -228,18 +146,17 @@ export function ReplyComposer({ m, contacts, defaultTone, save, ref }: Props & {
   const [bcc, setBcc] = useState(false);
   const [expectResponse, setExpectResponse] = useState(true);
   const editor = useRef<HTMLDivElement>(null);
-  const picker = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const reply = m.edit.draft ?? blank;
-  const from = m.creator + " <" + m.creatorAddress + ">";
+  const from = m.creatorAddress ? m.creator + " <" + m.creatorAddress + ">" : m.creator;
   const approved = m.edit.approval?.status === "approved";
   const pending = m.edit.approval?.status === "requested";
   const locked = approved || pending;
   const editing = !locked && !review && (open || !!m.edit.draft);
   const request = m.approvalRequired && !(approved && m.edit.approval?.by === "creator");
   const changedRecipient = reply.to.trim().toLowerCase() !== m.address.toLowerCase();
-  const active = !!reply.text.trim() || !!reply.files?.length;
+  const active = !!reply.text.trim();
 
   function showBody(value: ReplyData) {
     if (!editor.current) return;
@@ -263,7 +180,7 @@ export function ReplyComposer({ m, contacts, defaultTone, save, ref }: Props & {
   });
   function update(value: ReplyData) {
     setOpen(true);
-    if (value.text.trim() || value.files?.length) save({ draft: value });
+    if (value.text.trim()) save({ draft: value });
     else {
       setBlank(value);
       if (m.edit.draft) save({ draft: undefined });
@@ -277,27 +194,6 @@ export function ReplyComposer({ m, contacts, defaultTone, save, ref }: Props & {
     setBlank({ text: "", to: m.address });
     setCc(false);
     setBcc(false);
-  }
-  function send() {
-    if (!approved || !m.canCompose) return;
-    if (
-      changedRecipient &&
-      !window.confirm(
-        "Send this simulated reply to " + reply.to + "? The original sender was " + m.address + ".",
-      )
-    )
-      return;
-    save(
-      {
-        action: "send",
-        read: true,
-        version: m.edit.approval!.version,
-        commandId: crypto.randomUUID(),
-        expectResponse,
-      },
-      expectResponse ? "Sent in demo · Waiting for " + m.brand : "Sent in demo · Review outcome",
-    );
-    reset();
   }
   function decide(action: "approve" | "request" | "changes" | "withdraw" | "edit") {
     const reason =
@@ -355,8 +251,7 @@ export function ReplyComposer({ m, contacts, defaultTone, save, ref }: Props & {
             <Addresses reply={reply} from={from} subject={m.subject} />
             {changedRecipient && <p>Recipient changed. Check the greeting and terms before continuing.</p>}
             <MessageBody reply={reply} />
-            <Files files={reply.files} />
-            {approved && m.canCompose && (!m.integrated || m.delivery?.enabled) && (
+            {approved && m.canCompose && m.delivery?.enabled && (
               <label>
                 <input
                   type="checkbox"
@@ -365,6 +260,9 @@ export function ReplyComposer({ m, contacts, defaultTone, save, ref }: Props & {
                 />{" "}
                 Expect a response from {m.brand}
               </label>
+            )}
+            {approved && m.canCompose && !m.delivery?.enabled && (
+              <p>No sending mailbox connected. Copy the reply to send it from your email account.</p>
             )}
             <div className="tools">
               {reply.text.trim() && <CopyReply text={reply.text} />}
@@ -396,11 +294,6 @@ export function ReplyComposer({ m, contacts, defaultTone, save, ref }: Props & {
               )}
               {approved && m.canCompose && m.delivery?.enabled && (
                 <MailboxAction m={m} sending expectResponse={expectResponse} />
-              )}
-              {approved && m.canCompose && !m.integrated && (
-                <Button size="sm" onClick={send}>
-                  Send · Demo
-                </Button>
               )}
               {review && request && m.canRequest && (
                 <Button size="sm" onClick={() => decide("request")}>
@@ -488,26 +381,9 @@ export function ReplyComposer({ m, contacts, defaultTone, save, ref }: Props & {
                   update({ ...reply, text: body.innerText, html: clean(body.innerHTML) });
                 }}
               />
-              <input
-                ref={picker}
-                hidden
-                type="file"
-                multiple
-                onChange={(e) => {
-                  update({
-                    ...reply,
-                    files: [...(reply.files ?? []), ...Array.from(e.target.files ?? [])],
-                  });
-                  e.target.value = "";
-                }}
-              />
-              <Files
-                files={reply.files}
-                remove={(i) => update({ ...reply, files: reply.files?.filter((_, index) => index !== i) })}
-              />
               <div className="tools composeTools">
-                <FormatTools attach={m.integrated ? undefined : () => picker.current?.click()} />
-                {m.assistant && m.analysisState === "ready" && (
+                <FormatTools />
+                {m.assistant && !!m.reply && m.analysisState === "ready" && (
                   <button
                     type="button"
                     className="plain"
@@ -539,7 +415,7 @@ export function ReplyComposer({ m, contacts, defaultTone, save, ref }: Props & {
                 </Button>
                 {active && (
                   <small role="status">
-                    {m.integrated ? "Draft" : "Draft saved"} · v{draftVersion(m.edit)}
+                    Draft · v{draftVersion(m.edit)}
                   </small>
                 )}
                 <button
@@ -566,10 +442,9 @@ export function ReplyComposer({ m, contacts, defaultTone, save, ref }: Props & {
           )
         )}
       </form>
-      {assistant && (
+      {assistant && m.reply && (
         <WritingAssistant
           m={m}
-          defaultTone={defaultTone}
           dismiss={() => setAssistant(false)}
           insert={(suggestion) => {
             const text = reply.text.trim() ? reply.text + "\n\n" + suggestion : suggestion;

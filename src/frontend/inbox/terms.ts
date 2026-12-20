@@ -1,9 +1,9 @@
+import type { Schema } from "../services/contracts.ts";
 import {
   currencies,
   offerField,
   standardDefaults,
   describe,
-  standard,
   valid,
   visible,
   type Field,
@@ -14,35 +14,13 @@ import {
   type Values,
 } from "./fields.ts";
 
-export type Evidence =
-  { kind: "manual"; reason: string } | { kind: "email"; messageId: string; quote: string };
-export type Term = {
-  status: "suggested" | "verified" | "rejected" | "retired";
-  state: "known" | "unknown" | "not_applicable";
-  value?: Value;
-  raw?: string;
-  source?: Evidence;
-  actor?: string;
-  at?: string;
-  revision?: number;
-  reason?: string;
-};
-type Entries = Record<string, Term>;
-export type Revision = {
-  revision: number;
-  entries: Entries;
-  fields: Field[];
-  version: number;
-  actor: string;
-  at: string;
-  reason: string;
-  previous?: number;
-};
-export type Commercial = { template: Template; history: Revision[] };
-export type SourceMessage = { id: string; message: string; sentAt: string; outgoing?: boolean };
-export type TermsCommand =
-  | { op: "decide"; decisions: { key: string; entry: Term }[] }
-  | { op: "restore"; revision: number; key: string };
+export type Term = Schema["Term"];
+export type Evidence = NonNullable<Term["source"]>;
+export type Revision = Schema["Revision"];
+export type Commercial = Schema["Commercial"];
+export type SourceMessage = Pick<Schema["Inbound"], "id" | "message" | "sentAt"> & { outgoing?: boolean };
+export type TermsCommand = Schema["TermsCommand"];
+type Entries = Revision["entries"];
 
 export function currentTerms(record: Commercial) {
   return record.history.at(-1)!;
@@ -74,15 +52,7 @@ export function termText(f: Field, t?: Term) {
   if (!t || t.status === "retired") return "Unknown";
   return t.state === "not_applicable" ? "Not applicable" : (t.raw ?? (describe(f, t.value) || "Unknown"));
 }
-type Analysis = {
-  kind?: string;
-  fee: string;
-  work: string;
-  date: string;
-  rights: string;
-  exclusive?: string;
-  payment?: string;
-};
+type Analysis = Pick<Schema["Message"], "kind" | "fee" | "work" | "date" | "rights" | "exclusive" | "payment">;
 // Keep the original quote. A bare dollar sign still requires a currency decision.
 const decimal = String.raw`\d+(?:,\d{3})*(?:\.\d+)?`;
 const isoCode = "(?:" + currencies.join("|") + ")";
@@ -99,7 +69,7 @@ function parseFee(raw: string): Amount | undefined {
 export function suggestedValues(
   a: Analysis | undefined,
   source: SourceMessage,
-  template: Template = standard,
+  template: Template,
 ): Entries {
   const entries: Entries = {};
   const suggest = (key: string, raw: string | undefined, value?: Value) => {
@@ -118,8 +88,8 @@ export function suggestedValues(
   };
   if (a) {
     const field = offerField(template.fields);
-    if (field) suggest(field.key, a.fee, parseFee(a.fee));
-    suggest("deliverables", a.work, [{ id: source.id + "-work", values: { item: a.work } }]);
+    if (field && a.fee) suggest(field.key, a.fee, parseFee(a.fee));
+    if (a.work) suggest("deliverables", a.work, [{ id: source.id + "-work", values: { item: a.work } }]);
     suggest("publication", a.date);
     suggest(
       "rights",
@@ -131,7 +101,7 @@ export function suggestedValues(
   }
   return entries;
 }
-export function initialTerms(message: SourceMessage, a?: Analysis, template = standard): Commercial {
+export function initialTerms(message: SourceMessage, a: Analysis | undefined, template: Template): Commercial {
   return {
     template,
     history: [

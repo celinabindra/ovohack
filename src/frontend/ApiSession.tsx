@@ -1,3 +1,4 @@
+import type { Schema } from "./services/contracts";
 import { lazy, Suspense, useRef, useState, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { History } from "lucide-react";
 import {
@@ -162,7 +163,7 @@ export function ConnectionStatus({ onRefresh }: { onRefresh: () => void }) {
 export function ApiSession({ children }: { children: ReactNode }) {
   const [attempt, retry] = useState(0);
   const [loaded, setLoaded] = useState(false);
-  const [settings, setSettings] = useState<{ id: string; number: number }[]>();
+  const [settings, setSettings] = useState<Schema["RecordRef"][]>();
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
@@ -200,7 +201,7 @@ export function ApiSession({ children }: { children: ReactNode }) {
   if (settings)
     return (
       <main className="apiLogin">
-        <a href="/login">Sign out</a>
+        <a href="/">Sign out</a>
         <h2>Deal Desk · Inquiry configuration</h2>
         <Suspense fallback={<p>Loading commercial terms…</p>}>
           <TemplateSettings records={settings} />

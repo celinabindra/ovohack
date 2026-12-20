@@ -6,7 +6,7 @@ exclusivity, missing info, scam risk, priority and a suggested reply.
 
 Needs ADAPTION_API_KEY, either set in the terminal or in a .env file at the
 repo root (.env is gitignored, never commit it). If the key is missing or the
-model call fails, a rules-based backup runs instead so the demo never breaks.
+model call fails, local rules extract limited facts from the message.
 """
 
 import json
@@ -131,32 +131,23 @@ def call_model(prompt: str, client) -> dict:
 
 
 def rules_analysis(email: dict, creator: dict) -> dict:
-    """Backup when the model is unavailable: scam rules, fee detection and a template reply."""
+    """Backup when the model is unavailable: scam rules and fee detection."""
     rule = check_email(email.get("address", ""), email.get("subject", ""), email.get("message", ""))
     found = MONEY.search(email.get("message", ""))
     budget = None
     if found:
         budget = float(found.group(1).replace(",", "")) * (1000 if found.group(2) else 1)
     rate = creator.get("minimum") or 0
-    first = (creator.get("name") or "there").split()[0]
-    brand = email.get("sender") or "there"
+    brand = email.get("brand") or email.get("sender") or ""
 
     if rule.risk == "high":
         category, priority = "scam", 1
-        reply = f"Hi {brand},\n\nThanks for reaching out, but I'm not able to move forward with this.\n\n{first}"
     elif budget is None:
         category, priority = "gifting_only", 2
-        reply = (f"Hi {brand},\n\nThanks for thinking of me! I only take paid partnerships right now. "
-                 f"If you have a budget for this campaign, I'd be happy to talk.\n\n{first}")
     elif rate and budget < rate * 0.6:
         category, priority = "lowball_offer", 3
-        reply = (f"Hi {brand},\n\nThanks for the offer! My rate for this kind of content starts at "
-                 f"${rate:,.0f}. If that works for your budget, I'd love to hear more about the timeline "
-                 f"and usage rights.\n\n{first}")
     else:
         category, priority = "paid_deal", 5
-        reply = (f"Hi {brand},\n\nThanks so much, this sounds like a great fit! Could you send over the full "
-                 f"brief, timeline and usage terms so I can confirm?\n\n{first}")
     return {
         "category": category,
         "brand_name": brand,
@@ -169,7 +160,7 @@ def rules_analysis(email: dict, creator: dict) -> dict:
         "scam_risk": rule.risk,
         "scam_reasons": rule.reasons,
         "priority": priority,
-        "suggested_reply": reply,
+        "suggested_reply": "",
     }
 
 
@@ -230,21 +221,24 @@ def analyze_message(message: dict, creator: dict, client=None) -> dict:
 
 
 def creator_for(message: dict) -> dict:
-    """The creator an email is for. Unassigned emails are answered by the manager."""
-    creator_id = message.get("creatorId") or message.get("creator")
-    if not creator_id:
-        return team.MANAGER_PROFILE
-    for creator in db.list_creators():
-        if creator["id"] == creator_id:
-            return creator
-    return team.by_id(creator_id) or {"id": creator_id, "name": "Creator", "minimum": 0}
+    with db.connect() as conn:
+        row = conn.execute(
+            "SELECT json_extract(data, '$.creatorId') FROM inquiries WHERE id=?",
+            (message["id"],),
+        ).fetchone()
+    assigned = row[0] if row else None
+    return team.by_id(assigned or message.get("creatorId") or message.get("creator")) or {}
 
 
 def analyze_and_save(message_id: str, client=None) -> dict | None:
     message = db.get_message(message_id)
     if message is None:
         return None
-    updated = analyze_message(message, creator_for(message), client)
+    creator = creator_for(message)
+    updated = analyze_message(message, creator, client)
+    updated["analyzedFor"] = creator.get("id")
+    if not creator:
+        updated["reply"] = ""
     workflow.save_analysis(updated)
     return updated
 
