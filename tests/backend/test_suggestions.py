@@ -125,6 +125,39 @@ def test_term_shapes_and_evidence(desk, inquiry, monkeypatch):
     assert suggest("deliverables").status_code == 502
 
 
+@pytest.mark.parametrize("key, quote, wrong, correct", [
+    ("base_fee", "Our fee is €4,500.", FEE, dict(FEE, currency="EUR")),
+    ("base_fee", "Our fee is eur 4,500.", FEE, dict(FEE, currency="EUR")),
+    ("base_fee", "Our fee is 4,500 euros.", FEE, dict(FEE, currency="EUR")),
+    ("publication", "Publish on March 1, 2027.", "2027-06-12", "2027-03-01"),
+    ("payment", "We pay within 60 days.", "Payment due immediately", "We pay within 60 days."),
+])
+def test_contradictory_evidence_cannot_be_previewed_or_saved(desk, monkeypatch, key, quote, wrong, correct):
+    desk.register()
+    desk.google.threads["t1"] = [message(text=quote)]
+    path = desk.import_one()
+    c = desk.client
+    before = c.get(path).json()
+    output = dict(value=wrong, quote=quote)
+    monkeypatch.setattr(ai, "generate", lambda *_: output)
+    body = dict(expectedRevision=0, field=key)
+    assert c.post(path + "/suggestions", json=body).status_code == 502
+    output["value"] = correct
+    result = c.post(path + "/suggestions", json=body).raise_for_status().json()
+    assert result["value"] == correct
+
+    def accept(value, command):
+        entry = dict(status="verified", state="known", value=value, source=result["source"])
+        terms = dict(op="decide", decisions=[dict(key=key, entry=entry)])
+        return c.patch(path + "/edit", json=dict(commandId=command, expectedRevision=0, terms=terms))
+
+    assert accept(wrong, "wrong").status_code == 422
+    assert c.get(path).json() == before
+    accept(correct, "correct").raise_for_status()
+    saved = c.get(path).json()["edit"]["commercial"]["history"][-1]["entries"][key]
+    assert saved["value"] == correct and saved["source"] == result["source"]
+
+
 def test_recheck_after_inference(desk, inquiry, monkeypatch):
     def generate(*_):
         patch = dict(commandId="concurrent", expectedRevision=0, attributes={"type": "Sponsorship"})

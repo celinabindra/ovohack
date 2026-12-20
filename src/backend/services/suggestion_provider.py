@@ -21,7 +21,9 @@ Return {"value":null} if unclear, disputed, superseded or absent. Otherwise retu
 {"value":VALUE,"quote":"exact contiguous supporting words copied from ONE message, at most 500 characters"}.
 Use strings for all scalars, decimal strings without separators for numbers or percentages,
 YYYY-MM-DD for dates, yes/no for booleans, option IDs for selections, arrays of IDs for multi_select.
-For money use {"amount":"1500","currency":"USD"} with the actual currency.
+Copy short_text and long_text verbatim from the quote, including conditions and negations.
+For money use {"amount":"1500","currency":"USD"} with the actual currency. Quote the currency
+and amount together. Return null for ambiguous currencies or dates without an explicit year.
 For duration use {"count":"2","unit":"months"}. For group use [{"id":"1","values":{"child_key":VALUE}}].
 Include all required children. Never use defaults as evidence or invent values."""
 

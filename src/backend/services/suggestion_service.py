@@ -1,7 +1,4 @@
 """Read-only, on-demand suggestions. Only normal inquiry edits can apply them."""
-import re
-from decimal import Decimal
-
 from fastapi import APIRouter, HTTPException, Request
 
 from backend.models.suggestion import ReplySuggestion, ReplySuggestionRequest, Suggestion, SuggestionRequest
@@ -54,19 +51,8 @@ def extract(field, sources, validator):
         if not isinstance(quote, str) or not quote.strip() or len(quote) > 500:
             raise ValueError
         mid = next((mid for mid, text in sources if quote in text), None)
-        if not mid or not validator.valid(field, value):
+        if not mid or not validator.valid(field, value) or not validator.supported_by(field, value, quote):
             raise ValueError
-        if field["type"] == "url" and value not in quote:
-            raise ValueError
-        if field["type"] == "money":
-            codes = set(re.findall(r"\b[A-Z]{3}\b", quote)) & validator.currencies.keys()
-            if codes and value["currency"] not in codes:
-                raise ValueError
-        if field["type"] in ("money", "number", "percentage", "duration"):
-            number = value if isinstance(value, str) else value.get("amount", value.get("count"))
-            numbers = re.findall(r"\d+(?:\.\d+)?", quote.replace(",", ""))
-            if Decimal(number) not in map(Decimal, numbers):
-                raise ValueError
         return Suggestion(value=value, reason=quote, source=dict(kind="email", messageId=mid, quote=quote))
     except (ValueError, TypeError, AttributeError, KeyError):
         raise HTTPException(502, "Could not verify this value against the email and field rules.") from None
