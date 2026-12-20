@@ -7,6 +7,7 @@ import {
   retryAnalysis,
   saveCreator,
   setPreferenceDraft,
+  setPanePreferences,
   setTone,
   setEnabled,
   resetDemo,
@@ -37,6 +38,8 @@ import { Button, Avatar, Badge, Input, Select, Tabs } from "./components/ui";
 import { RecordWorkspace } from "./components/layout/RecordWorkspace";
 import { MenuButton } from "./inbox/MenuButton";
 import { InboxClock } from "./inbox/MailTime";
+import { InboxPanels, InboxLayoutSettings } from "./inbox/InboxPanels";
+import type { PanePreferences } from "./inbox/panes";
 import { ColumnChooser, defaultColumns, extraColumns, InquiryList } from "./inbox/InquiryList";
 import {
   tabs,
@@ -139,6 +142,7 @@ function WorkspaceView({
   const { identity, people } = workspaceUser(data, solo);
   const { enabled, preferenceDrafts } = data;
   const preferenceKey = (id: string) => (solo ? "creator:" : "manager:") + id;
+  const paneKey = data.remote?.accountKey ?? preferenceKey(identity);
   const work = useRef<HTMLElement>(null);
   const records = enabled ? inbox(data, solo) : [];
   const [tab, setTab] = useState<Tab>("Action needed");
@@ -229,6 +233,12 @@ function WorkspaceView({
     });
   const mail = table && !reading ? undefined : (list.find((m) => m.id === selected) ?? list[0]);
   const showTable = table && !mail;
+  const paneProps = {
+    table,
+    showTable,
+    preferences: data.panePreferences[paneKey] ?? { defaults: {}, current: {} },
+    change: (next: PanePreferences) => setPanePreferences(paneKey, next),
+  };
   function choose(m: Inquiry) {
     select(m.id);
     if (m.unread && !filters.includes("Unread")) save(m, { read: true });
@@ -532,12 +542,13 @@ function WorkspaceView({
             <section className="secondaryPage">
               <h2>{page}</h2>
               <div className="tools">
-                {(data.remote
-                  ? ["My account", ...(data.remote.admin ? ["Inquiry configuration"] : [])]
-                  : solo
-                    ? ["My account", "Connected inboxes"]
-                    : ["My account", "Workspace settings", "Connected inboxes", "Inquiry configuration"]
-                ).map((section) => (
+                {[
+                  "My account",
+                  "Appearance",
+                  ...(!data.remote && !solo ? ["Workspace settings"] : []),
+                  ...(!data.remote ? ["Connected inboxes"] : []),
+                  ...((data.remote ? data.remote.admin : !solo) ? ["Inquiry configuration"] : []),
+                ].map((section) => (
                   <button
                     className="plain"
                     key={section}
@@ -548,7 +559,7 @@ function WorkspaceView({
                   </button>
                 ))}
               </div>
-              {setting !== "Inquiry configuration" && (
+              {setting !== "Inquiry configuration" && setting !== "Appearance" && (
                 <>
                   <p>
                     <label>
@@ -578,6 +589,8 @@ function WorkspaceView({
                 <Suspense fallback={<p>Loading commercial terms…</p>}>
                   <TemplateSettings records={records} demo={!data.remote} />
                 </Suspense>
+              ) : setting === "Appearance" ? (
+                <InboxLayoutSettings {...paneProps} work={work} />
               ) : setting === "My account" ? (
                 <p>
                   {identity} · {solo ? "Creator" : "Talent manager"}
@@ -875,7 +888,7 @@ function WorkspaceView({
                 </div>
               }
             >
-              <div className="panels">
+              <InboxPanels {...paneProps} preview={preview}>
                 <section
                   aria-label="Inquiries"
                   className={table ? "queue tableQueue" : "queue"}
@@ -987,7 +1000,7 @@ function WorkspaceView({
                     </>
                   )
                 )}
-              </div>
+              </InboxPanels>
             </Tabs>
           )}
         </main>

@@ -1,6 +1,7 @@
 export {
   useWorkspaceData,
   setInquiryLayout,
+  setPanePreferences,
   applyDemoTemplate,
   connectWorkspace,
   disconnectWorkspace,

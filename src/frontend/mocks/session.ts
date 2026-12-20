@@ -10,6 +10,7 @@ import { initialTerms } from "../inbox/terms.ts";
 import defaults from "./data/inquiry.json" with { type: "json" };
 import { standard, type Template } from "../inbox/fields.ts";
 import type { Changes, Edit, InquiryLayout } from "../inbox/model";
+import type { PanePreferences } from "../inbox/panes";
 
 type PreferenceDraft = Partial<{
   minimum: string;
@@ -57,6 +58,7 @@ const seed = {
   messages,
   edits: initialEdits,
   preferenceDrafts: {} as Record<string, PreferenceDraft>,
+  panePreferences: {} as Record<string, PanePreferences>,
   enabled: true,
   independent: false,
   reviewerAvailable: true,
@@ -70,8 +72,8 @@ let current: WorkspaceData = structuredClone(seed);
 let local: WorkspaceData | undefined;
 export function connectWorkspace(data: Awaited<ReturnType<typeof readWorkspace>>) {
   if (!local) local = current;
-  const assistant = current.assistant;
-  current = { ...structuredClone(seed), ...data, assistant };
+  const { assistant, panePreferences } = current;
+  current = { ...structuredClone(seed), ...data, assistant, panePreferences };
   receipts.clear();
   update({});
 }
@@ -119,6 +121,9 @@ export function resetDemo(independent = false) {
 }
 export function setInquiryLayout(layout: InquiryLayout) {
   update({ layout });
+}
+export function setPanePreferences(key: string, preferences: PanePreferences) {
+  update({ panePreferences: { ...current.panePreferences, [key]: preferences } });
 }
 export function applyDemoTemplate(template: Template, reason: string, changes: string[], migrated?: Changes) {
   if (current.remote) return;

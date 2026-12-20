@@ -270,8 +270,32 @@ header:has(.deskSearch) .account {
   font-size: var(--text-caption);
   pointer-events: none;
 }
+.inboxPanels {
+  position: relative;
+}
+.paneSplitter {
+  position: absolute;
+  inset-block: 0;
+  width: 9px;
+  border-left: 2px solid transparent;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.paneSplitter.list {
+  left: calc(var(--list-width) - 1px);
+}
+.paneSplitter.details {
+  left: calc(100% - var(--details-width));
+}
+.paneSplitter:is(:hover, :active, :focus-visible) {
+  border-color: var(--color-muted);
+}
+.paneSplitter:focus-visible {
+  outline-offset: -2px;
+}
 .queue {
-  width: clamp(340px, 22vw, 400px);
+  width: var(--list-width);
   scrollbar-gutter: stable;
   flex: none;
   border-right: var(--control-border);
@@ -1584,7 +1608,7 @@ header:has(.deskSearch) .account {
   overflow: auto;
 }
 .dealDetails {
-  width: clamp(320px, 21vw, 380px);
+  width: var(--details-width);
   scrollbar-gutter: stable;
   flex: none;
   background: var(--color-subtle);
@@ -1801,6 +1825,28 @@ dialog.dealDetails > button {
 }
 .secondaryPage > .preference {
   width: fit-content;
+}
+.inboxLayout p,
+.paneWidths span {
+  color: var(--color-muted);
+  font-size: var(--text-small);
+}
+.paneWidths {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  width: fit-content;
+  margin-block: var(--space-6);
+}
+.paneWidths > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.paneWidths > div > label {
+  width: 96px;
+  color: var(--color-text);
 }
 .preference > :last-child {
   width: min(224px, 100%);
